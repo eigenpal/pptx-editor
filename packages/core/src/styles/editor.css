@@ -1788,6 +1788,11 @@
   min-width: 100%;
   min-height: 100%;
   padding: var(--doc-slide-padding, 24px);
+  /* Shapes past the slide edge widen the work area by their reach (surface-view.ts
+     `WorkArea`), so their parts and handles scroll into view. A clear border holds the room:
+     the padding, and so the fit zoom and the slide size, stay the same. */
+  border: 0 solid transparent;
+  border-width: var(--pptx-reach-y, 0px) var(--pptx-reach-x, 0px);
   outline: none;
 }
 .pptx-surface__stage {

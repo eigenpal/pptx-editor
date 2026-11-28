@@ -42,7 +42,7 @@ import type { CropDrag, CropHandle } from './surface-crop.ts';
 import { withHalos } from './surface-halo.ts';
 import { hitItem, inMultiple, inText, onBorder } from './surface-hit.ts';
 import { diagramPress } from './surface-diagram.ts';
-import { CaretScroll, fitZoom, outsideVeil } from './surface-view.ts';
+import { CaretScroll, fitZoom, outsideVeil, WorkArea, type ZoomAnchor } from './surface-view.ts';
 import { DEFAULT_SLIDE } from './loading.ts';
 import { clampZoom, wheelZoomFactor } from './zoom.ts';
 import { canvasName, selectionAnnouncement, type CanvasNameHost } from './surface-announce.ts';
@@ -165,6 +165,7 @@ export class SlideSurface {
   #pressed = false;
   /** Scrolls the caret into view when a key moves it (`CaretScroll`). */
   readonly #caretScroll: CaretScroll;
+  readonly #workArea: WorkArea; // Room for shapes past the slide edge, and the scroll.
   /** The presses of a multi-click: their count, time, and place. */
   #presses = new PressCounter();
 
@@ -203,6 +204,7 @@ export class SlideSurface {
     const shown = () => ((l) => l && { slide: l.slide, zoom: editor.zoom() })(editor.layout());
     this.#reach = new paint.WindowReach(doc.defaultView, EMU_PER_PX, shown, () => this.render());
     this.#caretScroll = new CaretScroll(host, this.#stage, this.root);
+    this.#workArea = new WorkArea(host, this.#stage, this.root);
     this.#stage.append(this.#cursor.element, this.#overlay, this.#input);
     this.root.append(this.#stage, this.#live);
     host.append(this.root);
@@ -271,6 +273,7 @@ export class SlideSurface {
     // size that a 16:9 deck opens at, so neither jumps when the slide paints.
     const slide = this.#fitTarget();
     this.#fitSlide = `${slide.width}x${slide.height}`;
+    this.#workArea.refit();
     this.editor.fitChanged(fitZoom(this.host, this.root, slide));
   }
 
@@ -311,7 +314,7 @@ export class SlideSurface {
       return;
     }
     // A zoom change keeps the slide point under its anchor (the pointer, or the view center).
-    let keep: { client: { x: number; y: number }; fx: number; fy: number } | null = null;
+    let keep: ZoomAnchor | null = null;
     if (this.#renderedZoom !== null && Math.abs(this.#renderedZoom - zoom) > 1e-6) {
       const host = this.host.getBoundingClientRect();
       const client = this.#zoomAnchor ?? {
@@ -333,11 +336,7 @@ export class SlideSurface {
     const h = (layout.slide.height / EMU_PER_PX) * zoom;
     setStyle(this.#stage, 'width', `${w}px`);
     setStyle(this.#stage, 'height', `${h}px`);
-    if (keep) {
-      const st = this.#stage.getBoundingClientRect();
-      this.host.scrollLeft += st.left + keep.fx * st.width - keep.client.x;
-      this.host.scrollTop += st.top + keep.fy * st.height - keep.client.y;
-    }
+    this.#workArea.place(layout, zoom / EMU_PER_PX, keep);
     // While an IME composes, the slide shows the composed text in place.
     const shown = this.#composition.view()?.layout ?? layout;
     this.#composition.painted = shown !== layout;
