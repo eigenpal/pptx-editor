@@ -4,9 +4,17 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { GlobalWindow } from 'happy-dom';
-import { buildPptx, shape } from '../../../../../scripts/fixtures/builder.ts';
+import {
+  buildPptx,
+  cell,
+  para,
+  run,
+  shape,
+  table,
+} from '../../../../../scripts/fixtures/builder.ts';
 import { createPptxEditor, type PptxEditorInstance } from '../index.ts';
-import { fitZoom, reachRoom, slideReach, WorkArea } from '../surface-view.ts';
+import { fitZoom, surfacePadding } from '../surface-view.ts';
+import { reachRoom, slideReach, WorkArea } from '../surface-work-area.ts';
 import { surfaceView } from '../surface-paint.ts';
 
 const IN = 914_400;
@@ -48,6 +56,58 @@ describe('slideReach', () => {
     const layout = e.session!.layout(0)!;
     expect(layout.items.some((i) => i.element.layer !== 'slide')).toBe(true);
     expect(slideReach(layout)).toEqual({ left: 0, top: 0, right: 0, bottom: 0 });
+    e.destroy();
+  });
+
+  test('a group member outside its group box reaches out', async () => {
+    // The group's box is inside the slide; its member lies 2 in past the left edge.
+    const group =
+      '<p:grpSp><p:nvGrpSpPr><p:cNvPr id="10" name="G"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      `<p:grpSpPr><a:xfrm><a:off x="${IN}" y="${IN}"/><a:ext cx="${IN}" cy="${IN}"/>` +
+      `<a:chOff x="${IN}" y="${IN}"/><a:chExt cx="${IN}" cy="${IN}"/></a:xfrm></p:grpSpPr>` +
+      shape({ id: 11, x: IN, y: IN, cx: IN, cy: IN }) +
+      shape({ id: 12, x: -2 * IN, y: IN, cx: IN, cy: IN }) +
+      '</p:grpSp>';
+    const e = await open(group);
+    expect(slideReach(e.session!.layout(0)!).left).toBe(2 * IN);
+    e.destroy();
+  });
+
+  test('text that runs out of its shape reaches out', async () => {
+    // A short box at the bottom edge, with no autofit and ten lines of text below it.
+    const text = Array.from({ length: 10 }, (_, i) => para(run(`Line ${i}`))).join('');
+    const e = await open(
+      shape({
+        id: 2,
+        x: IN,
+        y: SLIDE.height - IN / 2,
+        cx: 4 * IN,
+        cy: IN / 4,
+        bodyPr: '<a:bodyPr wrap="square" anchor="t"><a:noAutofit/></a:bodyPr>',
+        text,
+      })
+    );
+    const reach = slideReach(e.session!.layout(0)!);
+    expect(reach.bottom).toBeGreaterThan(IN);
+    expect([reach.left, reach.top, reach.right]).toEqual([0, 0, 0]);
+    e.destroy();
+  });
+
+  test('table rows that run past the frame reach out', async () => {
+    // A frame 0.1 in tall at the bottom edge; its two rows need 0.8 in.
+    const e = await open(
+      table({
+        id: 4,
+        x: IN,
+        y: SLIDE.height - IN / 4,
+        cx: 2 * IN,
+        cy: IN / 10,
+        columns: [IN, IN],
+        tblPr: '<a:tblPr/>',
+        rows: [0, 1].map(() => `<a:tr h="365760">${cell('a')}${cell('b')}</a:tr>`).join(''),
+      })
+    );
+    expect(slideReach(e.session!.layout(0)!).bottom).toBeGreaterThan(IN / 2);
     e.destroy();
   });
 
@@ -108,28 +168,50 @@ describe('reachRoom', () => {
 });
 
 describe('WorkArea', () => {
-  /** A stage whose client box moves with the room, as a laid-out page moves it. */
-  function fake(at: { left: number; top: number }) {
+  /**
+   * A surface whose stage moves with the room, as a laid-out page moves it, in a host whose
+   * scroll bars take `bars` pixels when the room overflows it.
+   */
+  function fake(at: { left: number; top: number }, bars = { x: 0, y: 0 }) {
     const style = new Map<string, string>();
+    const attrs = new Set<string>();
+    const px = (k: string): number => parseFloat(style.get(k) ?? '0') || 0;
     const root = {
       style: {
         getPropertyValue: (n: string) => style.get(n) ?? '',
         setProperty: (n: string, v: string) => {
           style.set(n, v);
-          // The border on the left and top moves the stage by the room on each axis.
-          const [x, y] = ['--pptx-reach-x', '--pptx-reach-y'].map(
-            (k) => parseFloat(style.get(k) ?? '0') || 0
-          );
-          box.left = at.left + x!;
-          box.top = at.top + y!;
+          // The border on the left and top moves the stage by the room; a gap, back by itself.
+          box.left = at.left + px('--pptx-reach-x') - px('--pptx-gap-x');
+          box.top = at.top + px('--pptx-reach-y') - px('--pptx-gap-y');
         },
       },
+      hasAttribute: (n: string) => attrs.has(n),
+      toggleAttribute: (n: string, on: boolean) => (on ? attrs.add(n) : attrs.delete(n), on),
       ownerDocument: { defaultView: null },
     } as unknown as HTMLElement;
     const box = { left: at.left, top: at.top, width: 640, height: 360 };
     const stage = { getBoundingClientRect: () => ({ ...box }) } as unknown as HTMLElement;
-    const host = { scrollLeft: 0, scrollTop: 0 } as unknown as HTMLElement;
-    return { root, stage, host, box, style };
+    const host = {
+      scrollLeft: 0,
+      scrollTop: 0,
+      ownerDocument: { defaultView: null },
+      // Room on x brings the horizontal bar; room on y, the vertical one.
+      get offsetWidth() {
+        return 1000;
+      },
+      get clientWidth() {
+        return 1000 - (px('--pptx-reach-y') > 0 ? bars.x : 0);
+      },
+      get offsetHeight() {
+        return 600;
+      },
+      get clientHeight() {
+        return 600 - (px('--pptx-reach-x') > 0 ? bars.y : 0);
+      },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 600 }),
+    } as unknown as HTMLElement;
+    return { root, stage, host, box, style, attrs };
   }
 
   test('the view scrolls by the new room, so the slide stays in place on screen', async () => {
@@ -157,6 +239,55 @@ describe('WorkArea', () => {
     expect([host.scrollLeft, host.scrollTop]).toEqual([0, 0]);
     area.place(e.session!.layout(0)!, AT_100, { client: { x: 400, y: 200 }, fx: 0.5, fy: 0.5 });
     expect([host.scrollLeft, host.scrollTop]).toEqual([20, 30]);
+    e.destroy();
+  });
+
+  test('a zoom anchors on the pointer, or on the view center, and only on a change', () => {
+    const { root, stage, host } = fake({ left: 100, top: 50 });
+    const area = new WorkArea(host, stage, root);
+    expect(area.anchor(1, null)).toBeNull(); // The first zoom: nothing to keep.
+    expect(area.anchor(1, null)).toBeNull(); // The same zoom.
+    expect(area.anchor(2, { x: 260, y: 140 })).toEqual({
+      client: { x: 260, y: 140 },
+      fx: 0.25,
+      fy: 0.25,
+    });
+    expect(area.anchor(1, null)).toEqual({
+      client: { x: 500, y: 300 },
+      fx: 0.625,
+      fy: 0.6944444444444444,
+    });
+  });
+
+  test('padding gives way to a scroll bar that the room adds on the other axis', async () => {
+    // Room on x only: the horizontal bar takes 16 px of height.
+    const e = await open(shape({ id: 2, x: -2 * IN, y: IN, cx: 3 * IN, cy: IN }));
+    const { root, stage, host, style, attrs } = fake({ left: 100, top: 50 }, { x: 16, y: 16 });
+    const area = new WorkArea(host, stage, root);
+    area.place(e.session!.layout(0)!, AT_100, null);
+    expect(style.get('--pptx-reach-x')).toBe(`${2 * 96 + 32 - 24}px`);
+    expect([style.get('--pptx-gap-x'), style.get('--pptx-gap-y')]).toEqual(['0px', '8px']);
+    expect(attrs.has('data-bar-gap')).toBe(true);
+    // The fit adds the gap back to the padding, so the slide keeps its size. No style sheet
+    // applies to this fake, so the padding reads as the 24 px default plus the 8 px gap a side.
+    expect(surfacePadding(root)).toEqual({ x: 48, y: 48 + 16 });
+    // A slide with every shape inside: the room, the bar, and the gap go.
+    const inside = await open(shape({ id: 2, x: IN, y: IN, cx: IN, cy: IN }));
+    area.place(inside.session!.layout(0)!, AT_100, null);
+    expect([style.get('--pptx-reach-x'), style.get('--pptx-gap-y')]).toEqual(['0px', '0px']);
+    expect(attrs.has('data-bar-gap')).toBe(false);
+    // The slide is back where it started.
+    expect([host.scrollLeft, host.scrollTop]).toEqual([0, 0]);
+    e.destroy();
+    inside.destroy();
+  });
+
+  test('overlay scroll bars take no space, so nothing gives way', async () => {
+    const e = await open(shape({ id: 2, x: -2 * IN, y: IN, cx: 3 * IN, cy: IN }));
+    const { root, stage, host, style, attrs } = fake({ left: 100, top: 50 });
+    new WorkArea(host, stage, root).place(e.session!.layout(0)!, AT_100, null);
+    expect([style.get('--pptx-gap-x'), style.get('--pptx-gap-y')]).toEqual(['0px', '0px']);
+    expect(attrs.has('data-bar-gap')).toBe(false);
     e.destroy();
   });
 });

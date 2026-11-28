@@ -42,7 +42,8 @@ import type { CropDrag, CropHandle } from './surface-crop.ts';
 import { withHalos } from './surface-halo.ts';
 import { hitItem, inMultiple, inText, onBorder } from './surface-hit.ts';
 import { diagramPress } from './surface-diagram.ts';
-import { CaretScroll, fitZoom, outsideVeil, WorkArea, type ZoomAnchor } from './surface-view.ts';
+import { CaretScroll, fitZoom, outsideVeil } from './surface-view.ts';
+import { WorkArea } from './surface-work-area.ts';
 import { DEFAULT_SLIDE } from './loading.ts';
 import { clampZoom, wheelZoomFactor } from './zoom.ts';
 import { canvasName, selectionAnnouncement, type CanvasNameHost } from './surface-announce.ts';
@@ -147,7 +148,6 @@ export class SlideSurface {
   /** The text an IME composes, laid out in the slide (`composition-preview.ts`). */
   readonly #composition: CompositionLayer;
   #zoomAnchor: { x: number; y: number } | null = null;
-  #renderedZoom: number | null = null;
   #paintKey: unknown = null;
   /** Paints the slide, reusing the nodes of unchanged items (`SlidePainter`). */
   #painter: SlidePainter | null = null;
@@ -314,19 +314,8 @@ export class SlideSurface {
       return;
     }
     // A zoom change keeps the slide point under its anchor (the pointer, or the view center).
-    let keep: ZoomAnchor | null = null;
-    if (this.#renderedZoom !== null && Math.abs(this.#renderedZoom - zoom) > 1e-6) {
-      const host = this.host.getBoundingClientRect();
-      const client = this.#zoomAnchor ?? {
-        x: host.left + host.width / 2,
-        y: host.top + host.height / 2,
-      };
-      const st = this.#stage.getBoundingClientRect();
-      if (st.width > 0 && st.height > 0)
-        keep = { client, fx: (client.x - st.left) / st.width, fy: (client.y - st.top) / st.height };
-    }
+    const keep = this.#workArea.anchor(zoom, this.#zoomAnchor);
     this.#zoomAnchor = null;
-    this.#renderedZoom = zoom;
     const name = canvasName(this.editor, layout.slide.index);
     if (this.root.getAttribute('aria-label') !== name) this.root.setAttribute('aria-label', name);
     const said = selectionAnnouncement(layout, this.editor);
