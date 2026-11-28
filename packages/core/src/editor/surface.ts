@@ -3,7 +3,7 @@
 import { SlidePainter, type AltTextPort } from '../output/index.ts';
 import type { LayoutItem, SlideLayout } from '../layout/index.ts';
 import type { EditorSelection, ImageCrop, TransformItem } from '../contracts/index.ts';
-import { SVG_NS } from '../output/index.ts';
+import { SVG_NS, keepInRasterRange } from '../output/index.ts';
 import { ghostBullet } from './surface-ghost.ts';
 import { caretAt, linkedAt, linkedAtPoint, pointAt, textFrameMatrix } from './surface-geometry.ts';
 
@@ -483,7 +483,7 @@ export class SlideSurface {
         }
       }
     }
-    this.#overlay.replaceChildren(...withHalos(parts));
+    this.#overlay.replaceChildren(...withHalos(keepInRasterRange(parts)));
   }
 
   /** The picture in crop mode, when it is on this slide. */

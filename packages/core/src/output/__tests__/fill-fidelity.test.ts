@@ -470,8 +470,10 @@ describe('paint', () => {
       [['rIdImg', IMAGE_REL, '../media/image1.png']]
     );
     const tile = root.querySelector('image')!;
-    expect(Number(tile.getAttribute('width'))).toBe(51_206_400);
-    expect(Number(tile.getAttribute('height'))).toBe(9525);
+    // A tile past 2^24 EMU is drawn in points (svg.ts `RASTER_RANGE`): read its size in EMU.
+    const scale = Number(/^matrix\(([\d.]+) /.exec(tile.getAttribute('transform') ?? '')?.[1] ?? 1);
+    expect(Number(tile.getAttribute('width')) * scale).toBe(51_206_400);
+    expect(Number(tile.getAttribute('height')) * scale).toBe(9525);
   });
 
   test('rectangle and shape gradients carry stop alpha in a mask, not twice', () => {

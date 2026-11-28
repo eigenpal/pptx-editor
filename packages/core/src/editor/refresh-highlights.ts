@@ -29,7 +29,7 @@
 // entrance, call `clearHighlights({ animation: false })` first.
 
 import type { SlideLayout } from '../layout/index.ts';
-import { SVG_NS } from '../output/index.ts';
+import { SVG_NS, keepInRasterRange } from '../output/index.ts';
 import { findItem } from '../automation/commands/placement.ts';
 import type { PptxEditorInstance } from './pptx-editor-types.ts';
 import type {
@@ -601,7 +601,9 @@ export class RefreshHighlights {
     const px = EMU_PER_PX / (snap.zoom || 1);
     const enters =
       kept && this.#phase === 'entering' ? (t: RefreshTarget) => !kept.keys.has(keyOf(t)) : null;
-    this.#layer.replaceChildren(...canvasMarks(doc, layout, targets, s, px, enters));
+    this.#layer.replaceChildren(
+      ...keepInRasterRange(canvasMarks(doc, layout, targets, s, px, enters))
+    );
   }
 
   #drawNotes(): void {

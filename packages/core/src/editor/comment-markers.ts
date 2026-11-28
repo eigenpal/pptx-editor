@@ -11,7 +11,7 @@
 
 import type { CommentMarkerStyle, CommentThread, EditorSelection } from '../contracts/index.ts';
 import type { SlideLayout } from '../layout/index.ts';
-import { SVG_NS } from '../output/index.ts';
+import { SVG_NS, keepInRasterRange } from '../output/index.ts';
 import { findItem } from '../automation/commands/placement.ts';
 import { commentInitials } from './comment-authors.ts';
 import { commentHighlights, textAnchorPlace } from './comment-highlights.ts';
@@ -136,7 +136,7 @@ export class CommentMarkers {
       svg.setAttribute('width', String(width / px));
       svg.setAttribute('height', String(height / px));
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      svg.replaceChildren(...(i === 0 ? marks.light : marks.dark));
+      svg.replaceChildren(...keepInRasterRange(i === 0 ? marks.light : marks.dark));
     });
     return [...marks.rings, ...this.#markers(doc, layout, px)];
   }
