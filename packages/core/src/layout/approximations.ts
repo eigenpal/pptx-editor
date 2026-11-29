@@ -290,6 +290,8 @@ class Collector {
         const rotated = el.xfrm.rot % 360 !== 0;
         this.effects(item.element.effects, item.geometry.paths.length <= MAX_OVERLAY_PATHS);
         this.fill(item.element.fill, rotated, unscaled(item.matrix));
+        if (item.kind === 'picture')
+          this.fill(item.element.shapeFill, rotated, unscaled(item.matrix));
         const { geometry } = item.element;
         const rect = geometry.kind === 'preset' && geometry.preset === 'rect';
         this.line(item.element.line, item.kind === 'picture' && !rect);

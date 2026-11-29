@@ -396,11 +396,10 @@ function paintGeometry(
   const paintFor = shapePaints(item, ctx);
   // A pattern fill of a turned, flipped, or scaled box draws in slide space (`slideSpaceFill`),
   // also under the turned face of a 3-D camera (`front`), which the body's parent applies.
-  const shown = el.fill.type === 'group' ? ctx.groupFill : el.fill;
-  const slideFill =
-    item.kind === 'shape' && shown?.type === 'pattern'
-      ? slideSpaceFill(item.matrix, front)
-      : undefined;
+  // A picture fills its geometry with its shape fill (`shapeFill`); its image draws on top.
+  const bodyFill = item.kind === 'picture' ? item.element.shapeFill : el.fill;
+  const shown = bodyFill?.type === 'group' ? ctx.groupFill : bodyFill;
+  const slideFill = shown?.type === 'pattern' ? slideSpaceFill(item.matrix, front) : undefined;
   const fillPaintFor = slideFill ? shapePaints(item, shapeCtx) : paintFor;
   const fillElement = (
     path: GeometryPath,
@@ -420,8 +419,10 @@ function paintGeometry(
     const fill = item.element.fill;
     const url = fill.type === 'picture' ? pictureUrl(ctx, fill) : undefined;
     const d = item.geometry.paths.map(pathData).join('');
-    // The shape fill (ECMA-376 Part 1, 19.3.1.44 spPr) fills the geometry under the image.
+    // The shape fill (ECMA-376 Part 1, 19.3.1.44 spPr) fills the geometry under the image. A
+    // pattern draws in slide space, as the fill of a shape does.
     const shapeFill = item.element.shapeFill;
+    let filled = false;
     if (shapeFill && shapeFill.type !== 'none')
       for (const path of item.geometry.paths) {
         const pd = path.fill === 'none' ? '' : pathData(path);
@@ -429,13 +430,14 @@ function paintGeometry(
         const content = tiledPictureContent(shapeFill, w, h, ctx, tileArea(path, w, h));
         if (content) {
           out.push(keepInside(doc, ctx, item, path, pd, content));
+          filled = true;
           continue;
         }
-        const paint = paintFor(shapeFill, pd, path.fill);
+        const paint = fillPaintFor(shapeFill, pd, path.fill);
         if (paint.paint === 'none') continue;
+        filled = true;
         out.push(
-          svg(doc, 'path', {
-            d: pd,
+          fillElement(path, pd, {
             fill: paint.paint,
             'fill-opacity': paint.opacity < 1 ? num(paint.opacity) : undefined,
             'fill-rule': 'evenodd',
@@ -461,7 +463,9 @@ function paintGeometry(
           ? content
           : svg(doc, 'g', { mask: geometryMask(ctx.defs, item.geometry.paths, d, w, h) }, [content])
       );
-    } else
+    } else if (!filled)
+      // An image that does not resolve shows the shape fill, as in the PDF export, or else the
+      // placeholder.
       out.push(
         svg(doc, 'rect', {
           width: num(w),

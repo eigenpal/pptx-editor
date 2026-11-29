@@ -48,4 +48,29 @@ describe('picture shape fill', () => {
     // `a:noFill` on the slide wins over the layout's fill.
     expect(noFill!.shapeFill).toBeUndefined();
   });
+
+  test("with no fill in `p:spPr`, the style's `a:fillRef` gives the fill (19.3.1.46 style)", () => {
+    const opened = readPptx(
+      buildPptx({
+        slides: [
+          {
+            layout: 'blank',
+            shapes:
+              '<p:pic><p:nvPicPr><p:cNvPr id="2" name="P"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>' +
+              '<p:blipFill><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>' +
+              '<a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm>' +
+              '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>' +
+              '<p:style><a:lnRef idx="0"><a:schemeClr val="accent1"/></a:lnRef>' +
+              '<a:fillRef idx="1"><a:srgbClr val="FFC000"/></a:fillRef>' +
+              '<a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef>' +
+              '<a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></p:style></p:pic>',
+          },
+        ],
+      })
+    );
+    if (!opened.ok) throw new Error('open failed');
+    const [picture] = resolveSlide(opened.pkg, 0)!.elements as ResolvedPicture[];
+    // The theme's first fill style is `a:solidFill` of `phClr`, which takes the reference's color.
+    expect(picture!.shapeFill).toMatchObject(solid('FFC000'));
+  });
 });

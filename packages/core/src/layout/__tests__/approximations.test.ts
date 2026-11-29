@@ -307,6 +307,19 @@ describe('approximations a slide uses', () => {
       expect(approximationsOf(dashed(prst))).not.toContain('closed-curve-dashes');
   });
 
+  test("a picture's shape fill reports its approximations, as a shape's fill does", () => {
+    // ECMA-376 Part 1, 19.3.1.37 pic: the fill of `p:spPr` (19.3.1.44) shows under the image.
+    const grad =
+      '<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="FFFFFF"/></a:gs>' +
+      '<a:gs pos="100000"><a:srgbClr val="000000"/></a:gs></a:gsLst><a:path path="shape"/></a:gradFill>';
+    const pic =
+      '<p:pic><p:nvPicPr><p:cNvPr id="2" name="P"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>' +
+      '<p:blipFill><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>' +
+      `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${IN}" cy="${IN}"/></a:xfrm>` +
+      `<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>${grad}</p:spPr></p:pic>`;
+    expect(approximationsOf(pic)).toContain('shape-path-gradient');
+  });
+
   test('pattern tiles of a turned or flipped shape are measured; a pattern line is not', () => {
     const patt =
       '<a:pattFill prst="horz"><a:fgClr><a:srgbClr val="000000"/></a:fgClr><a:bgClr><a:srgbClr val="FFFFFF"/></a:bgClr></a:pattFill>';
