@@ -36,6 +36,7 @@ import { threeDColor, threeDFaceItem } from './painter-math.ts';
 import { boundsOf, PX } from './effect-transforms.ts';
 import { boxCorners, contentCorners } from './item-corners.ts';
 import {
+  fillFrameOf,
   fillPaint,
   pictureImage,
   pictureRect,
@@ -369,12 +370,19 @@ function withDashPhase(
     : stroke;
 }
 
-/** The context with a shape's box-to-slide matrix, for pattern tiles on the slide's grid. */
+/**
+ * The context with a shape's box-to-slide matrix, for pattern tiles on the slide's grid and fills
+ * with `rotWithShape="0"`.
+ */
 function withFillMatrix(
   item: Extract<LayoutItem, { kind: 'shape' } | { kind: 'picture' }>,
   ctx: PaintContext
 ): FillContext {
-  return { ...ctx, fillMatrix: item.matrix };
+  return {
+    ...ctx,
+    fillMatrix: item.matrix,
+    fillBox: { matrix: item.matrix, paths: item.geometry.paths },
+  };
 }
 
 /** The fill of the placeholder that a picture the paint cannot draw shows. */
@@ -446,12 +454,19 @@ function paintGeometry(
         );
       }
     if (url && fill.type === 'picture') {
-      const image = pictureImage(doc, ctx.defs, fill, url, w, h);
+      // A picture with `rotWithShape="0"` draws square to the slide, over its frame.
+      const frame = fillFrameOf(fill, w, h, ctx);
+      const image = frame
+        ? svg(doc, 'g', { transform: matrixAttr(frame.toBox) }, [
+            pictureImage(doc, ctx.defs, fill, url, frame.w, frame.h),
+          ])
+        : pictureImage(doc, ctx.defs, fill, url, w, h);
       const overlay = overlayPath(doc, d, effects, paintFor);
       const content = overlay ? isolated(doc, [image, overlay]) : image;
       // A rectangle picture inside its box needs no clip; the mask would soften its edges.
       const r = pictureRect(fill, w, h);
       const inside =
+        !frame &&
         el.geometry.kind === 'preset' &&
         el.geometry.preset === 'rect' &&
         r.x >= -1 &&

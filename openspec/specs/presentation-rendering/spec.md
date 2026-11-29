@@ -115,12 +115,17 @@ The renderer SHALL draw `a:reflection` as a transformed copy of the shape's cont
 
 ### Requirement: Fills
 
-The renderer SHALL draw rectangular path gradients as concentric rectangles, preset patterns as bitmaps in their two colors, gradient text across the text's bounds, and tiled pictures at the image's natural size.
+The renderer SHALL draw rectangular path gradients as concentric rectangles, preset patterns as bitmaps in their two colors, gradient text across the text's bounds, and tiled pictures at the image's natural size. It SHALL draw a shape's gradient or picture fill with `rotWithShape="0"` square to the slide and unmirrored, over the bounding box of the shape's geometry on the slide, when the shape or one of its groups is rotated or flipped.
 
 #### Scenario: Rectangular gradient
 
 - **WHEN** a shape has `<a:path path="rect"><a:fillToRect l="50000" t="50000" r="50000" b="50000"/></a:path>`
 - **THEN** the first stop is at the center, the last stop is on the box edge, and the level lines are rectangles
+
+#### Scenario: Fill that does not rotate with its shape
+
+- **WHEN** a rectangle with `rot="1800000"` has `<a:gradFill rotWithShape="0">` with `<a:lin ang="0"/>`
+- **THEN** the colors change from left to right on the slide, from the leftmost corner of the rectangle to its rightmost corner
 
 #### Scenario: Tiled picture
 

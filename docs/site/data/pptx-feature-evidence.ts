@@ -28,7 +28,7 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
   },
   'text.color-highlight': {
     fixtures: ['text-runs', 'colors', 'fills-lines'],
-    approximations: ['gradient-text'],
+    approximations: ['gradient-text', 'fill-rotation'],
   },
   'text.caps-baseline': {
     fixtures: ['text-runs', 'font-effects', 'caps-scripts', 'subscript-baselines'],
@@ -101,25 +101,24 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
   'shapes.arrange': { fixtures: ['arrange-flip-hidden'] },
   'shapes.flip-rotate': {
     fixtures: ['arrange-flip-hidden', 'groups-transforms'],
-    approximations: ['flipped-text', 'fill-rotation'],
+    approximations: ['flipped-text'],
   },
   'shapes.selection-pane': { fixtures: ['arrange-flip-hidden', 'preserve-unsupported'] },
   'shapes.styles-gallery': { fixtures: ['shape-styles'], approximations: ['blur'] },
   // --- Fills & lines -----------------------------------------------------
   'fills-lines.solid-gradient': {
-    fixtures: ['fills-lines', 'gradients', 'colors', 'fill-fidelity'],
+    fixtures: ['fills-lines', 'gradients', 'colors', 'fill-fidelity', 'fill-rotation'],
     approximations: [
       'gradient-colors',
       'path-gradient-focus',
       'gradient-tiles',
       'rect-path-gradient',
       'shape-path-gradient',
-      'fill-rotation',
     ],
   },
   'fills-lines.pattern-picture': {
-    fixtures: ['fills-lines', 'fill-fidelity', 'follow-ups'],
-    approximations: ['pattern-bitmaps', 'fill-rotation', 'tiled-pictures'],
+    fixtures: ['fills-lines', 'fill-fidelity', 'follow-ups', 'fill-rotation'],
+    approximations: ['pattern-bitmaps', 'tiled-pictures'],
   },
   'fills-lines.lines': {
     fixtures: [

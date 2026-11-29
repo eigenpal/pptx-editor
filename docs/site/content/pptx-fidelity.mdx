@@ -136,7 +136,7 @@ These entries summarize rendering differences and behavior that ECMA-376 does no
 - **Shape path gradients.** `path="shape"` draws as bands of the outline, scaled about the focus. Steps between bands can show.
 - **Pattern tiles.** Patterns use 8 × 8 pt tiles aligned to the slide grid, including on rotated or flipped shapes. All 54 preset patterns are measured against reference PDFs. Patterns in scaled groups, text, lines, table cells, and backgrounds remain unmeasured.
 - **Path fill modes.** The darken and lighten path fill modes use fixed factors to shift colors toward black or white. ECMA-376 does not specify these factors.
-- **Fill rotation.** Gradient and picture fills always turn with a rotated shape. `rotWithShape="0"` is ignored.
+- **Fill rotation.** A gradient or picture fill of an outline, of text, or of a table always turns and flips with its shape or group. `rotWithShape="0"` on these fills is ignored. A shape's own fill with `rotWithShape="0"` stays square to the slide and unmirrored, as measured. Under a 3-D camera rotation, it stays square to the slide before the camera rotation.
 - **Gradient text.** A gradient on text spans the bounds of the whole text body.
 - **Tiled pictures.** The tile size comes from the image's pixels and resolution, at 72 DPI when the image states none. A resolution stated in pixels per meter reads as whole DPI when it is within the rounding of a whole DPI. A slide draws at most 4,096 tile images; further tiles draw as a pattern.
 - **Picture brightness and contrast.** `a:lum` scales each component around mid-gray by contrast, and adds half of the brightness before that scale and half after it. The specification gives no formula. Some settings are measured against reference PDFs; others remain unmeasured.

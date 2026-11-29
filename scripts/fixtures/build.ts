@@ -25,6 +25,7 @@ import { buildRoundTripDecks } from './round-trip.ts';
 import { pictureBulletsDeck } from './picture-bullets.ts';
 import { pictureAdjustmentsDeck } from './picture-adjustments.ts';
 import { pictureShapeFillDeck } from './picture-shape-fill.ts';
+import { fillRotationDeck } from './fill-rotation.ts';
 import { closedDashesDeck } from './closed-dashes.ts';
 import { textWarpFixtures } from './text-warp.ts';
 import { equationFixtures } from './equations.ts';
@@ -877,6 +878,8 @@ writeFileSync(`${OUT}/picture-bullets.pptx`, buildPptx(pictureBulletsDeck()));
 writeFileSync(`${OUT}/picture-adjustments.pptx`, buildPptx(pictureAdjustmentsDeck()));
 // Picture shape fills behind a transparent PNG, own and inherited from layout placeholders.
 writeFileSync(`${OUT}/picture-shape-fill.pptx`, buildPptx(pictureShapeFillDeck()));
+// `rotWithShape` of gradient and picture fills on turned and flipped shapes and groups.
+writeFileSync(`${OUT}/fill-rotation.pptx`, buildPptx(fillRotationDeck()));
 // Dashed outlines with round and square caps on closed shapes other than a rectangle.
 writeFileSync(`${OUT}/closed-dashes.pptx`, buildPptx(closedDashesDeck()));
 // East Asian faces from the theme script fonts, by each run's language.

@@ -60,7 +60,9 @@ import {
   groupTextCovers,
   MAX_OVERLAY_PATHS,
   threeDFaceItem,
+  unturnedFillFrame,
   type CompoundBand,
+  type FillBox,
   type CompoundBandLine,
   type CompoundPlan,
 } from '@pptx-editor.dev/core/output';
@@ -280,12 +282,28 @@ async function withOverlay(
     );
     // A `path="shape"` overlay draws as bands of the outline, as the SVG paint draws it.
     const banded = bandsShapeGradient(item, overlay.fill, p);
-    await paintFill(overlay.fill, w, h, trace, p, scope, 'fill overlays', 'norm', banded);
+    await paintFill(
+      overlay.fill,
+      w,
+      h,
+      trace,
+      p,
+      scope,
+      'fill overlays',
+      'norm',
+      banded,
+      fillBox(item)
+    );
     p.push(popGraphicsState());
   });
   const group = p.form(ops, around(w, h), { S: 'Transparency', I: true });
   p.push(drawObject(p.name('XObject', group)));
   return true;
+}
+
+/** Where an item's box and geometry are, for a fill with `rotWithShape="0"` (`unturnedFillFrame`). */
+function fillBox(item: Drawable): FillBox {
+  return { matrix: item.matrix, paths: item.geometry.paths };
 }
 
 /** A shape's or picture's geometry: fills, the picture clipped to the geometry, outlines. */
@@ -307,7 +325,18 @@ async function drawGeometry(
       for (const path of paths) {
         if (path.fill === 'none') continue;
         const trace = (): void => tracePath(path.commands, p);
-        await paintFill(shapeFill, w, h, trace, p, scope, 'pictures', path.fill, banded);
+        await paintFill(
+          shapeFill,
+          w,
+          h,
+          trace,
+          p,
+          scope,
+          'pictures',
+          path.fill,
+          banded,
+          fillBox(item)
+        );
       }
     }
     const own = ownFill(el.fill, scope);
@@ -318,8 +347,18 @@ async function drawGeometry(
       else traceRect(0, 0, w, h, p);
       p.push(clipNonZero(), endPath());
       const pictureFill = own.fill;
+      // A picture with `rotWithShape="0"` draws square to the slide, over its frame
+      // (`unturnedFillFrame`), as in the SVG paint.
+      const frame = unturnedFillFrame(pictureFill, fillBox(item), w, h);
       const picture = async (): Promise<boolean> => {
-        await drawPicture(own.sourcePart, pictureFill, w, h, p);
+        if (!frame) {
+          await drawPicture(own.sourcePart, pictureFill, w, h, p);
+          return true;
+        }
+        p.push(pushGraphicsState());
+        p.matrix(frame.toBox);
+        await drawPicture(own.sourcePart, pictureFill, frame.w, frame.h, p);
+        p.push(popGraphicsState());
         return true;
       };
       const traceAll = (): void => {
@@ -334,9 +373,11 @@ async function drawGeometry(
   const boxed = ownFill(el.fill, scope).fill;
   // Only a shape's fill: the editor draws a `p:pic` the same way, its image clipped to the
   // geometry, so a picture's geometry past its box differs from nothing.
+  // A fill with `rotWithShape="0"` on a turned box paints its whole frame (`unturnedFillFrame`).
   const boxOnly =
     item.kind === 'shape' &&
-    (boxed.type === 'picture' || (boxed.type === 'path' && boxed.path !== 'circle'));
+    (boxed.type === 'picture' || (boxed.type === 'path' && boxed.path !== 'circle')) &&
+    !unturnedFillFrame(boxed, fillBox(item), w, h);
   // Only an outline that draws: a picture with `a:ln/a:noFill` has none to split.
   const line = item.paintLine ?? el.line;
   if (item.kind === 'picture' && line && line.fill.type !== 'none' && paths.length > 1)
@@ -357,7 +398,7 @@ async function drawGeometry(
     if (item.kind === 'shape' && path.fill !== 'none') {
       const trace = (): void => tracePath(path.commands, p);
       const own = (): Promise<boolean> =>
-        paintFill(el.fill, w, h, trace, p, scope, 'shapes', path.fill, banded);
+        paintFill(el.fill, w, h, trace, p, scope, 'shapes', path.fill, banded, fillBox(item));
       if (!(await withOverlay(item, w, h, trace, p, scope, own))) await own();
     }
     // A picture's border draws after the loop, outside the picture.

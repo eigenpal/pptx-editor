@@ -114,6 +114,19 @@ export function effectMatrix(e: EffectPlacement, shape: Matrix, w: number, h: nu
 export function elementsWithAttribute(root: Element, name: string): Element[];
 
 // @internal
+export interface FillBox {
+    readonly matrix: Matrix;
+    readonly paths?: readonly GeometryPath[];
+}
+
+// @internal
+export interface FillFrame {
+    readonly h: number;
+    readonly toBox: Matrix;
+    readonly w: number;
+}
+
+// @internal
 export function finiteFacet(f: ThreeDFacet): boolean;
 
 // @public
@@ -305,6 +318,9 @@ export function tileGeometry(tile: NonNullable<Extract<ResolvedFill, {
     readonly cx: number;
     readonly cy: number;
 } | undefined, w: number, h: number): TileGeometry;
+
+// @internal
+export function unturnedFillFrame(fill: ResolvedFill | undefined, box: FillBox, w: number, h: number): FillFrame | undefined;
 
 // @public
 export interface ViewRect {

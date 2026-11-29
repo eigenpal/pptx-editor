@@ -1,8 +1,10 @@
 // Gradient paint servers: linear gradients,
 // where `scaled` stretches the unit-square gradient with the box; path gradients (`circle`,
 // `rect`, `shape`) from the focus to the boundary, linear in the distance; and the color rule
-// for two-stop gradients. Paint servers use `userSpaceOnUse` over the fill box and set no
-// `gradientTransform`: gradient text sets it to place the gradient (`paint-text.ts`).
+// for two-stop gradients. Paint servers use `userSpaceOnUse` over the fill box. A fill that does
+// not turn with its shape (`fill-frame.ts`) passes `transform`, its frame's map into the box;
+// otherwise they set no `gradientTransform`, and gradient text sets it to place the gradient
+// (`paint-text.ts`).
 
 import {
   toCss,
@@ -174,13 +176,17 @@ export function linearEnds(
   return { x1: cx - dx * half, y1: cy - dy * half, x2: cx + dx * half, y2: cy + dy * half };
 }
 
-/** A linear gradient paint server over a `w`×`h` fill box. */
+/**
+ * A linear gradient paint server over a `w`×`h` fill box. `transform` maps the fill box into the
+ * user space of the filled element (`gradientTransform`).
+ */
 export function linearGradient(
   defs: Defs,
   fill: LinearFill,
   stops: readonly GradientStop[],
   w: number,
-  h: number
+  h: number,
+  transform?: string
 ): string {
   const ends = linearEnds(fill.angle, fill.scaled, fillBox(w, h));
   const el = svg(
@@ -189,6 +195,7 @@ export function linearGradient(
     {
       id: defs.id('lin'),
       gradientUnits: 'userSpaceOnUse',
+      gradientTransform: transform,
       x1: num(ends.x1),
       y1: num(ends.y1),
       x2: num(ends.x2),
@@ -276,7 +283,8 @@ export function circleGradient(
   fill: PathFill,
   stops: readonly GradientStop[],
   w: number,
-  h: number
+  h: number,
+  transform?: string
 ): string {
   const { cx, cy, r, fx, fy } = circleGeometry(fill, w, h);
   const el = svg(
@@ -285,6 +293,7 @@ export function circleGradient(
     {
       id: defs.id('rad'),
       gradientUnits: 'userSpaceOnUse',
+      gradientTransform: transform,
       cx: num(cx),
       cy: num(cy),
       r: num(r),
@@ -331,7 +340,8 @@ export function rectGradient(
   fill: PathFill,
   stops: readonly GradientStop[],
   w: number,
-  h: number
+  h: number,
+  transform?: string
 ): string {
   const doc = defs.doc;
   const { l, t, r, b, x0, y0, x1, y1 } = rectGeometry(fill, w, h);
@@ -441,6 +451,7 @@ export function rectGradient(
     {
       id: defs.id('pathrect'),
       patternUnits: 'userSpaceOnUse',
+      patternTransform: transform,
       x: 0,
       y: 0,
       width: num(w),
@@ -483,6 +494,8 @@ export function shapeGradientBands(
  * A shape path gradient (`ST_PathShadeType` `shape`; design D3): `shapeBands` copies of the
  * outline, scaled about the focus center from 1 down, each filled with the color at the middle of
  * its band (linear in the scale), outside in. The outline is defined once; each band is a `<use>`.
+ * `transform` maps the fill box into the user space of the filled element, and `pathTransform`
+ * maps `fillPath` (in that user space) back into the fill box.
  */
 export function shapeGradient(
   defs: Defs,
@@ -490,13 +503,22 @@ export function shapeGradient(
   stops: readonly GradientStop[],
   w: number,
   h: number,
-  fillPath: string
+  fillPath: string,
+  transform?: string,
+  pathTransform?: string
 ): string {
   const doc = defs.doc;
   const { cx, cy, bands: plan } = shapeGradientBands(fill, stops, w, h);
   const pathId = defs.id('fillpath');
   // The bands follow the shape's own fill rule (paint fills shapes with `evenodd`).
-  defs.add(svg(doc, 'path', { id: pathId, d: fillPath, 'fill-rule': 'evenodd' }));
+  defs.add(
+    svg(doc, 'path', {
+      id: pathId,
+      d: fillPath,
+      'fill-rule': 'evenodd',
+      transform: pathTransform,
+    })
+  );
   // Bands nest, so each paints opaque; stop alpha goes into a luminance mask of the same bands.
   const bands = (paint: (c: Rgba) => string): SVGElement[] => {
     return plan.map(({ scale, color }) =>
@@ -531,6 +553,7 @@ export function shapeGradient(
     {
       id: defs.id('pathshape'),
       patternUnits: 'userSpaceOnUse',
+      patternTransform: transform,
       x: 0,
       y: 0,
       width: num(w),

@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Paint and the PDF export draw a gradient or picture fill with rotWithShape=\"0\" square to the slide. This changes painted and PDF output only. The cascade, the XML, shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/output/__tests__/fill-rotation.test.ts",
+    "packages/pptx-to-pdf/src/__tests__/fill-rotation.test.ts"
+  ]
+}

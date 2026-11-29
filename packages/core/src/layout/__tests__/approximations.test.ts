@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   buildPptx,
   cell,
+  group,
   para,
   run,
   shape,
@@ -330,5 +331,49 @@ describe('approximations a slide uses', () => {
     expect(
       approximationsOf(shape({ ...box, fill: undefined, line: `<a:ln w="12700">${patt}</a:ln>` }))
     ).toContain('pattern-bitmaps');
+  });
+
+  test('a turned fill with rotWithShape="0" is drawn; on text it is an approximation', () => {
+    // ECMA-376 Part 1, 20.1.8.33 gradFill (CT_GradientFillProperties) and 19.3.1.4 blipFill
+    // (CT_BlipFillProperties): `rotWithShape`. Paint keeps a shape's fill square to the slide.
+    const grad =
+      '<a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="0"><a:srgbClr val="FFFFFF"/></a:gs>' +
+      '<a:gs pos="50000"><a:srgbClr val="808080"/></a:gs>' +
+      '<a:gs pos="100000"><a:srgbClr val="000000"/></a:gs></a:gsLst><a:lin ang="0"/></a:gradFill>';
+    const box = { id: 2, x: 0, y: 0, cx: IN, cy: IN, rot: 1_800_000 };
+    expect(approximationsOf(shape({ ...box, fill: grad }))).not.toContain('fill-rotation');
+    const text = para(run('Gradient', '', grad));
+    expect(approximationsOf(shape({ ...box, text }))).toContain('fill-rotation');
+    // A flip alone keeps a shape's fill unmirrored too, but not a text fill.
+    expect(approximationsOf(shape({ ...box, rot: 0, flipV: true, text }))).toContain(
+      'fill-rotation'
+    );
+    // Text that is not turned or flipped, and a text fill that turns with the shape, are drawn.
+    expect(approximationsOf(shape({ ...box, rot: 0, text }))).not.toContain('fill-rotation');
+    const turning = para(run('Gradient', '', grad.replace('rotWithShape="0"', '')));
+    expect(approximationsOf(shape({ ...box, text: turning }))).not.toContain('fill-rotation');
+    // A table cell fill in a turned group turns with it.
+    const tbl = (rot: number): string =>
+      group(
+        { id: 5, x: 0, y: 0, cx: IN, cy: IN, rot },
+        table({
+          id: 6,
+          x: 0,
+          y: 0,
+          cx: IN,
+          cy: IN,
+          columns: [IN],
+          tblPr: '<a:tblPr/>',
+          rows: `<a:tr h="${IN}">${cell('', { tcPr: grad })}</a:tr>`,
+        })
+      );
+    expect(approximationsOf(tbl(1_800_000))).toContain('fill-rotation');
+    // An outline's gradient stays in the box; a cell's text fill turns with the table.
+    const outlined = shape({ ...box, line: `<a:ln w="12700">${grad}</a:ln>` });
+    expect(approximationsOf(outlined)).toContain('fill-rotation');
+    expect(
+      approximationsOf(shape({ ...box, rot: 0, line: `<a:ln w="12700">${grad}</a:ln>` }))
+    ).not.toContain('fill-rotation');
+    expect(approximationsOf(tbl(0))).not.toContain('fill-rotation');
   });
 });
