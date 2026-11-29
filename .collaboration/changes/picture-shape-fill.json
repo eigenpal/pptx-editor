@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "A picture resolves the fill of its p:spPr, with placeholder inheritance, and paints it under its image. This changes resolved, painted, and PDF fills only. The XML is kept as it is. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": ["packages/core/src/cascade/__tests__/picture-shape-fill.test.ts"]
+}

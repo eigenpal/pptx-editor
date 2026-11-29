@@ -343,6 +343,15 @@
         540
       ]
     },
+    "picture-shape-fill": {
+      "deck": "f0b3334dc991f17fdf692595c99e0625ae950c16c82d80b0d08a9c88a0c7ca30",
+      "pdf": "dc9b44e0a0dc0b3230e8d1e2b8e2e5cf272ecf0cf7e8d0033cdc6c5023397366",
+      "pages": 2,
+      "pageSizePt": [
+        960,
+        540
+      ]
+    },
     "pictures": {
       "deck": "67e2746d7590212d69cad29e47ff5cf4c31a995bb354a0ce386b3c9ea1d6151d",
       "pdf": "8071fb6e2be243a1ac57cd95ea29928e84b95992efd78d1ef1a82df1dc2d7227",

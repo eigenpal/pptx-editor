@@ -420,6 +420,29 @@ function paintGeometry(
     const fill = item.element.fill;
     const url = fill.type === 'picture' ? pictureUrl(ctx, fill) : undefined;
     const d = item.geometry.paths.map(pathData).join('');
+    // The shape fill (ECMA-376 Part 1, 19.3.1.44 spPr) fills the geometry under the image.
+    const shapeFill = item.element.shapeFill;
+    if (shapeFill && shapeFill.type !== 'none')
+      for (const path of item.geometry.paths) {
+        const pd = path.fill === 'none' ? '' : pathData(path);
+        if (!pd) continue;
+        const content = tiledPictureContent(shapeFill, w, h, ctx, tileArea(path, w, h));
+        if (content) {
+          out.push(keepInside(doc, ctx, item, path, pd, content));
+          continue;
+        }
+        const paint = paintFor(shapeFill, pd, path.fill);
+        if (paint.paint === 'none') continue;
+        out.push(
+          svg(doc, 'path', {
+            d: pd,
+            fill: paint.paint,
+            'fill-opacity': paint.opacity < 1 ? num(paint.opacity) : undefined,
+            'fill-rule': 'evenodd',
+            stroke: 'none',
+          })
+        );
+      }
     if (url && fill.type === 'picture') {
       const image = pictureImage(doc, ctx.defs, fill, url, w, h);
       const overlay = overlayPath(doc, d, effects, paintFor);

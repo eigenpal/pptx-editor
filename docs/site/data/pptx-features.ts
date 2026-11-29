@@ -517,7 +517,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Insert and transform pictures, or replace them with PNG, JPEG, or GIF files. Simple SVG pictures render as vectors; other SVG pictures use their PNG fallback. Large raster pictures can display at reduced resolution without changing stored images.',
+      'Insert and transform pictures, or replace them with PNG, JPEG, or GIF files. The shape fill of a picture, also from a layout placeholder, shows behind the transparent areas of the image. Simple SVG pictures render as vectors; other SVG pictures use their PNG fallback. Large raster pictures can display at reduced resolution without changing stored images.',
     docsLink: '/docs/guides/images',
   },
   {

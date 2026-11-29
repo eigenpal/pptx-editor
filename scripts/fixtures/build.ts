@@ -23,6 +23,7 @@ import { diagramEditingDeck } from './diagram-editing.ts';
 import { buildRoundTripDecks } from './round-trip.ts';
 import { pictureBulletsDeck } from './picture-bullets.ts';
 import { pictureAdjustmentsDeck } from './picture-adjustments.ts';
+import { pictureShapeFillDeck } from './picture-shape-fill.ts';
 import { closedDashesDeck } from './closed-dashes.ts';
 import { textWarpFixtures } from './text-warp.ts';
 import { equationFixtures } from './equations.ts';
@@ -872,6 +873,8 @@ writeFileSync(`${OUT}/fill-fidelity.pptx`, buildPptx(fillFidelityDeck(image)));
 writeFileSync(`${OUT}/picture-bullets.pptx`, buildPptx(pictureBulletsDeck()));
 // Picture borders with dashes and caps, and picture corrections.
 writeFileSync(`${OUT}/picture-adjustments.pptx`, buildPptx(pictureAdjustmentsDeck()));
+// Picture shape fills behind a transparent PNG, own and inherited from layout placeholders.
+writeFileSync(`${OUT}/picture-shape-fill.pptx`, buildPptx(pictureShapeFillDeck()));
 // Dashed outlines with round and square caps on closed shapes other than a rectangle.
 writeFileSync(`${OUT}/closed-dashes.pptx`, buildPptx(closedDashesDeck()));
 // East Asian faces from the theme script fonts, by each run's language.
@@ -891,4 +894,4 @@ writeFileSync(`${OUT}/diagram-editing.pptx`, buildPptx(diagramEditingDeck()));
 // Links, kept content, an SVG picture, and tab stops: the round-trip checks of the feature edits.
 const roundTrip = buildRoundTripDecks(image);
 for (const [name, bytes] of Object.entries(roundTrip)) writeFileSync(`${OUT}/${name}.pptx`, bytes);
-console.log(`${Object.keys(fixtures).length + 10 + Object.keys(roundTrip).length} fixtures written to ${OUT}/`);
+console.log(`${Object.keys(fixtures).length + 11 + Object.keys(roundTrip).length} fixtures written to ${OUT}/`);

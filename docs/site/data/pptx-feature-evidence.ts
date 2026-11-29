@@ -157,8 +157,7 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
   },
   // --- Pictures ----------------------------------------------------------
   'pictures.raster-svg': {
-    fixtures: ['pictures', 'fill-fidelity', 'svg-tab-stops'],
-    approximations: ['picture-shape-fill'],
+    fixtures: ['pictures', 'fill-fidelity', 'svg-tab-stops', 'picture-shape-fill'],
   },
   'pictures.adjustments': {
     fixtures: ['pictures', 'fill-fidelity', 'picture-editing', 'picture-adjustments'],
@@ -222,7 +221,7 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
   'slides.sorter': { fixtures: ['slide-layouts'] },
   // --- Themes, masters & inheritance -------------------------------------
   'themes.placeholder-inheritance': {
-    fixtures: ['placeholders-background'],
+    fixtures: ['placeholders-background', 'picture-shape-fill'],
     approximations: ['content-placeholders'],
   },
   'themes.backgrounds': {

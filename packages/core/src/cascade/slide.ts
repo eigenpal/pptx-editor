@@ -358,19 +358,29 @@ function resolveShapeLike(
     style ??= ownChild(chain[i], 'style');
   }
   const ctx = scope.ctx;
-  let fill: ResolvedFill = { type: 'none' };
-  if (kind === 'picture') {
-    const blip = resolveFillElement(child(el, 'p:blipFill'), ctx);
-    fill = blip && blip.type === 'picture' ? blip : { type: 'none' };
-  } else if (kind === 'shape' && scope.background && fillsWithBackground(el)) {
-    fill = backgroundFillOf(scope.background, xfrm ?? ZERO_XFRM, partName, slideSpace);
-  } else if (fillEl) fill = resolveFillElement(fillEl, ctx) ?? { type: 'none' };
-  else {
+  // The fill of `p:spPr` (ECMA-376 Part 1, 19.3.1.44 spPr, CT_ShapeProperties), inherited from
+  // the placeholders, or else the style's `a:fillRef` (19.3.1.46 style, CT_ShapeStyle).
+  const spPrFill = (): ResolvedFill => {
+    if (fillEl) return resolveFillElement(fillEl, ctx) ?? { type: 'none' };
     const ref = child(style, 'a:fillRef');
     const idx = intAttr(ref, 'idx') ?? 0;
     const themed = themeFill(idx, scope.theme);
-    if (themed) fill = resolveFillElement(themed, styleRefContext(ref, ctx)) ?? { type: 'none' };
-  }
+    return themed
+      ? (resolveFillElement(themed, styleRefContext(ref, ctx)) ?? { type: 'none' })
+      : { type: 'none' };
+  };
+  let fill: ResolvedFill = { type: 'none' };
+  // A picture's shape fill: ECMA-376 Part 1, 19.3.1.37 pic (CT_Picture) holds both a
+  // `p:blipFill` (19.3.1.4), the image, and a `p:spPr` (19.3.1.44, CT_ShapeProperties), whose
+  // fill shows behind the transparent areas of the image.
+  let shapeFill: ResolvedFill = { type: 'none' };
+  if (kind === 'picture') {
+    const blip = resolveFillElement(child(el, 'p:blipFill'), ctx);
+    fill = blip && blip.type === 'picture' ? blip : { type: 'none' };
+    shapeFill = spPrFill();
+  } else if (kind === 'shape' && scope.background && fillsWithBackground(el)) {
+    fill = backgroundFillOf(scope.background, xfrm ?? ZERO_XFRM, partName, slideSpace);
+  } else fill = spPrFill();
   const lnRef = child(style, 'a:lnRef');
   const lnIdx = intAttr(lnRef, 'idx') ?? 0;
   const styleLine = lnIdx > 0 ? scope.theme.lineStyles[lnIdx - 1] : undefined;
@@ -408,6 +418,7 @@ function resolveShapeLike(
       ...base,
       kind: 'picture',
       fill: fill.type === 'picture' ? fill : { type: 'none' },
+      ...(shapeFill.type !== 'none' ? { shapeFill } : {}),
       ...(hasMedia ? { media: 'media' } : {}),
     };
   }

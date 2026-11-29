@@ -267,6 +267,12 @@ export interface ResolvedPicture extends ResolvedBase {
   readonly kind: 'picture';
   readonly geometry: GeometrySpec;
   readonly fill: Extract<ResolvedFill, { type: 'picture' }> | { readonly type: 'none' };
+  /**
+   * The picture's shape fill (`p:spPr`, ECMA-376 Part 1, 19.3.1.44, CT_ShapeProperties), with
+   * placeholder inheritance. It fills the geometry under the image, so it shows behind the
+   * image's transparent areas. Absent: no fill.
+   */
+  readonly shapeFill?: ResolvedFill;
   readonly line?: ResolvedLine;
   readonly effects?: ResolvedEffects;
   /** Video/audio or an OLE icon: render the poster, preserve the media. */

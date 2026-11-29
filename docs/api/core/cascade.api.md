@@ -589,6 +589,7 @@ export interface ResolvedPicture extends ResolvedBase {
     // (undocumented)
     readonly line?: ResolvedLine;
     readonly media?: string;
+    readonly shapeFill?: ResolvedFill;
 }
 
 // @public

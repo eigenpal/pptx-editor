@@ -17,7 +17,8 @@
  * 2026: `underline-styles` and `caps-scripts`, 4 copies, no prompt; `picture-adjustments`, 2
  * copies, no prompt; `group-effects`, 2 copies, no prompt; `closed-dashes`, 2 copies, no prompt;
  * and again `underline-styles`, with its outline and small-wave slide, 2 copies, no prompt.
- * On 17 November 2026: `background-fill`, 2 copies, no prompt.
+ * On 17 November 2026: `background-fill`, 2 copies, no prompt. On 29 November 2026:
+ * `picture-shape-fill`, 2 copies, no prompt.
  */
 export const SAVE_VERIFIED_FIXTURES: readonly string[] = [
   'alignment-anchor',
@@ -58,6 +59,7 @@ export const SAVE_VERIFIED_FIXTURES: readonly string[] = [
   'picture-adjustments',
   'picture-bullets',
   'picture-editing',
+  'picture-shape-fill',
   'pictures',
   'placeholders-background',
   'preserve-unsupported',
