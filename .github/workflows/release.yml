@@ -150,12 +150,13 @@ jobs:
           # same three shards as CI. Main pushes run the seeded collaboration fuzzers here too.
           # `--balance` reads the plan from `test-plan`. Without a plan, every shard falls
           # back to the same split by file count, so the shards still partition the suite.
+          # The file timeout and the heartbeat are the same as in CI.
           - label: tests (1/3)
-            command: bun run test --shard 1/3 --fail-fast --retry-failed --balance
+            command: bun run test --shard 1/3 --fail-fast --retry-failed --balance --file-timeout 300 --heartbeat 60
           - label: tests (2/3)
-            command: bun run test --shard 2/3 --fail-fast --retry-failed --balance
+            command: bun run test --shard 2/3 --fail-fast --retry-failed --balance --file-timeout 300 --heartbeat 60
           - label: tests (3/3)
-            command: bun run test --shard 3/3 --fail-fast --retry-failed --balance
+            command: bun run test --shard 3/3 --fail-fast --retry-failed --balance --file-timeout 300 --heartbeat 60
           - label: i18n
             command: bun run i18n:validate
     runs-on: ubuntu-24.04
@@ -178,7 +179,21 @@ jobs:
         with:
           name: release-test-durations-plan
           path: node_modules/.cache/pptx-editor
-      - run: ${{ matrix.command }}
+      # The step timeout is below the job timeout, so the log upload below still runs when the
+      # step is stopped. The job log can be lost when a job is cancelled; the artifact stays.
+      - name: Run ${{ matrix.label }}
+        timeout-minutes: 16
+        run: |
+          set -o pipefail
+          { ${{ matrix.command }}; } 2>&1 | tee verify.log
+      - name: Upload test log
+        if: ${{ always() && startsWith(matrix.label, 'tests') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-test-log-${{ strategy.job-index }}
+          path: verify.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   build:
     name: Prepublish build
