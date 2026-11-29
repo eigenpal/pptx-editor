@@ -5,6 +5,7 @@
 // `packages/core/src/contracts/editor-scope.ts` and
 // `packages/core/src/editor/editor-history-group-registry.ts`. DOCX Editor commit adf0e178.
 
+import { segmentWords } from '@eigenpal/ooxml-core';
 import type { EditorCommand, HistoryGroup } from '../contracts/index.ts';
 import type { PptxPackage, HistoryGroup as StoreHistoryGroup } from '../store/index.ts';
 
@@ -23,7 +24,14 @@ export class EditorHistoryGroups {
   // Handles this editor minted, by handle. A handle from another editor is not here.
   readonly #tokens = new WeakMap<HistoryGroup, StoreHistoryGroup>();
   readonly #closers = new Set<() => void>();
-  #typing: { readonly nodeId: string; readonly token: StoreHistoryGroup } | null = null;
+  #typing: {
+    readonly nodeId: string;
+    readonly token: StoreHistoryGroup;
+    // Whether the burst holds a word, and whether it ends in one: a word typed after it then
+    // continues that word.
+    readonly hasWord: boolean;
+    readonly inWord: boolean;
+  } | null = null;
   #nudge: StoreHistoryGroup | null = null;
   #drag: Drag = NO_DRAG;
 
@@ -63,10 +71,25 @@ export class EditorHistoryGroups {
     this.boundary();
   }
 
-  /** The token of the typing burst in `nodeId`; a burst in another text body starts anew. */
-  typing(nodeId: string): StoreHistoryGroup {
-    if (this.#typing?.nodeId !== nodeId) this.#typing = { nodeId, token: Symbol('typing') };
-    return this.#typing.token;
+  /**
+   * The token of the typing burst in `nodeId` that `data` joins. A burst in another text body
+   * starts anew, and so does a second word: a word typed after whitespace or punctuation, in a
+   * burst that already holds a word. One undo then removes one word with the spaces and
+   * punctuation typed after it (the maintained presentation-editing spec, "Undo typing"). The
+   * first word joins the burst, so a replace and the word typed over it stay one step. Words
+   * are Unicode word segments (`segmentWords`), the same segments a double click selects.
+   */
+  typing(nodeId: string, data = ''): StoreHistoryGroup {
+    const segments = segmentWords(data);
+    const startsWord = segments[0]?.wordLike === true;
+    const last = segments.at(-1);
+    const inWord = last?.wordLike === true;
+    const t = this.#typing;
+    const joins = t?.nodeId === nodeId && (t.inWord || !startsWord || !t.hasWord);
+    const token = joins ? t.token : Symbol('typing');
+    const hasWord = (joins && t.hasWord) || segments.some((s) => s.wordLike);
+    this.#typing = { nodeId, token, hasWord, inWord };
+    return token;
   }
 
   /** The token of consecutive nudges of one selection. */

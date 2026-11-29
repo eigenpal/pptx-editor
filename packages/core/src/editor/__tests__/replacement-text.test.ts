@@ -132,13 +132,12 @@ describe('a system replacement (insertReplacementText)', () => {
     replace(6, 9, 'the');
     type(' cat');
     expect(texts(e)).toEqual(['I lik the cat']);
-    // The replacement and the typing after it are one step; the burst before it is another.
-    e.exec({ type: 'undo' });
-    expect(texts(e)).toEqual(['I lik teh']);
-    e.exec({ type: 'undo' });
-    expect(texts(e)).toEqual(['']);
-    e.exec({ type: 'redo' });
-    e.exec({ type: 'redo' });
+    // Typing undoes one word at a time. The replacement and the space typed after it are one
+    // step; the words before it are steps of their own.
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(texts(e)[0]!);
+    expect(steps).toEqual(['I lik the ', 'I lik teh', 'I lik ', 'I ', '']);
+    while (e.exec({ type: 'redo' }).ok);
     expect(texts(e)).toEqual(['I lik the cat']);
     e.destroy();
   });

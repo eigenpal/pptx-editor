@@ -529,8 +529,8 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
       if (e instanceof CommandRefusal) return refuse(e.reason, e.detail);
       throw e;
     }
-    // Typed text is one burst, one undo step; text typed over a range starts a new burst that
-    // holds the replace, so one undo removes both. A break or a delete is a step of its own.
+    // Typed text is one burst, one undo step, per word (`groups.typing`); text typed over a range
+    // starts a new burst that holds the replace. A break or a delete is a step of its own.
     const burst = kind === 'text' && !list;
     if (!burst || comparePoints(sel.anchor, sel.focus) !== 0) groups.boundary();
     const caret: EditorSelection = { ...sel, anchor: at, focus: at };
@@ -538,7 +538,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     const mark = { part, selection: was ?? sel };
     const r = commit(
       armed ? [...armed.ops, ...batch.ops] : batch.ops,
-      { label: 'typing', ...(burst ? { historyGroup: groups.typing(sel.nodeId) } : {}) },
+      { label: 'typing', ...(burst ? { historyGroup: groups.typing(sel.nodeId, data) } : {}) },
       mark,
       { part, selection: caret }
     );

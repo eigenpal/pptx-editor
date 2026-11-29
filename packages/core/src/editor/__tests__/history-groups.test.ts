@@ -6,6 +6,7 @@ import { buildPptx, para, run, shape } from '../../../../../scripts/fixtures/bui
 import { attr, elements, find, textOf, xmlPartOf, type Element } from '../../store/index.ts';
 import type { EditorSelection } from '../../contracts/index.ts';
 import { createPptxEditor, runToolbarCommand, type PptxEditorInstance } from '../index.ts';
+import { EditorHistoryGroups } from '../history-groups.ts';
 
 const IN = 914_400;
 
@@ -78,6 +79,69 @@ describe('typing burst', () => {
     e.input('text', 'd');
     expect(undoAll(e)).toBe(4);
     expect(text(e)).toBe('');
+  });
+
+  test('a typed sentence undoes one word at a time, with the spaces after each word', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'Hello world long line') expect(e.input('text', ch).ok).toBe(true);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['Hello world long ', 'Hello world ', 'Hello ', '']);
+    expect(e.exec({ type: 'redo' }).ok).toBe(true);
+    expect(text(e)).toBe('Hello ');
+    expect(e.snapshot().selection).toEqual(caret(id, 6));
+  });
+
+  test('punctuation stays with its word; composed text joins the word it continues', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    // A composition commits its text in one input (composition.ts).
+    for (const data of ['Hi', ',', ' ', 'th', 'ere', '.']) e.input('text', data);
+    expect(text(e)).toBe('Hi, there.');
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect(text(e)).toBe('Hi, ');
+    expect(undoAll(e)).toBe(1);
+  });
+});
+
+describe('typing groups by word', () => {
+  test('a word after whitespace or punctuation opens a new token', () => {
+    const g = new EditorHistoryGroups();
+    const tokens = [...'ab c-d'].map((ch) => g.typing('n', ch));
+    expect(new Set(tokens).size).toBe(3);
+    expect(tokens[0]).toBe(tokens[1]);
+    expect(tokens[1]).toBe(tokens[2]); // The space joins the word before it.
+    expect(tokens[3]).not.toBe(tokens[2]);
+    expect(tokens[4]).toBe(tokens[3]);
+    expect(tokens[5]).not.toBe(tokens[4]);
+  });
+
+  test('another text body, or a boundary, opens a new token', () => {
+    const g = new EditorHistoryGroups();
+    const a = g.typing('n', 'a');
+    expect(g.typing('m', 'b')).not.toBe(a);
+    const c = g.typing('m', 'c');
+    g.boundary();
+    expect(g.typing('m', 'd')).not.toBe(c);
+  });
+
+  test('text that ends in a space ends its word: the next word opens a new token', () => {
+    const g = new EditorHistoryGroups();
+    const a = g.typing('n', 'one ');
+    expect(g.typing('n', ' ')).toBe(a);
+    expect(g.typing('n', 'two')).not.toBe(a);
+  });
+
+  test('the first word joins a burst that starts with whitespace or punctuation', () => {
+    const g = new EditorHistoryGroups();
+    const a = g.typing('n', ',');
+    expect(g.typing('n', ' ')).toBe(a);
+    expect(g.typing('n', 'w')).toBe(a);
+    expect(g.typing('n', ' ')).toBe(a);
+    expect(g.typing('n', 'x')).not.toBe(a);
   });
 });
 
