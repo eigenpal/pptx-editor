@@ -165,3 +165,18 @@ export function inMultiple(
     sel.nodeIds.includes(id)
   );
 }
+
+/**
+ * The selection that a Shift or Cmd/Ctrl press on `id` adds to. Text or cells in another shape,
+ * or a press on no shape (`id` undefined), count as a shape selection of the shape that holds
+ * them (a table's graphic frame), in the scope `scope`. On the same shape, the selection stays,
+ * so Shift extends its text or cell range. @internal
+ */
+export function multiSelectBase(
+  sel: EditorSelection,
+  id: string | undefined,
+  scope: string | undefined
+): EditorSelection {
+  if ((sel.kind !== 'text' && sel.kind !== 'cells') || id === sel.nodeId) return sel;
+  return { kind: 'shapes', nodeIds: [sel.nodeId], ...(scope ? { group: scope } : {}) };
+}

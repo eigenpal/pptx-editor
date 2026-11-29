@@ -40,7 +40,7 @@ import { guideElements, SNAP_PX } from './surface-guides.ts';
 import { cropAt, cropOverlay, onCropImage, startCropDrag } from './surface-crop.ts';
 import type { CropDrag, CropHandle } from './surface-crop.ts';
 import { withHalos } from './surface-halo.ts';
-import { hitItem, inMultiple, inText, onBorder } from './surface-hit.ts';
+import { hitItem, inMultiple, inText, multiSelectBase, onBorder } from './surface-hit.ts';
 import { diagramPress } from './surface-diagram.ts';
 import { CaretScroll, fitZoom, outsideVeil } from './surface-view.ts';
 import { WheelPager } from './surface-wheel.ts';
@@ -531,6 +531,8 @@ export class SlideSurface {
     const handle = target.getAttribute?.('data-handle') as Handle | null;
     const p = this.#slidePoint(e);
     const sel = this.editor.selection();
+    // Shift or Cmd/Ctrl adds or removes a shape. The format painter keeps Cmd/Ctrl for a word.
+    const multi = e.shiftKey || (!painting && (e.metaKey || e.ctrlKey));
     // In crop mode, a crop handle crops and a press on the image moves the image.
     const crop = painting ? undefined : this.#cropItem(layout);
     const cropHandle = target.getAttribute?.('data-crop-handle') as CropHandle | null;
@@ -589,6 +591,7 @@ export class SlideSurface {
       editing &&
       editingItem &&
       !e.shiftKey &&
+      !(multi && sel.kind === 'shapes') &&
       !painting &&
       !this.editor.readOnly() &&
       this.#onBorder(editingItem, p)
@@ -603,7 +606,7 @@ export class SlideSurface {
     // A second press on the text being edited selects its word, a third its paragraph; a drag
     // then extends by that unit (text-drag.ts).
     const clicks = this.#presses.count(e);
-    if (clicks >= 2 && !e.shiftKey && this.#selectUnit(layout, sel, p, unitOfPress(clicks))) {
+    if (clicks >= 2 && !multi && this.#selectUnit(layout, sel, p, unitOfPress(clicks))) {
       e.preventDefault();
       return;
     }
@@ -613,10 +616,10 @@ export class SlideSurface {
     const id = inScope ?? this.#hit(p);
     const group = inScope ? scope : undefined;
     // A table: a caret in the cell, a cell range, or a grid line drag (surface-table.ts).
-    // Shift+click on a table adds it to a shape selection, as Shift+click on any shape does.
-    // A press on a shape of a multiple selection moves the whole selection, also on its text.
-    const moveAll = !e.shiftKey && inMultiple(sel, id, group, painting || this.editor.readOnly());
-    const addShape = (e.shiftKey && sel.kind === 'shapes') || moveAll;
+    // Shift or Cmd/Ctrl+click toggles a shape, also from text. A press on one of many moves all.
+    const base = multi && !painting ? multiSelectBase(sel, id, scope) : sel;
+    const moveAll = !multi && inMultiple(sel, id, group, painting || this.editor.readOnly());
+    const addShape = (multi && (base.kind === 'shapes' || base.kind === 'none')) || moveAll;
     // The format painter paints a cell's word or a cell range, as on a text box.
     const table = id && !addShape ? this.#table.down(layout, id, p, e.shiftKey, painting) : null;
     if (table) {
@@ -656,7 +659,7 @@ export class SlideSurface {
     }
     // A click on a shape's text places the caret there; its border moves it. A viewer's click
     // places it only in linked text, where the link panel then opens; it edits nothing.
-    const textItem = id && !e.shiftKey && !moveAll ? itemById(layout, id) : undefined;
+    const textItem = id && !multi && !moveAll ? itemById(layout, id) : undefined;
     const at = textItem && this.#inText(textItem, p) ? pointAt(textItem, p.x, p.y) : undefined;
     const caret =
       at && textItem && (!this.editor.readOnly() || linkedAt(textItem, at)) ? at : undefined;
@@ -668,15 +671,17 @@ export class SlideSurface {
       return;
     }
     if (!id) {
-      if (!e.shiftKey) this.editor.select({ kind: 'none' });
+      // Shift or Cmd/Ctrl there keeps the selection; text being edited becomes its shape.
+      if (!multi) this.editor.select({ kind: 'none' });
+      else if (base !== sel) this.editor.select(base);
       this.#marquee = { start: p, at: p };
       this.root.focus({ preventScroll: true });
       e.preventDefault();
       return;
     }
-    const sameScope = sel.kind === 'shapes' && sel.group === group;
-    const current = sameScope ? sel.nodeIds : [];
-    const next = e.shiftKey
+    // The format painter's source never joins its target.
+    const current = !painting && base.kind === 'shapes' && base.group === group ? base.nodeIds : [];
+    const next = multi
       ? current.includes(id)
         ? current.filter((x) => x !== id)
         : [...current, id]
@@ -938,7 +943,8 @@ export class SlideSurface {
       )
       .map((item) => item.element.nodeId);
     const sel = this.editor.selection();
-    const keep = e.shiftKey && sel.kind === 'shapes' && !sel.group ? sel.nodeIds : [];
+    const add = e.shiftKey || e.metaKey || e.ctrlKey;
+    const keep = add && sel.kind === 'shapes' && !sel.group ? sel.nodeIds : [];
     const ids = [...new Set([...keep, ...inside])];
     this.editor.select(ids.length ? { kind: 'shapes', nodeIds: ids } : { kind: 'none' });
     this.render();
@@ -946,7 +952,8 @@ export class SlideSurface {
 
   #onDoubleClick = (e: MouseEvent): void => {
     const layout = this.editor.layout();
-    if (!layout) return;
+    // Two fast Cmd/Ctrl+clicks toggle a shape in and out; they select no word.
+    if (!layout || e.metaKey || e.ctrlKey) return;
     const p = this.#slidePoint(e);
     const scope = selectionScope(layout.items, this.editor.selection());
     const id = (scope ? this.#hit(p, scope) : undefined) ?? this.#hit(p);

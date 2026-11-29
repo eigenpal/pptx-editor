@@ -75,7 +75,7 @@ Moving, nudging, aligning, or resizing several selected shapes SHALL be one undo
 
 ### Requirement: Canvas selection
 
-Node ids are unique in one part only. A layout or master shape can have the node id of a slide shape. A press SHALL select the slide shape under the pointer. Selections, commands, and selection marks SHALL name slide shapes only. The canvas around the slide SHALL act as empty slide area. A drag there SHALL select the slide shapes that it encloses. A click there SHALL clear the selection. A right-click there SHALL open the slide menu. When several shapes are selected, the outline of each shape SHALL paint over the common box.
+Node ids are unique in one part only. A layout or master shape can have the node id of a slide shape. A press SHALL select the slide shape under the pointer. Selections, commands, and selection marks SHALL name slide shapes only. The canvas around the slide SHALL act as empty slide area. A drag there SHALL select the slide shapes that it encloses. A click there SHALL clear the selection. A right-click there SHALL open the slide menu. When several shapes are selected, the outline of each shape SHALL paint over the common box. Shift+click or Cmd/Ctrl+click on a shape SHALL add it to the shape selection, or remove it. On a Mac, Ctrl+click SHALL open the context menu instead. When the selection is text or cells in another shape of the same group, or at the top level, that shape SHALL become the first shape of the selection. Shift+click in the text or table being edited SHALL extend the text or cell range. Shift+click or Cmd/Ctrl+click on empty slide area SHALL keep the selection, and text or cells being edited SHALL become a selection of their shape. A drag from there SHALL add the shapes that it encloses to a top-level selection. With the format painter on, the pressed shape SHALL be the only target, and Cmd/Ctrl+click SHALL paint as a click does.
 
 #### Scenario: A slide shape shares its id with a layout shape
 
@@ -106,6 +106,21 @@ Node ids are unique in one part only. A layout or master shape can have the node
 
 - **WHEN** the zoom follows the window and the user scrolled the slide aside, then opens another slide, resizes the window, or asks for the fit
 - **THEN** the slide shows centered in the view
+
+#### Scenario: Shift+click another shape while editing text
+
+- **WHEN** a caret is in a title and a user Shift+clicks the subtitle
+- **THEN** the title and the subtitle are selected as shapes
+
+#### Scenario: Cmd/Ctrl+click toggles a shape
+
+- **WHEN** a caret is in a title and a user Cmd/Ctrl+clicks the subtitle, then Cmd/Ctrl+clicks the subtitle again
+- **THEN** the title and the subtitle are selected as shapes, and then only the title stays selected
+
+#### Scenario: Shift+click in the text being edited
+
+- **WHEN** a caret is in a title and a user Shift+clicks other text in the title
+- **THEN** the text selection extends from the caret to the click
 
 #### Scenario: A selected shape is removed
 
