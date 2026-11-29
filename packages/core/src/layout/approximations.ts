@@ -267,7 +267,7 @@ class Collector {
         this.fill(item.element.table?.background);
         // Paint draws table fills in the table's box, also with `rotWithShape="0"`.
         if (
-          turned(item.matrix, el.xfrm) &&
+          turned(item.matrix) &&
           (unturned(item.element.table?.background) ||
             table.cells.some(({ cell: c }) => {
               const b = c.borders;
@@ -306,7 +306,7 @@ class Collector {
         // Paint keeps an outline's gradient in the shape's box, also with `rotWithShape="0"`.
         const outline = item.paintLine ?? item.element.line;
         if (
-          turned(item.matrix, el.xfrm) &&
+          turned(item.matrix) &&
           unturned(outline?.fill.type === 'group' ? this.group : outline?.fill)
         )
           this.add('fill-rotation');
@@ -327,7 +327,7 @@ class Collector {
           if (item.textMatrix && flipped(item.matrix)) this.add('flipped-text');
           // Paint draws a shape's fill with `rotWithShape="0"` square to the slide
           // (`output/fill-frame.ts`), but a text fill turns with the shape.
-          if (turned(item.matrix, el.xfrm) && unturnedTextFill(item.element.text, this.group))
+          if (turned(item.matrix) && unturnedTextFill(item.element.text, this.group))
             this.add('fill-rotation');
         }
         return;
@@ -338,15 +338,9 @@ class Collector {
 
 const flipped = (m: Matrix): boolean => m[0] * m[3] - m[1] * m[2] < 0;
 
-/**
- * Whether a box's matrix turns it, as `output/fill-frame.ts` reads it: after the box's own flips
- * (`xfrm`), a turn is left, or both axes are reversed (a half turn).
- */
-function turned(m: Matrix, xfrm: { flipH: boolean; flipV: boolean }): boolean {
-  const a = m[0] * (xfrm.flipH ? -1 : 1);
-  const d = m[3] * (xfrm.flipV ? -1 : 1);
-  return Math.abs(m[1]) >= 1e-9 || Math.abs(m[2]) >= 1e-9 || (a < 0 && d < 0);
-}
+/** Whether a box's matrix turns or flips it, as `output/fill-frame.ts` reads it. */
+const turned = (m: Matrix): boolean =>
+  Math.abs(m[1]) >= 1e-9 || Math.abs(m[2]) >= 1e-9 || m[0] <= 0 || m[3] <= 0;
 
 /** Whether a fill is a gradient or a picture with `rotWithShape="0"`. */
 const unturned = (fill: ResolvedFill | undefined): boolean =>

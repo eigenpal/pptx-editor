@@ -9,6 +9,7 @@ import {
   createFixedMeasurer,
   layoutSlide,
   multiply,
+  type GeometryPath,
   type Matrix,
 } from '../../layout/index.ts';
 import { paintSlide } from '../index.ts';
@@ -52,11 +53,9 @@ function expectMove(m: Matrix, toBox: Matrix): { x: number; y: number } {
   return { x: r[4], y: r[5] };
 }
 
-/** The box of `x` on the slide, with its own flips. */
+/** The box of `x` on the slide (inside `outer`), without geometry: the frame takes the box. */
 const at = (x: ReturnType<typeof xfrm>, outer?: Matrix): FillBox => ({
   matrix: outer ? multiply(outer, boxMatrix(x)) : boxMatrix(x),
-  flipH: x.flipH,
-  flipV: x.flipV,
 });
 
 const CORNERS = [
@@ -78,13 +77,20 @@ describe('the frame of a fill that does not turn', () => {
     expect(unturnedFillFrame(linear(false), turned, 0, 1000)).toBeUndefined();
   });
 
-  test("a shape's own flips alone keep the box's frame: the fill mirrors with them", () => {
+  test('a flip alone makes a frame: the fill does not mirror with the shape', () => {
+    // `fixtures/fill-rotation.pdf`, slide 8: flipped shapes that are not turned show the fill
+    // unmirrored.
     for (const [h, v] of [
       [true, false],
       [false, true],
       [true, true],
-    ] as const)
-      expect(unturnedFillFrame(linear(false), at(xfrm(0, h, v)), 3000, 1000)).toBeUndefined();
+    ] as const) {
+      const box = at(xfrm(0, h, v));
+      const f = unturnedFillFrame(linear(false), box, 3000, 1000)!;
+      expect(f.w).toBeCloseTo(3000, 6);
+      expect(f.h).toBeCloseTo(1000, 6);
+      expectMove(box.matrix, f.toBox);
+    }
   });
 
   test('a quarter turn swaps the sides; the frame is the bounding box on the slide', () => {
@@ -118,40 +124,82 @@ describe('the frame of a fill that does not turn', () => {
     }
   });
 
-  test('a turned and flipped box: the frame is square to the slide and mirrored', () => {
+  test('a turned and flipped box: the frame is square to the slide, not mirrored', () => {
+    // `fixtures/fill-rotation.pdf`, slide 1: a turned, flipped shape shows the fill unmirrored.
     for (const [h, v] of [
       [true, false],
       [false, true],
     ] as const) {
       const box = at(xfrm(30, h, v));
       const f = unturnedFillFrame(linear(false), box, 3000, 1000)!;
-      // Frame → slide is the mirror of the frame about its center, then a move.
-      const r = multiply(box.matrix, f.toBox);
-      expect(r[0]).toBeCloseTo(h ? -1 : 1, 9);
-      expect(r[1]).toBeCloseTo(0, 9);
-      expect(r[2]).toBeCloseTo(0, 9);
-      expect(r[3]).toBeCloseTo(v ? -1 : 1, 9);
-      // The frame's corners are the bounding box's corners.
+      const moved = expectMove(box.matrix, f.toBox);
       const xs = CORNERS.map(([px, py]) => apply(box.matrix, px, py).x);
-      const lo = apply(r, h ? f.w : 0, 0).x;
-      expect(lo).toBeCloseTo(Math.min(...xs), 6);
+      expect(moved.x).toBeCloseTo(Math.min(...xs), 6);
     }
   });
 
-  test("a group's flip alone keeps the box's frame; a half turn does not", () => {
-    const flip = (h: boolean, v: boolean): Matrix =>
-      boxMatrix({ x: 0, y: 0, cx: 6000, cy: 4000, rot: 0, flipH: h, flipV: v });
-    expect(
-      unturnedFillFrame(linear(false), at(xfrm(0), flip(true, false)), 3000, 1000)
-    ).toBeUndefined();
-    expect(
-      unturnedFillFrame(linear(false), at(xfrm(0), flip(false, true)), 3000, 1000)
-    ).toBeUndefined();
-    // A half turn reverses both axes: the fill stays upright.
+  test("a group's flip and a half turn make a frame; a scale alone does not", () => {
+    const flip = boxMatrix({ x: 0, y: 0, cx: 6000, cy: 4000, rot: 0, flipH: true, flipV: false });
+    expect(unturnedFillFrame(linear(false), at(xfrm(0), flip), 3000, 1000)).toBeDefined();
     const half = unturnedFillFrame(linear(false), at(xfrm(180)), 3000, 1000)!;
     expect(half.w).toBeCloseTo(3000, 6);
     expect(half.h).toBeCloseTo(1000, 6);
     expectMove(boxMatrix(xfrm(180)), half.toBox);
+    const scaled: Matrix = [2, 0, 0, 0.5, 100, 200];
+    expect(unturnedFillFrame(linear(false), { matrix: scaled }, 3000, 1000)).toBeUndefined();
+  });
+
+  test('the frame is the bounds of the filled geometry, curves included', () => {
+    // `fixtures/fill-rotation.pdf`, slide 5: the focus of a shape gradient on a turned, flipped
+    // right triangle sits at the triangle's own corner, not at the corner of its box.
+    const triangle = {
+      fill: 'norm',
+      stroke: true,
+      commands: [
+        { op: 'M', x: 0, y: 1000 },
+        { op: 'L', x: 0, y: 0 },
+        { op: 'L', x: 3000, y: 1000 },
+        { op: 'Z' },
+      ],
+    } as unknown as GeometryPath;
+    const m = boxMatrix(xfrm(30, true));
+    const f = unturnedFillFrame(linear(false), { matrix: m, paths: [triangle] }, 3000, 1000)!;
+    const pts = [
+      [0, 1000],
+      [0, 0],
+      [3000, 1000],
+    ].map(([x, y]) => apply(m, x!, y!));
+    const moved = expectMove(m, f.toBox);
+    expect(moved.x).toBeCloseTo(Math.min(...pts.map((q) => q.x)), 6);
+    expect(moved.y).toBeCloseTo(Math.min(...pts.map((q) => q.y)), 6);
+    expect(f.h).toBeCloseTo(Math.max(...pts.map((q) => q.y)) - moved.y, 6);
+    // A circle of radius 1000 (four cubic quarters) turned by 30°: its bounds are 2000 wide,
+    // not the bounds of its control points.
+    const k = 552.28;
+    const circle = {
+      fill: 'norm',
+      stroke: true,
+      commands: [
+        { op: 'M', x: 2000, y: 1000 },
+        { op: 'C', x1: 2000, y1: 1000 + k, x2: 1000 + k, y2: 2000, x: 1000, y: 2000 },
+        { op: 'C', x1: 1000 - k, y1: 2000, x2: 0, y2: 1000 + k, x: 0, y: 1000 },
+        { op: 'C', x1: 0, y1: 1000 - k, x2: 1000 - k, y2: 0, x: 1000, y: 0 },
+        { op: 'C', x1: 1000 + k, y1: 0, x2: 2000, y2: 1000 - k, x: 2000, y: 1000 },
+        { op: 'Z' },
+      ],
+    } as unknown as GeometryPath;
+    const round = boxMatrix({
+      x: 0,
+      y: 0,
+      cx: 2000,
+      cy: 2000,
+      rot: 30,
+      flipH: false,
+      flipV: false,
+    });
+    const c = unturnedFillFrame(linear(false), { matrix: round, paths: [circle] }, 2000, 2000)!;
+    expect(c.w).toBeCloseTo(2000, -1);
+    expect(c.h).toBeCloseTo(2000, -1);
   });
 
   test("a group's turn counts with the shape's own", () => {
@@ -330,7 +378,7 @@ describe('paint of a fill that does not turn', () => {
     );
   });
 
-  test("an outline's gradient stays in the box; a flip alone keeps the box's frame", () => {
+  test("an outline's gradient stays in the box; a flip alone makes a frame", () => {
     const outlined = shape({
       id: 2,
       x: IN,
@@ -353,8 +401,9 @@ describe('paint of a fill that does not turn', () => {
       flipH: true,
       fill: GRAD(false),
     });
+    // The frame undoes the flip: matrix(-1 0 0 1 …).
     expect(
       paint(flipped).querySelector('linearGradient')!.getAttribute('gradientTransform')
-    ).toBeNull();
+    ).toMatch(/^matrix\(-1 0 0 1 /);
   });
 });

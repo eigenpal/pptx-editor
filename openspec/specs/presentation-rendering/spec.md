@@ -115,7 +115,7 @@ The renderer SHALL draw `a:reflection` as a transformed copy of the shape's cont
 
 ### Requirement: Fills
 
-The renderer SHALL draw rectangular path gradients as concentric rectangles, preset patterns as bitmaps in their two colors, gradient text across the text's bounds, and tiled pictures at the image's natural size. It SHALL draw a shape's gradient or picture fill with `rotWithShape="0"` square to the slide, over the shape's bounding box on the slide, when the shape or one of its groups is rotated. The fill still mirrors with the shape's own flips.
+The renderer SHALL draw rectangular path gradients as concentric rectangles, preset patterns as bitmaps in their two colors, gradient text across the text's bounds, and tiled pictures at the image's natural size. It SHALL draw a shape's gradient or picture fill with `rotWithShape="0"` square to the slide and unmirrored, over the bounding box of the shape's geometry on the slide, when the shape or one of its groups is rotated or flipped.
 
 #### Scenario: Rectangular gradient
 

@@ -344,11 +344,11 @@ describe('approximations a slide uses', () => {
     expect(approximationsOf(shape({ ...box, fill: grad }))).not.toContain('fill-rotation');
     const text = para(run('Gradient', '', grad));
     expect(approximationsOf(shape({ ...box, text }))).toContain('fill-rotation');
-    // Text that is not turned, text that is only flipped (no turn; `flipped-text` covers it), and
-    // a text fill that turns with the shape, raise no `fill-rotation`.
-    expect(approximationsOf(shape({ ...box, rot: 0, flipV: true, text }))).not.toContain(
+    // A flip alone keeps a shape's fill unmirrored too, but not a text fill.
+    expect(approximationsOf(shape({ ...box, rot: 0, flipV: true, text }))).toContain(
       'fill-rotation'
     );
+    // Text that is not turned or flipped, and a text fill that turns with the shape, are drawn.
     expect(approximationsOf(shape({ ...box, rot: 0, text }))).not.toContain('fill-rotation');
     const turning = para(run('Gradient', '', grad.replace('rotWithShape="0"', '')));
     expect(approximationsOf(shape({ ...box, text: turning }))).not.toContain('fill-rotation');

@@ -8,6 +8,7 @@
 
 import { PNG } from 'pngjs';
 import { group, shape, type FixtureOptions } from './builder.ts';
+import { TILE_FIXTURE_DPI, withResolution } from './fill-fidelity.ts';
 
 const IN = 914_400;
 const R_IMAGE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
@@ -53,8 +54,9 @@ const pathFill = (on: boolean, path: 'circle' | 'rect' | 'shape'): string =>
 const stretched = (on: boolean): string =>
   `<a:blipFill ${rws(on)}><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`;
 
+/** Tiles use the image with a stated resolution (`TILE_FIXTURE_DPI`), as every tiled fixture. */
 const tiled = (on: boolean): string =>
-  `<a:blipFill ${rws(on)}><a:blip r:embed="rIdImg"/>` +
+  `<a:blipFill ${rws(on)}><a:blip r:embed="rIdDpi"/>` +
   '<a:tile tx="0" ty="0" sx="50000" sy="50000" flip="none" algn="tl"/></a:blipFill>';
 
 interface Turn {
@@ -138,8 +140,16 @@ const grp = (id: number, x: number, y: number, turn: Turn, fills: [string, strin
 
 export function fillRotationDeck(): FixtureOptions {
   const rels = [['rIdImg', R_IMAGE, '../media/image1.png']] as [string, string, string][];
+  const tileRels = [['rIdDpi', R_IMAGE, '../media/image2.png']] as [string, string, string][];
   return {
-    media: [{ name: 'image1.png', bytes: orientationPng(), contentType: 'image/png' }],
+    media: [
+      { name: 'image1.png', bytes: orientationPng(), contentType: 'image/png' },
+      {
+        name: 'image2.png',
+        bytes: withResolution(orientationPng(), TILE_FIXTURE_DPI),
+        contentType: 'image/png',
+      },
+    ],
     slides: [
       // Linear gradient, angle 0, not scaled.
       { layout: 'blank', shapes: rows((on) => linear(on), FLIP_H_30) },
@@ -154,7 +164,7 @@ export function fillRotationDeck(): FixtureOptions {
       // Stretched picture fill in a shape.
       { layout: 'blank', rels, shapes: rows(stretched, FLIP_H_30) },
       // Tiled picture fill in a shape.
-      { layout: 'blank', rels, shapes: rows(tiled, FLIP_V_30) },
+      { layout: 'blank', rels: tileRels, shapes: rows(tiled, FLIP_V_30) },
       {
         // Pictures (`p:pic`) with `rotWithShape` on `p:blipFill`, two flipped shapes that are
         // not turned, and a gradient background.
@@ -168,7 +178,7 @@ export function fillRotationDeck(): FixtureOptions {
           pic(5, 0, 1, true, { rot: 30 }) +
           pic(6, 1, 1, true, { rot: 135 }) +
           pic(7, 2, 1, true, FLIP_H_30) +
-          // Flipped, not turned: does a flip keep a `rotWithShape="0"` fill?
+          // Flipped, not turned: a `rotWithShape="0"` fill does not mirror.
           cell(8, 3, 0, linear(false), { flipH: true }) +
           cell(9, 3, 1, linear(false), { flipV: true }),
       },

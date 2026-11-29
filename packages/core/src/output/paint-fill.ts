@@ -69,8 +69,9 @@ export interface FillContext extends PaintContext {
    */
   readonly fillMatrix?: Matrix;
   /**
-   * Where the shape's box is, for a fill with `rotWithShape="0"` (`unturnedFillFrame`). Paint
-   * sets it for the fills of each shape and picture box, not for outlines.
+   * The fill box on the slide and its geometry, for a fill with `rotWithShape="0"`
+   * (`unturnedFillFrame`). Paint sets it for the fills of each shape and picture box, not for
+   * outlines.
    */
   readonly fillBox?: FillBox;
 }

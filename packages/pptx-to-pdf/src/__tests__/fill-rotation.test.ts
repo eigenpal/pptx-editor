@@ -12,7 +12,13 @@ import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PNG } from 'pngjs';
 import { buildPptx, group, shape } from '../../../../scripts/fixtures/builder.ts';
 import type { ResolvedFill } from '@pptx-editor.dev/core/cascade';
-import { boxMatrix, invert, multiply, type Matrix } from '@pptx-editor.dev/core/layout';
+import {
+  boxMatrix,
+  invert,
+  multiply,
+  type GeometryPath,
+  type Matrix,
+} from '@pptx-editor.dev/core/layout';
 import { shapeGradientBands, unturnedFillFrame } from '@pptx-editor.dev/core/output';
 import { exportPdf, type PdfExportResult } from '../index.ts';
 
@@ -85,11 +91,25 @@ function expectMatrix(got: readonly number[], want: readonly number[], eps = 1e-
 }
 
 /** The frame of `fill` on a 2 × 1 in box at (1 in, 1 in) turned by `rot`, with own flips. */
-function frameOf(fill: ResolvedFill, rot: number, flipH = false) {
+function frameOf(fill: ResolvedFill, rot: number, flipH = false, paths?: readonly GeometryPath[]) {
   const x = { x: IN, y: IN, cx: 2 * IN, cy: IN, rot, flipH, flipV: false };
   const matrix = boxMatrix(x);
-  return { matrix, frame: unturnedFillFrame(fill, { matrix, flipH, flipV: false }, 2 * IN, IN)! };
+  return { matrix, frame: unturnedFillFrame(fill, { matrix, paths }, 2 * IN, IN)! };
 }
+
+/** The `triangle` preset (adjustment 50 %) in a 2 × 1 in box. */
+const TRIANGLE = [
+  {
+    fill: 'norm',
+    stroke: true,
+    commands: [
+      { op: 'M', x: 0, y: IN },
+      { op: 'L', x: IN, y: 0 },
+      { op: 'L', x: 2 * IN, y: IN },
+      { op: 'Z' },
+    ],
+  },
+] as unknown as GeometryPath[];
 
 const LINEAR0: ResolvedFill = {
   type: 'linear',
@@ -179,7 +199,7 @@ describe('fills that do not turn with the shape', () => {
     ).toBeCloseTo(0, 4);
   });
 
-  test('the shading maps the whole frame: place, size, and the own flip', async () => {
+  test('the shading maps the whole frame: place and size; a flip does not mirror it', async () => {
     for (const flipH of [false, true]) {
       const shapes = shape({
         id: 2,
@@ -220,7 +240,7 @@ describe('fills that do not turn with the shape', () => {
       fillToRect: { l: 0, t: 0, r: 0, b: 0 },
       rotWithShape: false,
     };
-    const { matrix, frame } = frameOf(fill, 30);
+    const { matrix, frame } = frameOf(fill, 30, false, TRIANGLE);
     const { cx, cy, bands } = shapeGradientBands(fill, fill.stops, frame.w, frame.h);
     const k = bands[1]!.scale;
     const inv = invert(frame.toBox);

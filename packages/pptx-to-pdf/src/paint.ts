@@ -301,9 +301,9 @@ async function withOverlay(
   return true;
 }
 
-/** Where an item's box is, for a fill with `rotWithShape="0"` (`unturnedFillFrame`). */
+/** Where an item's box and geometry are, for a fill with `rotWithShape="0"` (`unturnedFillFrame`). */
 function fillBox(item: Drawable): FillBox {
-  return { matrix: item.matrix, flipH: item.element.xfrm.flipH, flipV: item.element.xfrm.flipV };
+  return { matrix: item.matrix, paths: item.geometry.paths };
 }
 
 /** A shape's or picture's geometry: fills, the picture clipped to the geometry, outlines. */

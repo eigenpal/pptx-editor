@@ -94,7 +94,7 @@ export function ownFill(
  * any other fill clips to it (even-odd, as the SVG `fill-rule`) and paints the box. `mode` is
  * the preset path fill mode (`a:path/@fill`). With `banded`, a `path="shape"` gradient draws as
  * bands of the path that `trace` draws (`shapeBandBudget` decides, as in the SVG paint); without
- * it, as a rectangle gradient. `box` places the box on the slide: a gradient or picture fill with
+ * it, as a rectangle gradient. `box` places the box and its geometry on the slide: a gradient or picture fill with
  * `rotWithShape="0"` on a turned box draws over its frame (`unturnedFillFrame`), as in the SVG
  * paint. Returns false when the fill paints nothing.
  */

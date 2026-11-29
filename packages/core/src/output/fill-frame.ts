@@ -2,40 +2,27 @@
 // 20.1.8.33 gradFill (CT_GradientFillProperties): `rotWithShape` "specifies if a fill rotates
 // along with a shape when the shape is rotated". 19.3.1.4 blipFill (CT_BlipFillProperties, also
 // the type of 20.1.8.14 blipFill): "when the shape ... is transformed with a rotation then the
-// fill is transformed with the same rotation". The attribute names rotation only, so a fill that
-// does not turn draws square to the slide, over the shape's bounding box on the slide, and still
-// mirrors with the shape's own flips (`a:xfrm/@flipH`, `@flipV`), not with a group's flips. The
-// SVG paint and the PDF export draw the fill in this frame and map it into the box with `toBox`;
-// both read this copy.
+// fill is transformed with the same rotation". A fill that does not turn draws square to the slide,
+// over the bounding box of the shape's geometry on the slide. It does not mirror with a flip either
+// (`a:xfrm/@flipH`, `@flipV`), the shape's own or a group's: reference PDFs show the fill of a
+// flipped shape unmirrored (`fixtures/fill-rotation.pdf`, slides 1 and 8). The SVG paint and the
+// PDF export draw the fill in this frame and map it into the box with `toBox`; both read this
+// copy.
 
 import type { ResolvedFill } from '../cascade/index.ts';
-import { apply, invert, multiply, type Matrix } from '../layout/index.ts';
+import { apply, invert, multiply, type GeometryPath, type Matrix } from '../layout/index.ts';
 
 /**
  * A fill's own frame: a `w` × `h` box at its origin that `toBox` maps into the shape's local box.
  * @internal
  */
 export interface FillFrame {
-  /** The frame's width, EMU: the width of the box's bounding box on the slide. */
+  /** The frame's width, EMU: the width of the geometry's bounds on the slide. */
   readonly w: number;
-  /** The frame's height, EMU: the height of the box's bounding box on the slide. */
+  /** The frame's height, EMU: the height of the geometry's bounds on the slide. */
   readonly h: number;
   /** Fill frame → the shape's local box. */
   readonly toBox: Matrix;
-}
-
-/**
- * Where a shape's box is: `matrix` maps the box to the slide, with the turns and flips of the
- * shape and its groups; `flipH` and `flipV` are the shape's own flips (`a:xfrm`).
- * @internal
- */
-export interface FillBox {
-  /** Box → slide (EMU), with the turns and flips of the shape and its groups. */
-  readonly matrix: Matrix;
-  /** The shape's own horizontal flip (`a:xfrm/@flipH`). */
-  readonly flipH: boolean;
-  /** The shape's own vertical flip (`a:xfrm/@flipV`). */
-  readonly flipV: boolean;
 }
 
 /** Below this, a matrix entry counts as zero: the box is not turned. */
@@ -50,22 +37,99 @@ export function keepsUnturned(fill: ResolvedFill | undefined): boolean {
   );
 }
 
-/** A mirror of a `w` × `h` box about its center. */
-const mirror = (flipH: boolean, flipV: boolean, w: number, h: number): Matrix => [
-  flipH ? -1 : 1,
-  0,
-  0,
-  flipV ? -1 : 1,
-  flipH ? w : 0,
-  flipV ? h : 0,
-];
+/**
+ * Where a shape's box is: `matrix` maps the box to the slide, with every turn and flip of the
+ * shape and its groups; `paths` is the box's geometry, whose bounds on the slide the frame takes.
+ * @internal
+ */
+export interface FillBox {
+  /** Box → slide (EMU). */
+  readonly matrix: Matrix;
+  /** The geometry in the box. Without paths, the frame takes the bounds of the box itself. */
+  readonly paths?: readonly GeometryPath[];
+}
+
+/** The extremes of a 1-D Bezier with control values `p` (2, 3, or 4 of them) on 0 < t < 1. */
+function bezierExtremes(p: readonly number[]): number[] {
+  const out: number[] = [];
+  const inside = (t: number): boolean => t > 0 && t < 1;
+  if (p.length === 3) {
+    // Quadratic: B'(t) = 0 at t = (p0 − p1) / (p0 − 2 p1 + p2).
+    const den = p[0]! - 2 * p[1]! + p[2]!;
+    if (Math.abs(den) > 1e-12) {
+      const t = (p[0]! - p[1]!) / den;
+      if (inside(t)) out.push((1 - t) ** 2 * p[0]! + 2 * t * (1 - t) * p[1]! + t * t * p[2]!);
+    }
+  } else if (p.length === 4) {
+    // Cubic: B'(t) / 3 = a t² + b t + c.
+    const [p0, p1, p2, p3] = p as [number, number, number, number];
+    const a = -p0 + 3 * p1 - 3 * p2 + p3;
+    const b = 2 * (p0 - 2 * p1 + p2);
+    const c = p1 - p0;
+    const roots: number[] = [];
+    if (Math.abs(a) < 1e-12) {
+      if (Math.abs(b) > 1e-12) roots.push(-c / b);
+    } else {
+      const disc = b * b - 4 * a * c;
+      if (disc >= 0) {
+        const r = Math.sqrt(disc);
+        roots.push((-b + r) / (2 * a), (-b - r) / (2 * a));
+      }
+    }
+    for (const t of roots.filter(inside)) {
+      const u = 1 - t;
+      out.push(u ** 3 * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t ** 3 * p3);
+    }
+  }
+  return out;
+}
+
+/**
+ * The bounds on the slide of `paths` under `m`: the end points and the extremes of each curve (an
+ * affine map keeps a Bezier a Bezier). Undefined when the paths have no point.
+ */
+function slideBounds(
+  paths: readonly GeometryPath[],
+  m: Matrix
+): { x0: number; y0: number; x1: number; y1: number } | undefined {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const path of paths) {
+    let at = { x: 0, y: 0 };
+    let start = at;
+    for (const cmd of path.commands) {
+      if (cmd.op === 'Z') {
+        at = start;
+        continue;
+      }
+      const end = apply(m, cmd.x, cmd.y);
+      if (cmd.op === 'C' || cmd.op === 'Q') {
+        const ctrl =
+          cmd.op === 'C'
+            ? [apply(m, cmd.x1, cmd.y1), apply(m, cmd.x2, cmd.y2)]
+            : [apply(m, cmd.x1, cmd.y1)];
+        const pts = [at, ...ctrl, end];
+        xs.push(...bezierExtremes(pts.map((q) => q.x)));
+        ys.push(...bezierExtremes(pts.map((q) => q.y)));
+      }
+      xs.push(end.x);
+      ys.push(end.y);
+      at = end;
+      if (cmd.op === 'M') start = end;
+    }
+  }
+  if (xs.length === 0) return undefined;
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
 
 /**
  * The frame that a fill with `rotWithShape="0"` draws in, for a `w` × `h` box at `box`. Every
- * rotation counts, the shape's own and its groups' (the box matrix holds both). The frame is the
- * box's bounding box on the slide, square to it, mirrored by the shape's own flips. Undefined
- * when the fill turns with the shape, or when no rotation is left after the shape's own flips:
- * a scale and a group's flip alone keep the box's own frame. A half turn reverses both axes.
+ * turn and flip counts, the shape's own and its groups' (the box matrix holds them all). The frame
+ * is the bounding box on the slide of the box's filled geometry (of the box itself without one),
+ * square to the slide and not mirrored, as reference PDFs show (`fixtures/fill-rotation.pdf`: the
+ * focus of a path gradient on a turned triangle sits at the triangle's own corner). Undefined
+ * when the fill turns with the shape, or when the box matrix neither turns nor flips the box (a
+ * scale and a move keep the box's own frame).
  * @internal
  */
 export function unturnedFillFrame(
@@ -76,20 +140,25 @@ export function unturnedFillFrame(
 ): FillFrame | undefined {
   if (!keepsUnturned(fill) || !(w > 0) || !(h > 0)) return undefined;
   const m = box.matrix;
-  // The box's matrix without its own flips. With no turn left, it is a scale and at most one
-  // flip of a group; both axes reversed is a half turn.
-  const [a, b, c, d] = multiply(m, mirror(box.flipH, box.flipV, w, h));
-  if (Math.abs(b) < EPS && Math.abs(c) < EPS && (a > 0 || d > 0)) return undefined;
+  const [a, b, c, d] = m;
+  if (Math.abs(b) < EPS && Math.abs(c) < EPS && a > 0 && d > 0) return undefined;
   const det = a * d - b * c;
   if (!Number.isFinite(det) || Math.abs(det) < EPS) return undefined;
-  const corners = [apply(m, 0, 0), apply(m, w, 0), apply(m, 0, h), apply(m, w, h)];
-  const xs = corners.map((p) => p.x);
-  const ys = corners.map((p) => p.y);
-  const x0 = Math.min(...xs);
-  const y0 = Math.min(...ys);
-  const fw = Math.max(...xs) - x0;
-  const fh = Math.max(...ys) - y0;
+  const filled = box.paths?.filter((p) => p.fill !== 'none') ?? [];
+  const rect: GeometryPath = {
+    fill: 'norm',
+    stroke: false,
+    commands: [
+      { op: 'M', x: 0, y: 0 },
+      { op: 'L', x: w, y: 0 },
+      { op: 'L', x: w, y: h },
+      { op: 'L', x: 0, y: h },
+      { op: 'Z' },
+    ],
+  } as GeometryPath;
+  const bounds = slideBounds(filled, m) ?? slideBounds([rect], m)!;
+  const fw = bounds.x1 - bounds.x0;
+  const fh = bounds.y1 - bounds.y0;
   if (!(fw > 0) || !(fh > 0)) return undefined;
-  const toSlide = multiply([1, 0, 0, 1, x0, y0], mirror(box.flipH, box.flipV, fw, fh));
-  return { w: fw, h: fh, toBox: multiply(invert(m), toSlide) };
+  return { w: fw, h: fh, toBox: multiply(invert(m), [1, 0, 0, 1, bounds.x0, bounds.y0]) };
 }

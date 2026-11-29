@@ -371,15 +371,18 @@ function withDashPhase(
 }
 
 /**
- * The context with a shape's box-to-slide matrix and own flips, for pattern tiles on the slide's
- * grid and fills with `rotWithShape="0"`.
+ * The context with a shape's box-to-slide matrix, for pattern tiles on the slide's grid and fills
+ * with `rotWithShape="0"`.
  */
 function withFillMatrix(
   item: Extract<LayoutItem, { kind: 'shape' } | { kind: 'picture' }>,
   ctx: PaintContext
 ): FillContext {
-  const { flipH, flipV } = item.element.xfrm;
-  return { ...ctx, fillMatrix: item.matrix, fillBox: { matrix: item.matrix, flipH, flipV } };
+  return {
+    ...ctx,
+    fillMatrix: item.matrix,
+    fillBox: { matrix: item.matrix, paths: item.geometry.paths },
+  };
 }
 
 /** The fill of the placeholder that a picture the paint cannot draw shows. */
