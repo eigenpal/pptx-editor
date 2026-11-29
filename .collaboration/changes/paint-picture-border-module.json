@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Two paint helpers move from paint.ts to a new module, with no code change, so that paint.ts keeps under its line cap. Paint output, shared operations, room metadata, repair rules, and the document model stay the same.",
+  "tests": ["packages/core/src/output/__tests__/paint.test.ts"]
+}
