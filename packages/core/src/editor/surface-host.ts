@@ -63,6 +63,7 @@ export type SurfaceHostBase = Pick<
   | 'fitChanged'
   | 'zoom'
   | 'setZoom'
+  | 'fitting'
 >;
 
 /** The editor state and parts the other surface calls read. */

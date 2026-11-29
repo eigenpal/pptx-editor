@@ -82,8 +82,11 @@ export function slideReach(layout: SlideLayout): SlideReach {
   };
 }
 
-/** The room past a reaching shape for its handles: the rotation handle stands 22px out. */
-const HANDLE_ROOM = 32;
+/**
+ * The room past a reaching shape for its handles: the rotation handle stands 22px out, and an
+ * overlay scroll bar (up to 15px) at the edge of the view must not cover it.
+ */
+const HANDLE_ROOM = 48;
 
 /**
  * A reach under this many CSS pixels takes no room: a picture that bleeds a hair past the edge
@@ -125,9 +128,20 @@ export interface ZoomAnchor {
 }
 
 /**
+ * How `place` puts the view: keep a zoom's anchor point in place, center the slide, or (null)
+ * keep the slide where it is on screen.
+ */
+export type ViewPlacement = ZoomAnchor | 'center' | null;
+
+/**
  * The work area: the room for shapes past the slide (`reachRoom`), written to the surface as a
  * clear border (`--pptx-reach-x`, `--pptx-reach-y`), and the scroll that keeps the slide in
  * place. The fit zoom leaves the room and the scroll bars out, so the slide keeps its size.
+ *
+ * On one slide at one zoom, the room shrinks only as far as the scroll can follow: at a scroll
+ * limit, the slide stays under the pointer through a drag, a crop, and an undo. A new slide, a
+ * zoom change, and the fit set the room afresh. At the fit zoom, the slide centers again when it
+ * opens, when the view resizes, and when the user asks for the fit.
  *
  * A scroll bar that the room adds on one axis takes space on the other. The padding on that
  * other axis gives way by the bar's size (`--pptx-gap-x`, `--pptx-gap-y`), at most all of it, so
@@ -145,6 +159,10 @@ export class WorkArea {
   #room = { x: 0, y: 0 };
   /** The zoom last placed, for the zoom anchor. */
   #zoom: number | null = null;
+  /** The slide part last placed: a new slide sets the room afresh. */
+  #slide: string | null = null;
+  /** The next `place` centers the slide (`center`). */
+  #center = false;
   readonly #host: HTMLElement;
   readonly #stage: HTMLElement;
   readonly #root: HTMLElement;
@@ -156,13 +174,15 @@ export class WorkArea {
   }
 
   /**
-   * The anchor of a change to `zoom`: the client point `pointer` (else the view center) and the
-   * fraction of the slide under it. Null when the zoom is the same or the slide has no box.
+   * The placement for a change to `zoom`: at the fit zoom, the slide centers. Otherwise the
+   * anchor is the client point `pointer` (else the view center) and the fraction of the slide
+   * under it. Null when the zoom is the same or the slide has no box.
    */
-  anchor(zoom: number, pointer: { x: number; y: number } | null): ZoomAnchor | null {
+  anchor(zoom: number, pointer: { x: number; y: number } | null, fitting: boolean): ViewPlacement {
     const last = this.#zoom;
     this.#zoom = zoom;
     if (last === null || Math.abs(last - zoom) <= 1e-6) return null;
+    if (fitting) return 'center';
     const host = this.#host.getBoundingClientRect();
     const client = pointer ?? { x: host.left + host.width / 2, y: host.top + host.height / 2 };
     const st = this.#stage.getBoundingClientRect();
@@ -170,29 +190,62 @@ export class WorkArea {
     return { client, fx: (client.x - st.left) / st.width, fy: (client.y - st.top) / st.height };
   }
 
-  /** The padding or the scroll bars may have changed: read them again. */
-  refit(): void {
-    this.#padding = null;
-    this.#settle();
+  /** Center the slide at the next `place` (the user asked for the fit). */
+  center(): void {
+    this.#center = true;
   }
 
   /**
-   * Size the room for `layout` at `scale` CSS pixels per EMU, and scroll the view. After a zoom,
-   * `anchor` keeps its point of the slide under its client point. Otherwise the view scrolls by
-   * the change, so the slide stays where it was on screen. Measured once per layout.
+   * The padding or the scroll bars may have changed: read them again. At the fit zoom, the
+   * slide centers in the resized view.
    */
-  place(layout: SlideLayout, scale: number, anchor: ZoomAnchor | null): void {
+  refit(fitting: boolean): void {
+    this.#padding = null;
+    this.#settle();
+    if (fitting) this.#write({}, 'center');
+  }
+
+  /**
+   * Size the room for `layout` at `scale` CSS pixels per EMU, and scroll the view by `placement`
+   * (see `ViewPlacement`). `fitting` is true at the fit zoom: a new slide centers then. Measured
+   * once per layout.
+   */
+  place(layout: SlideLayout, scale: number, placement: ViewPlacement, fitting: boolean): void {
     if (this.#measured?.layout !== layout) this.#measured = { layout, reach: slideReach(layout) };
     const { reach } = this.#measured;
+    const fresh = this.#slide !== layout.slide.partName;
+    this.#slide = layout.slide.partName;
     const out = reach.left > 0 || reach.top > 0 || reach.right > 0 || reach.bottom > 0;
-    this.#room = out
+    const target = out
       ? reachRoom(reach, layout.slide, scale, (this.#padding ??= surfacePadding(this.#root)))
       : { x: 0, y: 0 };
+    const center = this.#center || placement === 'center' || (fresh && fitting);
+    this.#center = false;
+    const at: ViewPlacement = center ? 'center' : placement;
+    this.#room = fresh || at ? target : this.#held(target);
     const changed = this.#write(
       { '--pptx-reach-x': this.#room.x, '--pptx-reach-y': this.#room.y },
-      anchor
+      at
     );
     if (changed) this.#settle();
+  }
+
+  /**
+   * The room `target`, but shrunk at most as far as the scroll can follow on each axis. A room
+   * that shrinks by `d` per side takes `2d` off the scroll range and moves the slide `d` toward
+   * the start, so the scroll must stand at least `d` from both of its ends.
+   */
+  #held(target: { x: number; y: number }): { x: number; y: number } {
+    const h = this.#host;
+    const axis = (now: number, want: number, pos: number, range: number): number => {
+      if (want >= now) return want;
+      const free = Math.max(0, Math.min(pos, range - pos));
+      return Math.max(want, Math.ceil(now - free));
+    };
+    return {
+      x: axis(this.#room.x, target.x, h.scrollLeft, h.scrollWidth - h.clientWidth),
+      y: axis(this.#room.y, target.y, h.scrollTop, h.scrollHeight - h.clientHeight),
+    };
   }
 
   /** Let the padding give way to the scroll bars that the room adds (see the class). */
@@ -210,24 +263,28 @@ export class WorkArea {
   }
 
   /**
-   * Write `px` values to the surface's custom properties and scroll the view (see `place`).
-   * True when a value changed. At a scroll limit the view cannot follow all of the change, and
-   * the slide moves by the rest: for example, zoomed in at the far left when an undo takes the
-   * room away.
+   * Write `px` values to the surface's custom properties and scroll the view by `at` (see
+   * `ViewPlacement`). True when a value changed. A room that grows always lets the slide stay
+   * in place; `#held` keeps a shrinking room within what the scroll can follow.
    */
-  #write(values: Record<string, number>, anchor: ZoomAnchor | null): boolean {
+  #write(values: Record<string, number>, at: ViewPlacement): boolean {
     const style = this.#root.style;
     const next = Object.entries(values).filter(([k, v]) => style.getPropertyValue(k) !== `${v}px`);
-    const before = !anchor && next.length ? this.#stage.getBoundingClientRect() : null;
+    const before = !at && next.length ? this.#stage.getBoundingClientRect() : null;
     for (const [k, v] of next) style.setProperty(k, `${v}px`);
-    if (anchor) {
+    const h = this.#host;
+    if (at === 'center') {
+      // The room and the padding are the same on both sides: the middle scroll centers the slide.
+      h.scrollLeft = (h.scrollWidth - h.clientWidth) / 2;
+      h.scrollTop = (h.scrollHeight - h.clientHeight) / 2;
+    } else if (at) {
       const st = this.#stage.getBoundingClientRect();
-      this.#host.scrollLeft += st.left + anchor.fx * st.width - anchor.client.x;
-      this.#host.scrollTop += st.top + anchor.fy * st.height - anchor.client.y;
+      h.scrollLeft += st.left + at.fx * st.width - at.client.x;
+      h.scrollTop += st.top + at.fy * st.height - at.client.y;
     } else if (before && before.width > 0) {
       const after = this.#stage.getBoundingClientRect();
-      this.#host.scrollLeft += after.left - before.left;
-      this.#host.scrollTop += after.top - before.top;
+      h.scrollLeft += after.left - before.left;
+      h.scrollTop += after.top - before.top;
     }
     return next.length > 0;
   }

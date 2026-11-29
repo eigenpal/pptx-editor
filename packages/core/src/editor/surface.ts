@@ -8,7 +8,7 @@ import { ghostBullet } from './surface-ghost.ts';
 import { caretAt, linkedAt, linkedAtPoint, pointAt, textFrameMatrix } from './surface-geometry.ts';
 
 export { caretAt, pointAt, textFrameMatrix };
-import { selectionRects } from './surface-text-selection.ts';
+import { caretMark, selectionRects } from './surface-text-selection.ts';
 import { cellsOverlay, TableGestures } from './surface-table.ts';
 import { TableChrome } from './surface-table-chrome.ts';
 import { PlaceholderChrome } from './surface-placeholder-chrome.ts';
@@ -91,6 +91,8 @@ export interface SurfaceHost extends SurfaceInputHost, CanvasNameHost, Compositi
   zoom(): number;
   /** Set the zoom; `fit` follows the window. */
   setZoom(zoom: number | 'fit'): void;
+  /** True while the zoom follows the window (`setZoom('fit')`). */
+  fitting?(): boolean;
   slideCount(): number;
   /** Whether drags snap to smart guides (View > Smart guides). */
   smartGuides(): boolean;
@@ -273,7 +275,7 @@ export class SlideSurface {
     // size that a 16:9 deck opens at, so neither jumps when the slide paints.
     const slide = this.#fitTarget();
     this.#fitSlide = `${slide.width}x${slide.height}`;
-    this.#workArea.refit();
+    this.#workArea.refit(this.editor.fitting?.() ?? false);
     this.editor.fitChanged(fitZoom(this.host, this.root, slide));
   }
 
@@ -281,6 +283,11 @@ export class SlideSurface {
   #fitTarget(): { readonly width: number; readonly height: number } {
     return this.editor.openingSlide?.() ?? this.editor.layout()?.slide ?? DEFAULT_SLIDE;
   }
+  /** Center the slide in the view at the next paint (the user asked for the fit). */
+  centerView(): void {
+    this.#workArea.center();
+  }
+
   /** Zoom by a factor, keeping the slide point under (`clientX`, `clientY`) in place. */
   zoomBy(factor: number, clientX?: number, clientY?: number): void {
     const r = this.host.getBoundingClientRect();
@@ -314,7 +321,8 @@ export class SlideSurface {
       return;
     }
     // A zoom change keeps the slide point under its anchor (the pointer, or the view center).
-    const keep = this.#workArea.anchor(zoom, this.#zoomAnchor);
+    const fitting = this.editor.fitting?.() ?? false;
+    const keep = this.#workArea.anchor(zoom, this.#zoomAnchor, fitting);
     this.#zoomAnchor = null;
     const name = canvasName(this.editor, layout.slide.index);
     if (this.root.getAttribute('aria-label') !== name) this.root.setAttribute('aria-label', name);
@@ -325,7 +333,7 @@ export class SlideSurface {
     const h = (layout.slide.height / EMU_PER_PX) * zoom;
     setStyle(this.#stage, 'width', `${w}px`);
     setStyle(this.#stage, 'height', `${h}px`);
-    this.#workArea.place(layout, zoom / EMU_PER_PX, keep);
+    this.#workArea.place(layout, zoom / EMU_PER_PX, keep, fitting);
     // While an IME composes, the slide shows the composed text in place.
     const shown = this.#composition.view()?.layout ?? layout;
     this.#composition.painted = shown !== layout;
@@ -443,20 +451,7 @@ export class SlideSurface {
         );
         const caret = caretAt(item, sel.focus);
         if (caret) {
-          const line = doc.createElementNS(ns, 'line');
-          // In text, the caret takes the text's color and needs no halo: it shows wherever the
-          // text does. In an empty body it keeps the slide caret color and its halo.
-          line.setAttribute(
-            'class',
-            caret.color ? 'pptx-surface__caret pptx-surface__caret--text' : 'pptx-surface__caret'
-          );
-          if (caret.color) line.style.stroke = caret.color;
-          line.setAttribute('x1', String(caret.x1));
-          line.setAttribute('y1', String(caret.y1));
-          line.setAttribute('x2', String(caret.x2));
-          line.setAttribute('y2', String(caret.y2));
-          line.setAttribute('stroke-width', String(px * 1.5));
-          parts.push(line);
+          parts.push(caretMark(doc, caret, layout.slide, px));
           const ghost =
             item.kind === 'shape' ? ghostBullet(doc, item, sel, textFrameMatrix(item)) : null;
           if (ghost) parts.push(ghost);
@@ -571,6 +566,8 @@ export class SlideSurface {
       return;
     }
     if (handle && !painting && sel.kind !== 'none') {
+      // Undo and the arrow keys work right after the drag, as after an adjust handle drag.
+      this.root.focus({ preventScroll: true });
       this.#startDrag(handle, sel.kind === 'shapes' ? sel.nodeIds : [sel.nodeId], p);
       e.preventDefault();
       return;
