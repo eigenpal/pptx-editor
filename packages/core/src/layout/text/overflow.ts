@@ -169,6 +169,8 @@ function withEllipsis(line: Line, left: number, right: number, measurer: TextMea
 function withRuns(line: Line, runs: readonly GlyphRun[]): Line {
   let end = line.start;
   for (const r of runs.slice(0, -1)) if (isText(r)) end = Math.max(end, r.start + r.text.length);
+  // An equation's glyph runs hold more characters than its one source unit.
+  end = Math.min(end, line.end);
   const caretX = line.caretX.slice(0, end - line.start + 1);
   const cut = { ...line, runs, end, caretX: caretX.length > 0 ? caretX : line.caretX };
   if (!line.marks) return cut;

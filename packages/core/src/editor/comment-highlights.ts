@@ -195,11 +195,11 @@ export function textAnchorPlace(
   // Text that the overflow hides (`a:bodyPr@vertOverflow="ellipsis"`) has no place of its own:
   // the marker stands at the last line that paints.
   const painted = paintedLines(item.text);
+  // The painted copy of the line: an ellipsis line ends at its last kept character.
   const line =
-    found &&
-    painted !== item.text.lines &&
-    !painted.some((l) => l.paragraph === found.paragraph && l.start === found.start)
-      ? painted[painted.length - 1]
+    found && painted !== item.text.lines
+      ? (painted.find((l) => l.paragraph === found.paragraph && l.start === found.start) ??
+        painted[painted.length - 1])
       : found;
   if (!line) return undefined;
   const to = line.paragraph === end.paragraph ? Math.min(end.offset, line.end) : line.end;
