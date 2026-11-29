@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Shift+click and Cmd/Ctrl+click on another shape during text or cell editing select both shapes, and Cmd/Ctrl+click toggles a shape in a shape selection. This changes the local selection only and writes no document change. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": ["packages/core/src/editor/__tests__/canvas-interaction.test.ts"]
+}
