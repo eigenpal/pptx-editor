@@ -3,7 +3,17 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { GlobalWindow } from 'happy-dom';
-import { buildPptx, para, run, shape } from '../../../../../scripts/fixtures/builder.ts';
+import {
+  buildPptx,
+  cell,
+  para,
+  run,
+  shape,
+  table,
+} from '../../../../../scripts/fixtures/builder.ts';
+import { DEFAULT_TABLE_STYLE_ID } from '../../cascade/index.ts';
+import { apply } from '../../layout/index.ts';
+import { cellItem, tableItem } from '../table-cells.ts';
 import { attr, elements, find, textOf, xmlPartOf, type Element } from '../../store/index.ts';
 import type { ResolvedParagraph } from '../../cascade/index.ts';
 import { createPptxEditor, type PptxEditorInstance } from '../index.ts';
@@ -426,6 +436,351 @@ describe('the surface key and pointer path', () => {
       anchor: caret(0, 5),
       focus: caret(0, 10),
     });
+    e.destroy();
+  });
+});
+
+const frameIdOf = (e: PptxEditorInstance): string =>
+  elements(find(rootOf(e), 'p:spTree')!).find((c) => c.local === 'graphicFrame')!.id;
+
+describe('the goal x of Up and Down across table cells', () => {
+  /** A table with one row per `a:tr` XML string, on a slide attached to a DOM. */
+  async function tableAttached(
+    rows: readonly string[],
+    columns = [4 * IN],
+    o: { rtl?: boolean; rot?: number } = {}
+  ) {
+    const g = globalThis as { ResizeObserver?: unknown };
+    g.ResizeObserver ??= (win as unknown as { ResizeObserver: unknown }).ResizeObserver;
+    const e = createPptxEditor({ fixedMeasurer: true, substitutes: false });
+    const bytes = buildPptx({
+      slides: [
+        {
+          shapes: table({
+            id: 3,
+            x: IN,
+            y: IN,
+            cx: columns.reduce((a, b) => a + b, 0),
+            cy: rows.length * 370_840,
+            columns,
+            tblPr: `<a:tblPr${o.rtl ? ' rtl="1"' : ''} firstRow="1" bandRow="1"><a:tableStyleId>${DEFAULT_TABLE_STYLE_ID}</a:tableStyleId></a:tblPr>`,
+            rows: rows.map((r) => `<a:tr h="370840">${r}</a:tr>`).join(''),
+          }).replace('<p:xfrm>', o.rot ? `<p:xfrm rot="${o.rot}">` : '<p:xfrm>'),
+        },
+      ],
+    });
+    expect((await e.load(bytes)).ok).toBe(true);
+    const host = doc.createElement('div') as unknown as HTMLElement;
+    doc.body.append(host as unknown as Node);
+    e.attach(host);
+    const input = host.querySelector('textarea') as HTMLTextAreaElement;
+    const key = (k: string, mods: { shiftKey?: boolean } = {}): void => {
+      const ev = new win.KeyboardEvent('keydown', {
+        key: k,
+        bubbles: true,
+        cancelable: true,
+        ...mods,
+      });
+      input.dispatchEvent(ev as unknown as Event);
+    };
+    const nodeId = elements(find(rootOf(e), 'p:spTree')!).find(
+      (c) => c.local === 'graphicFrame'
+    )!.id;
+    const at = (row: number, column: number, offset: number, paragraph = 0): void =>
+      e.setSelection({
+        kind: 'text',
+        nodeId,
+        cell: { row, column },
+        anchor: { paragraph, offset },
+        focus: { paragraph, offset },
+      });
+    /** The selection, and the caret's x on the slide. */
+    const where = () => {
+      const sel = e.snapshot().selection;
+      if (sel.kind !== 'text' || !sel.cell) return { sel, x: NaN };
+      const frame = tableItem(e.session!.layout(0), nodeId)!;
+      return { sel, x: caretAt(cellItem(frame, sel.cell)!, sel.focus)!.x1 };
+    };
+    return { e, key, at, where };
+  }
+  const LONG = 'Hello world long line';
+  const LONG2 = 'Another long line here';
+  /** Half a character of the fixed measurer at 18 pt, in EMU: the tolerance of a caret x. */
+  const HALF_CHAR = 60_000;
+
+  test('Down, Down from offset 15 of a long cell, past a short cell, lands at the same x', async () => {
+    const { e, key, at, where } = await tableAttached([cell(LONG), cell('ab'), cell(LONG2)]);
+    at(0, 0, 15);
+    const start = where().x;
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1, column: 0 }, focus: { offset: 2 } });
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 2, column: 0 }, focus: { offset: 15 } });
+    expect(Math.abs(where().x - start)).toBeLessThan(HALF_CHAR);
+    key('ArrowUp');
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0, column: 0 }, focus: { offset: 15 } });
+    e.destroy();
+  });
+
+  test('one goal through the lines of a cell and the cells after it', async () => {
+    const { e, key, at, where } = await tableAttached([cell(`${LONG}\nab`), cell(LONG2)]);
+    at(0, 0, 15);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 0 }, focus: { paragraph: 1, offset: 2 } });
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1 }, focus: { paragraph: 0, offset: 15 } });
+    key('ArrowUp');
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0 }, focus: { paragraph: 0, offset: 15 } });
+    e.destroy();
+  });
+
+  test('the last and the first row keep the caret and the goal', async () => {
+    const { e, key, at, where } = await tableAttached([cell(LONG), cell('ab')]);
+    at(0, 0, 15);
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0 }, focus: { offset: 15 } });
+    key('ArrowDown');
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1 }, focus: { offset: 2 } });
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0 }, focus: { offset: 15 } });
+    e.destroy();
+  });
+
+  test('another key or a new selection clears the goal; Shift+Down still starts a cell range', async () => {
+    const { e, key, at, where } = await tableAttached([cell(LONG), cell('ab'), cell(LONG2)]);
+    at(0, 0, 15);
+    key('ArrowDown');
+    key('ArrowLeft');
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 2 }, focus: { offset: 1 } });
+    at(0, 0, 15);
+    key('ArrowDown');
+    at(1, 0, 2);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 2 }, focus: { offset: 2 } });
+    at(0, 0, 15);
+    key('ArrowDown');
+    key('ArrowDown', { shiftKey: true });
+    expect(e.snapshot().selection).toMatchObject({
+      kind: 'cells',
+      anchor: { row: 1, column: 0 },
+      focus: { row: 2, column: 0 },
+    });
+    e.destroy();
+  });
+
+  test('an empty cell keeps the goal', async () => {
+    const { e, key, at } = await tableAttached([cell(LONG), cell(''), cell(LONG2)]);
+    at(0, 0, 15);
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ cell: { row: 1 }, focus: { offset: 0 } });
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ cell: { row: 2 }, focus: { offset: 15 } });
+    e.destroy();
+  });
+
+  test('cells with different margins keep the goal on the slide, not in the cell', async () => {
+    const { e, key, at, where } = await tableAttached([
+      cell(LONG, { tcPrAttrs: ' marL="0"' }),
+      cell('ab', { tcPrAttrs: ` marL="${IN}"` }),
+      cell(LONG2, { tcPrAttrs: ` marL="${IN / 4}" marR="0"` }),
+    ]);
+    at(0, 0, 15);
+    const start = where().x;
+    key('ArrowDown');
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 2 } });
+    expect(Math.abs(where().x - start)).toBeLessThan(HALF_CHAR);
+    e.destroy();
+  });
+
+  test('a cell merged across columns moves to the cell under the goal', async () => {
+    const { e, key, at, where } = await tableAttached(
+      [
+        cell(LONG, { attrs: ' gridSpan="2"' }) + cell('', { attrs: ' hMerge="1"' }),
+        cell('ab') + cell('cd'),
+        cell(LONG2) + cell(LONG2),
+      ],
+      [2 * IN, 2 * IN]
+    );
+    at(0, 0, 20);
+    const start = where().x;
+    // The caret is over the second column.
+    const frame = tableItem(e.session!.layout(0), frameIdOf(e))!;
+    expect(start).toBeGreaterThan(apply(frame.matrix, frame.table.columnX[1], 0).x);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1, column: 1 } });
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0, column: 0 }, focus: { offset: 20 } });
+    expect(Math.abs(where().x - start)).toBeLessThan(HALF_CHAR);
+    e.destroy();
+  });
+
+  test('a cell merged across rows is left past its last row', async () => {
+    const { e, key, at, where } = await tableAttached([
+      cell(LONG, { attrs: ' rowSpan="2"' }),
+      cell('', { attrs: ' vMerge="1"' }),
+      cell('ab'),
+      cell(LONG2),
+    ]);
+    at(0, 0, 15);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 2, column: 0 }, focus: { offset: 2 } });
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 3, column: 0 }, focus: { offset: 15 } });
+    key('ArrowUp');
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0, column: 0 }, focus: { offset: 15 } });
+    e.destroy();
+  });
+
+  test('right-to-left text keeps the goal on the slide', async () => {
+    const he = (t: string) =>
+      '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr rtl="1"/>' +
+      `<a:r><a:rPr lang="he-IL"/><a:t>${t}</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc>`;
+    const { e, key, at, where } = await tableAttached([
+      he('אבגדה וזחטי כלמנס עפצ'),
+      he('אב'),
+      he('קרשתא בגדהו זחטיכ למנ'),
+    ]);
+    at(0, 0, 15);
+    const start = where().x;
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1 } });
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 2 }, focus: { offset: 15 } });
+    expect(Math.abs(where().x - start)).toBeLessThan(HALF_CHAR);
+    e.destroy();
+  });
+
+  test('a cell of vertical text starts a new goal: its lines do not run across the slide', async () => {
+    const { e, key, at, where } = await tableAttached([
+      cell(LONG),
+      cell('ab', { tcPrAttrs: ' vert="vert"' }),
+      cell(LONG2),
+    ]);
+    at(0, 0, 15);
+    key('ArrowDown');
+    const inVertical = where().sel;
+    expect(inVertical).toMatchObject({ cell: { row: 1 } });
+    key('ArrowDown');
+    const carried = where().sel;
+    expect(carried).toMatchObject({ cell: { row: 2 } });
+    // The same press from a new selection at the same place: the run kept no goal from row 0.
+    e.setSelection(inVertical);
+    key('ArrowDown');
+    expect(where().sel).toEqual(carried);
+    e.destroy();
+  });
+  test('spaces past the right edge of a cell keep the move in its column', async () => {
+    const { e, key, at, where } = await tableAttached(
+      [cell(`ab${' '.repeat(30)}`) + cell('cd'), cell('x') + cell('y')],
+      [IN, IN]
+    );
+    at(0, 0, 30);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1, column: 0 } });
+    e.destroy();
+  });
+
+  test('a table that runs right to left moves to the merged row cell under the caret', async () => {
+    const { e, key, at, where } = await tableAttached(
+      [
+        cell(LONG, { attrs: ' gridSpan="2"' }) + cell('', { attrs: ' hMerge="1"' }),
+        cell('ab') + cell('cd'),
+      ],
+      [2 * IN, 2 * IN],
+      { rtl: true }
+    );
+    // Offset 2 is over the left half of the merged cell: grid column 1 runs on the left.
+    at(0, 0, 2);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1, column: 1 } });
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0, column: 0 }, focus: { offset: 2 } });
+    e.destroy();
+  });
+
+  test('a rotated table keeps the goal in the frame of its cells', async () => {
+    const { e, key, at, where } = await tableAttached(
+      [cell(LONG), cell('ab'), cell(LONG2)],
+      [4 * IN],
+      {
+        rot: 5_400_000,
+      }
+    );
+    at(0, 0, 15);
+    key('ArrowDown');
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 2 }, focus: { offset: 15 } });
+    key('ArrowUp');
+    key('ArrowUp');
+    expect(where().sel).toMatchObject({ cell: { row: 0 }, focus: { offset: 15 } });
+    e.destroy();
+  });
+
+  test('two cells of vertical text start a new goal in each cell', async () => {
+    const { e, key, at, where } = await tableAttached([
+      cell(LONG),
+      cell('ab', { tcPrAttrs: ' vert="vert"' }),
+      cell('cd', { tcPrAttrs: ' vert="vert"' }),
+    ]);
+    at(0, 0, 15);
+    key('ArrowDown');
+    const inVertical = where().sel;
+    key('ArrowDown');
+    const carried = where().sel;
+    expect(carried).toMatchObject({ cell: { row: 2 } });
+    e.setSelection(inVertical);
+    key('ArrowDown');
+    expect(where().sel).toEqual(carried);
+    e.destroy();
+  });
+  test('a caret at the shared edge of two columns stays in its column', async () => {
+    const edge = { tcPrAttrs: ' marL="0" marR="0"' };
+    const ltr = await tableAttached(
+      [cell('ab', edge) + cell('cd', edge), cell('x') + cell('y')],
+      [IN, IN]
+    );
+    ltr.at(0, 1, 0);
+    ltr.key('ArrowDown');
+    expect(ltr.where().sel).toMatchObject({ cell: { row: 1, column: 1 } });
+    ltr.e.destroy();
+    const right = { tcPrAttrs: ' marL="0" marR="0"' };
+    const he = (t: string) =>
+      '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr rtl="1" algn="r"/>' +
+      `<a:r><a:rPr lang="he-IL"/><a:t>${t}</a:t></a:r></a:p></a:txBody><a:tcPr${right.tcPrAttrs}/></a:tc>`;
+    const rtl = await tableAttached([he('אב') + he('גד'), cell('x') + cell('y')], [IN, IN], {
+      rtl: true,
+    });
+    rtl.at(0, 1, 0);
+    rtl.key('ArrowDown');
+    expect(rtl.where().sel).toMatchObject({ cell: { row: 1, column: 1 } });
+    rtl.e.destroy();
+  });
+
+  test('a rotated table with a merged row moves to the cell under the caret', async () => {
+    const { e, key, at, where } = await tableAttached(
+      [
+        cell(LONG, { attrs: ' gridSpan="2"' }) + cell('', { attrs: ' hMerge="1"' }),
+        cell('ab') + cell('cd'),
+      ],
+      [2 * IN, 2 * IN],
+      { rot: 5_400_000 }
+    );
+    const frame = tableItem(e.session!.layout(0), frameIdOf(e))!;
+    // The frame turns a quarter: its x axis runs down the slide.
+    expect(frame.matrix[0]).toBeCloseTo(0, 6);
+    expect(frame.matrix[1]).toBeCloseTo(1, 6);
+    at(0, 0, 20);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1, column: 1 } });
+    at(0, 0, 2);
+    key('ArrowDown');
+    expect(where().sel).toMatchObject({ cell: { row: 1, column: 0 } });
     e.destroy();
   });
 });

@@ -213,23 +213,28 @@ export function createShortcut(h: ShortcutHost): Shortcut {
    * The goal x of a run of plain Up and Down presses (with or without Shift), and the selection
    * that the last press set. Any other key clears it; a click, an undo, or an edit that moves the
    * caret sets a new selection, so the goal no longer matches and the next press takes the
-   * caret's own x. A format change that keeps the selection keeps the goal: it is a slide x.
+   * caret's own x. A format change that keeps the selection keeps the goal. The x is in the text
+   * frame of the selected text; Up and Down into another table cell carry it into that cell's
+   * frame (`table-keys.ts`).
    */
   let goal: { x: number; selection: EditorSelection } | null = null;
+  /** The goal x of a plain Up or Down press on a text selection, in its text frame. */
+  const goalFor = (key: string, e: KeyboardEvent): number | undefined => {
+    const selection = h.selection();
+    const vertical =
+      (key === 'ArrowUp' || key === 'ArrowDown') && !(e.altKey || e.ctrlKey || e.metaKey);
+    if (!vertical || selection.kind !== 'text') return undefined;
+    if (goal?.selection === selection) return goal.x;
+    const item = textItemOf(h.layout(), selection);
+    return item?.text ? caretGoalX(item, selection.focus) : undefined;
+  };
   /** Move the caret (arrow keys), optionally extending the selection. */
-  const moveCaret = (key: string, e: KeyboardEvent): void => {
+  const moveCaret = (key: string, e: KeyboardEvent, x: number | undefined): void => {
     const selection = h.selection();
     if (selection.kind !== 'text') return;
     const item = textItemOf(h.layout(), selection);
     if (!item?.text) return;
     // The typing burst stays open: typing again where it ended continues it (`groups.text`).
-    const vertical =
-      (key === 'ArrowUp' || key === 'ArrowDown') && !(e.altKey || e.ctrlKey || e.metaKey);
-    const x = !vertical
-      ? undefined
-      : goal?.selection === selection
-        ? goal.x
-        : caretGoalX(item, selection.focus);
     const next = moveTextSelection(item, selection, key, e.shiftKey, e, x);
     h.setSelection(next);
     goal = x === undefined ? null : { x, selection: h.selection() };
@@ -258,11 +263,18 @@ export function createShortcut(h: ShortcutHost): Shortcut {
       return true;
     }
     // Tab, Shift+Tab, and arrows at a cell's edge move between table cells (table-keys.ts).
-    const cellKey = tableKeyAction(layout(), selection, key, e.shiftKey, mod || e.altKey);
-    if (cellKey) return (applyTableKey(cellKey, h.exec, layout, h.select), true);
+    // Up and Down into the next cell keep the goal x of the run, in that cell's text frame.
+    const goalX = goalFor(key, e);
+    const cellKey = tableKeyAction(layout(), selection, key, e.shiftKey, mod || e.altKey, goalX);
+    if (cellKey) {
+      applyTableKey(cellKey, h.exec, layout, h.select);
+      const x = cellKey.goalX?.(layout());
+      goal = x === undefined ? null : { x, selection: h.selection() };
+      return true;
+    }
     if (selection.kind === 'text') {
       if (isCaretKey(key)) {
-        moveCaret(key, e);
+        moveCaret(key, e, goalX);
         return true;
       }
       if (mod && lower === 'a') return (h.selectAll(), true);

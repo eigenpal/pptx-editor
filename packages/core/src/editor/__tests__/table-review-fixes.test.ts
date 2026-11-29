@@ -385,3 +385,46 @@ describe('Up and Down between cells (PR #198)', () => {
     expect(e.snapshot().selection).toMatchObject({ kind: 'cells', focus: { row: 1, column: 0 } });
   });
 });
+
+describe('the goal x of Up and Down between cells', () => {
+  test('Down takes the goal x of the run, not the caret x, and gives the goal in the next cell', async () => {
+    const e = await open(deck(undefined, [2 * IN, 2 * IN, 2 * IN]));
+    caretIn(e, 0, 0, 0);
+    const layout = e.session!.layout(0);
+    const frame = tableItem(layout, frameId(e))!;
+    const from = cellItem(frame, { row: 0, column: 0 })!;
+    // A goal x half an inch to the right of the caret, in the cell's text frame.
+    const goal = from.text!.lines[0].caretX[0] + IN / 2;
+    const action = tableKeyAction(layout, e.snapshot().selection, 'ArrowDown', false, false, goal)!;
+    const to = cellItem(frame, { row: 1, column: 0 })!;
+    const goalOnSlide = apply(textFrameMatrix(from)!, goal, 0).x;
+    const next = action.goalX!(layout)!;
+    expect(apply(textFrameMatrix(to)!, next, 0).x).toBeCloseTo(goalOnSlide, 0);
+    // Tab and a cell range carry no goal.
+    expect(
+      tableKeyAction(layout, e.snapshot().selection, 'Tab', false, false)!.goalX
+    ).toBeUndefined();
+    const range = tableKeyAction(layout, e.snapshot().selection, 'ArrowDown', true, false, goal)!;
+    expect(range.goalX).toBeUndefined();
+  });
+  test('Down into a cell of vertical text gives no goal: the run starts a new one there', async () => {
+    const row = (r: string) => `<a:tr h="370840">${r}</a:tr>`;
+    const e = await open(
+      deck(
+        row(cell('A') + cell('B') + cell('C')) +
+          row(cell('D', { tcPrAttrs: ' vert="vert"' }) + cell('E') + cell('F')) +
+          row(cell('G') + cell('H') + cell('I'))
+      )
+    );
+    caretIn(e, 0, 0, 0);
+    const layout = e.session!.layout(0);
+    const sel = e.snapshot().selection;
+    const into = tableKeyAction(layout, sel, 'ArrowDown', false, false, 0)!;
+    expect(into.select(layout)).toMatchObject({ cell: { row: 1, column: 0 } });
+    expect(into.goalX!(layout)).toBeUndefined();
+    // The cell beside it keeps the goal.
+    caretIn(e, 0, 1, 0);
+    const beside = tableKeyAction(layout, e.snapshot().selection, 'ArrowDown', false, false)!;
+    expect(beside.goalX!(layout)).toBeTypeOf('number');
+  });
+});
