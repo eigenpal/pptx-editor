@@ -34,7 +34,13 @@ import {
   type PDFRef,
 } from 'pdf-lib';
 import type { GradientStop, ResolvedFill, ResolvedLine, Rgba } from '@pptx-editor.dev/core/cascade';
-import { dashArray, strokeCap, strokeWidth, type GeometryPath } from '@pptx-editor.dev/core/layout';
+import {
+  dashArray,
+  invert,
+  strokeCap,
+  strokeWidth,
+  type GeometryPath,
+} from '@pptx-editor.dev/core/layout';
 import {
   adjustForPathMode,
   circleGradientGeometry,
@@ -44,6 +50,8 @@ import {
   shapeGradientBands,
   patternBitmap,
   PATTERN_PIXEL,
+  unturnedFillFrame,
+  type FillBox,
 } from '@pptx-editor.dev/core/output';
 import {
   around,
@@ -86,7 +94,9 @@ export function ownFill(
  * any other fill clips to it (even-odd, as the SVG `fill-rule`) and paints the box. `mode` is
  * the preset path fill mode (`a:path/@fill`). With `banded`, a `path="shape"` gradient draws as
  * bands of the path that `trace` draws (`shapeBandBudget` decides, as in the SVG paint); without
- * it, as a rectangle gradient. Returns false when the fill paints nothing.
+ * it, as a rectangle gradient. `box` places the box on the slide: a gradient or picture fill with
+ * `rotWithShape="0"` on a turned box draws over its frame (`unturnedFillFrame`), as in the SVG
+ * paint. Returns false when the fill paints nothing.
  */
 export async function paintFill(
   fill: ResolvedFill,
@@ -97,7 +107,8 @@ export async function paintFill(
   scope: FillScope,
   what: string,
   mode: GeometryPath['fill'] = 'norm',
-  banded = false
+  banded = false,
+  box?: FillBox
 ): Promise<boolean> {
   const own = ownFill(fill, scope);
   const f = own.fill;
@@ -122,8 +133,22 @@ export async function paintFill(
   } else {
     trace();
     p.push(clipEvenOdd(), endPath());
-    if (f.type === 'picture') await drawPicture(own.sourcePart, f, w, h, p);
-    else gradientBox(f, w, h, p, mode, banded ? trace : undefined);
+    const frame = box && unturnedFillFrame(f, box, w, h);
+    let outline = banded ? trace : undefined;
+    if (frame) {
+      p.push(concatTransformationMatrix(...frame.toBox));
+      // The bands trace the outline in the frame.
+      const back = invert(frame.toBox);
+      if (outline)
+        outline = () => {
+          p.push(concatTransformationMatrix(...back));
+          trace();
+        };
+    }
+    const fw = frame?.w ?? w;
+    const fh = frame?.h ?? h;
+    if (f.type === 'picture') await drawPicture(own.sourcePart, f, fw, fh, p);
+    else gradientBox(f, fw, fh, p, mode, outline);
   }
   p.push(popGraphicsState());
   return true;

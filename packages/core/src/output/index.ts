@@ -34,7 +34,10 @@ export {
   threeDColor,
   threeDFaceItem,
   tileGeometry,
+  unturnedFillFrame,
   type BlipColorStep,
+  type FillBox,
+  type FillFrame,
   type TileGeometry,
 } from './painter-math.ts';
 export { groupTextCovers, type GroupTextCovers } from './group-text-covers.ts';

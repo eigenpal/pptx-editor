@@ -32,7 +32,9 @@ import {
 import { ShapeBandBudget } from './paint-budgets.ts';
 
 export { applyBlipColorSteps, blipColorSteps, LUMA_WEIGHTS, lumTransfer, tileGeometry };
+export { unturnedFillFrame } from './fill-frame.ts';
 export type { BlipColorStep, TileGeometry };
+export type { FillBox, FillFrame } from './fill-frame.ts';
 
 /**
  * Lighten or darken a color for a preset path fill mode (`a:path/@fill`), as the SVG paint does.

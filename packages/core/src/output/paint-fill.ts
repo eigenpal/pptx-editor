@@ -1,7 +1,8 @@
 // Fill and outline paint: solid, linear and path gradients (`paint-gradient.ts`), pictures
 // (stretch with srcRect and fillRect, tile), patterns, and outline strokes. Paint servers are
 // defined in the shape's local coordinate space (userSpaceOnUse over the shape box), so rotation
-// and flips carry them. Pattern tiles are the exception: they stay square to the slide.
+// and flips carry them. Pattern tiles are the exception: they stay square to the slide. So does
+// a gradient or picture fill with `rotWithShape="0"`: it draws in its frame (`fill-frame.ts`).
 
 import {
   toCss,
@@ -12,6 +13,7 @@ import {
   type BlipEffect,
 } from '../cascade/index.ts';
 import {
+  apply,
   dashArray,
   invert,
   multiply,
@@ -21,9 +23,10 @@ import {
   type Matrix,
 } from '../layout/index.ts';
 import { ALIGN_POINTS, blipColorSteps } from './effect-transforms.ts';
+import { unturnedFillFrame, type FillBox, type FillFrame } from './fill-frame.ts';
 import { circleGradient, linearGradient, rectGradient, shapeGradient } from './paint-gradient.ts';
 import { PATTERN_PIXEL, patternBitmap } from './preset-patterns.ts';
-import { Defs, matrixParts, num, svg } from './svg.ts';
+import { Defs, matrixAttr, matrixParts, num, svg } from './svg.ts';
 import { paintBudgets } from './paint-budgets.ts';
 
 /** Resolves a picture fill's relationship id to a displayable URL (never a remote fetch). */
@@ -65,6 +68,24 @@ export interface FillContext extends PaintContext {
    * sets it for each shape and picture box.
    */
   readonly fillMatrix?: Matrix;
+  /**
+   * Where the shape's box is, for a fill with `rotWithShape="0"` (`unturnedFillFrame`). Paint
+   * sets it for the fills of each shape and picture box, not for outlines.
+   */
+  readonly fillBox?: FillBox;
+}
+
+/**
+ * The frame of a fill with `rotWithShape="0"` in a `w`×`h` box of a turned or flipped shape
+ * (`unturnedFillFrame`), or undefined when the fill draws in the box itself.
+ */
+export function fillFrameOf(
+  fill: ResolvedFill,
+  w: number,
+  h: number,
+  ctx: FillContext
+): FillFrame | undefined {
+  return ctx.fillBox && unturnedFillFrame(fill, ctx.fillBox, w, h);
 }
 
 /** An SVG paint (`fill` or `stroke` value) plus its opacity. */
@@ -227,27 +248,52 @@ export function fillPaint(
     case 'linear':
     case 'path': {
       const stops = fill.stops.map((s) => ({ ...s, color: adjustForPathMode(s.color, mode) }));
+      // A fill with `rotWithShape="0"` draws over its frame, mapped into the box.
+      const frame = fillFrameOf(fill, w, h, ctx);
+      const fw = frame?.w ?? w;
+      const fh = frame?.h ?? h;
+      const transform = frame && matrixAttr(frame.toBox);
       if (fill.type === 'linear')
-        return { paint: linearGradient(defs, fill, stops, w, h), opacity: 1 };
+        return { paint: linearGradient(defs, fill, stops, fw, fh, transform), opacity: 1 };
       // Stop alpha varies per stop; the paint server carries it, so the paint itself is opaque.
       const paint =
         fill.path === 'circle'
-          ? circleGradient(defs, fill, stops, w, h)
+          ? circleGradient(defs, fill, stops, fw, fh, transform)
           : fill.path === 'shape' && ctx.fillPath
-            ? shapeGradient(defs, fill, stops, w, h, ctx.fillPath)
-            : rectGradient(defs, fill, stops, w, h);
+            ? shapeGradient(
+                defs,
+                fill,
+                stops,
+                fw,
+                fh,
+                ctx.fillPath,
+                transform,
+                frame && matrixAttr(invert(frame.toBox))
+              )
+            : rectGradient(defs, fill, stops, fw, fh, transform);
       return { paint, opacity: 1 };
     }
     case 'picture': {
       const url = pictureUrl(ctx, fill);
       if (!url) return NONE;
       const id = defs.id('pic');
-      if (fill.mode === 'tile' && fill.tile) return tilePaint(fill, url, w, h, ctx);
+      const frame = fillFrameOf(fill, w, h, ctx);
+      const fw = frame?.w ?? w;
+      const fh = frame?.h ?? h;
+      if (fill.mode === 'tile' && fill.tile) return tilePaint(fill, url, fw, fh, ctx, frame);
       const pattern = svg(
         doc,
         'pattern',
-        { id, patternUnits: 'userSpaceOnUse', x: 0, y: 0, width: num(w), height: num(h) },
-        [pictureImage(doc, defs, fill, url, w, h)]
+        {
+          id,
+          patternUnits: 'userSpaceOnUse',
+          patternTransform: frame && matrixAttr(frame.toBox),
+          x: 0,
+          y: 0,
+          width: num(fw),
+          height: num(fh),
+        },
+        [pictureImage(doc, defs, fill, url, fw, fh)]
       );
       return { paint: defs.add(pattern), opacity: 1 };
     }
@@ -474,7 +520,8 @@ function tilePaint(
   url: string,
   w: number,
   h: number,
-  ctx: PaintContext
+  ctx: PaintContext,
+  frame?: FillFrame
 ): Paint {
   const { defs } = ctx;
   const doc = defs.doc;
@@ -492,6 +539,7 @@ function tilePaint(
     {
       id,
       patternUnits: 'userSpaceOnUse',
+      patternTransform: frame && matrixAttr(frame.toBox),
       x: num(g.x),
       y: num(g.y),
       width: num(fx ? 2 * tw : tw),
@@ -629,13 +677,14 @@ function tileImages(
  * A tiled picture fill as its tile images (`tileImages`) over `area` of the `w`×`h` box (the box
  * itself by default), not as a paint server. The caller clips them to the filled path. Undefined
  * for any other fill, an image that does not resolve, or tiles that the slide's budget cannot
- * hold: those fill with `fillPaint`.
+ * hold: those fill with `fillPaint`. A fill with `rotWithShape="0"` tiles its frame
+ * (`fillFrameOf`), mapped into the box.
  */
 export function tiledPictureContent(
   fill: ResolvedFill,
   w: number,
   h: number,
-  ctx: PaintContext,
+  ctx: FillContext,
   area: TileArea = { x0: 0, y0: 0, x1: w, y1: h }
 ): SVGElement | undefined {
   if (fill.type === 'group')
@@ -650,7 +699,25 @@ export function tiledPictureContent(
       : undefined;
   if (fill.type !== 'picture' || fill.mode !== 'tile' || !fill.tile) return undefined;
   const url = pictureUrl(ctx, fill);
-  return url ? tileImages(fill, url, w, h, area, ctx) : undefined;
+  if (!url) return undefined;
+  const frame = fillFrameOf(fill, w, h, ctx);
+  if (!frame) return tileImages(fill, url, w, h, area, ctx);
+  // The area in the frame: the bounds of its corners there.
+  const back = invert(frame.toBox);
+  const pts = [
+    apply(back, area.x0, area.y0),
+    apply(back, area.x1, area.y0),
+    apply(back, area.x0, area.y1),
+    apply(back, area.x1, area.y1),
+  ];
+  const inFrame = {
+    x0: Math.min(...pts.map((q) => q.x)),
+    y0: Math.min(...pts.map((q) => q.y)),
+    x1: Math.max(...pts.map((q) => q.x)),
+    y1: Math.max(...pts.map((q) => q.y)),
+  };
+  const images = tileImages(fill, url, frame.w, frame.h, inFrame, ctx);
+  return images && svg(ctx.defs.doc, 'g', { transform: matrixAttr(frame.toBox) }, [images]);
 }
 
 /** Stroke attributes for a resolved outline. `scale` corrects for group scaling. */
@@ -661,7 +728,9 @@ export function strokeAttrs(
   ctx: FillContext,
   scale = 1
 ): Record<string, string | undefined> {
-  const paint = fillPaint(line.fill, w, h, ctx);
+  // An outline's gradient stays in the shape's box whatever its `rotWithShape`: the PDF export
+  // draws a gradient outline in one color, so the two agree on its place.
+  const paint = fillPaint(line.fill, w, h, { ...ctx, fillBox: undefined });
   if (paint.paint === 'none') return { stroke: 'none' };
   // The width, dash pattern, and caps are the PDF export's too (`layout/line-strokes.ts`).
   const width = strokeWidth(line, scale);

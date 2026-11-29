@@ -141,7 +141,7 @@ class Collector {
    * `slideTiles` is true for the fill of a shape box that maps to the slide without a scale: its
    * pattern tiles are measured on reference PDFs, also when the box turns or flips.
    */
-  fill(given: ResolvedFill | undefined, rotated: boolean, slideTiles = false): void {
+  fill(given: ResolvedFill | undefined, slideTiles = false): void {
     const fill = given?.type === 'group' ? this.group : given;
     if (!fill) return;
     if (fill.type === 'pattern' && !slideTiles) this.add('pattern-bitmaps');
@@ -155,18 +155,12 @@ class Collector {
     if (fill.type === 'picture' && fill.mode === 'tile') this.add('tiled-pictures');
     if (fill.type === 'picture' && fill.effects.some((e) => RECOLOR_EFFECTS.has(e.kind)))
       this.add('picture-recolor');
-    if (
-      rotated &&
-      (fill.type === 'linear' || fill.type === 'path' || fill.type === 'picture') &&
-      !fill.rotWithShape
-    )
-      this.add('fill-rotation');
   }
 
   /** `outsidePicture` is true for the border of a picture whose geometry is not a rectangle. */
   line(line: ResolvedLine | undefined, outsidePicture = false): void {
     if (!line || line.fill.type === 'none') return;
-    this.fill(line.fill, false);
+    this.fill(line.fill);
     // Dashes outside a geometry other than a rectangle are not checked against a reference PDF.
     if (outsidePicture && line.dash !== 'solid') this.add('picture-border-dots');
     if (line.compound !== 'sng') this.add('compound-lines');
@@ -190,7 +184,7 @@ class Collector {
     if (fx.glow || fx.softEdge) this.add('glow-soft-edge');
     if (fx.fillOverlay && overlay) {
       this.add('fill-overlay');
-      this.fill(fx.fillOverlay.fill, false);
+      this.fill(fx.fillOverlay.fill);
     } else if (fx.fillOverlay) this.add('effects-not-drawn');
     if (fx.unsupported.length > 0) this.add('effects-not-drawn');
   }
@@ -239,7 +233,7 @@ class Collector {
           this.add('underline-styles');
         const fill = props.fill.type === 'group' ? this.group : props.fill;
         if (fill?.type === 'linear' || fill?.type === 'path') this.add('gradient-text');
-        this.fill(fill, false);
+        this.fill(fill);
         if (props.sym || usesScriptFont(run.text)) this.add('script-fonts');
       }
     }
@@ -270,16 +264,32 @@ class Collector {
         if (item.chart) for (const c of item.chart) this.item(c);
         const table = item.table;
         if (!table) return;
-        this.fill(item.element.table?.background, false);
+        this.fill(item.element.table?.background);
+        // Paint draws table fills in the table's box, also with `rotWithShape="0"`.
+        if (
+          turned(item.matrix, el.xfrm) &&
+          (unturned(item.element.table?.background) ||
+            table.cells.some(({ cell: c }) => {
+              const b = c.borders;
+              return (
+                unturned(c.fill) ||
+                unturnedTextFill(c.text, this.group) ||
+                [b.left, b.right, b.top, b.bottom, b.tlToBr, b.blToTr].some((l) =>
+                  unturned(l?.fill)
+                )
+              );
+            }))
+        )
+          this.add('fill-rotation');
         for (const cell of table.cells) {
           const c = cell.cell;
           this.text(c.text);
-          this.fill(c.fill, false);
+          this.fill(c.fill);
           if (ROTATED_TEXT.has(c.text.body.vert) && c.text.paragraphs.some((p) => p.runs.length))
             this.add('rotated-cell-text');
           const b = c.borders;
           for (const l of [b.left, b.right, b.top, b.bottom, b.tlToBr, b.blToTr])
-            this.fill(l?.fill, false);
+            this.fill(l?.fill);
           if (b.left || b.right || b.top || b.bottom || b.tlToBr || b.blToTr)
             this.add('coincident-borders');
         }
@@ -287,14 +297,19 @@ class Collector {
       }
       case 'shape':
       case 'picture': {
-        const rotated = el.xfrm.rot % 360 !== 0;
         this.effects(item.element.effects, item.geometry.paths.length <= MAX_OVERLAY_PATHS);
-        this.fill(item.element.fill, rotated, unscaled(item.matrix));
-        if (item.kind === 'picture')
-          this.fill(item.element.shapeFill, rotated, unscaled(item.matrix));
+        this.fill(item.element.fill, unscaled(item.matrix));
+        if (item.kind === 'picture') this.fill(item.element.shapeFill, unscaled(item.matrix));
         const { geometry } = item.element;
         const rect = geometry.kind === 'preset' && geometry.preset === 'rect';
         this.line(item.element.line, item.kind === 'picture' && !rect);
+        // Paint keeps an outline's gradient in the shape's box, also with `rotWithShape="0"`.
+        const outline = item.paintLine ?? item.element.line;
+        if (
+          turned(item.matrix, el.xfrm) &&
+          unturned(outline?.fill.type === 'group' ? this.group : outline?.fill)
+        )
+          this.add('fill-rotation');
         for (const p of item.geometry.paths) {
           if (p.fill !== 'norm' && p.fill !== 'none') this.add('path-fill-modes');
           const outline = item.element.line;
@@ -310,6 +325,10 @@ class Collector {
         if (item.kind === 'shape' && item.text && hasCharacters(item.text)) {
           this.text(item.element.text);
           if (item.textMatrix && flipped(item.matrix)) this.add('flipped-text');
+          // Paint draws a shape's fill with `rotWithShape="0"` square to the slide
+          // (`output/fill-frame.ts`), but a text fill turns with the shape.
+          if (turned(item.matrix, el.xfrm) && unturnedTextFill(item.element.text, this.group))
+            this.add('fill-rotation');
         }
         return;
       }
@@ -318,6 +337,33 @@ class Collector {
 }
 
 const flipped = (m: Matrix): boolean => m[0] * m[3] - m[1] * m[2] < 0;
+
+/**
+ * Whether a box's matrix turns it, as `output/fill-frame.ts` reads it: after the box's own flips
+ * (`xfrm`), a turn is left, or both axes are reversed (a half turn).
+ */
+function turned(m: Matrix, xfrm: { flipH: boolean; flipV: boolean }): boolean {
+  const a = m[0] * (xfrm.flipH ? -1 : 1);
+  const d = m[3] * (xfrm.flipV ? -1 : 1);
+  return Math.abs(m[1]) >= 1e-9 || Math.abs(m[2]) >= 1e-9 || (a < 0 && d < 0);
+}
+
+/** Whether a fill is a gradient or a picture with `rotWithShape="0"`. */
+const unturned = (fill: ResolvedFill | undefined): boolean =>
+  (fill?.type === 'linear' || fill?.type === 'path' || fill?.type === 'picture') &&
+  !fill.rotWithShape;
+
+/** Whether a run of a text body has a gradient or picture fill with `rotWithShape="0"`. */
+function unturnedTextFill(
+  body: ResolvedTextBody | undefined,
+  group: ResolvedFill | undefined
+): boolean {
+  for (const p of body?.paragraphs ?? [])
+    for (const run of p.runs) {
+      if (unturned(run.props.fill.type === 'group' ? group : run.props.fill)) return true;
+    }
+  return false;
+}
 
 /** Whether a matrix keeps lengths: a turn, a flip, and a move only. */
 const unscaled = (m: Matrix): boolean =>
