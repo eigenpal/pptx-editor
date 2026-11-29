@@ -260,8 +260,12 @@ function layoutPlaced(
         const warp = el.text.body.warp;
         if (warp) {
           const result = warpTextLayout(text, el.text, warp, el.xfrm.cx, el.xfrm.cy, measurer);
-          if ('warped' in result) text = { ...text, warped: result.warped };
-          else diagnostics.add(`text warp drawn flat: ${result.flat}`);
+          // Warped glyphs span the whole shape and keep every line's index (`WarpedRun.line`):
+          // the body's overflow does not apply to them.
+          if ('warped' in result) {
+            const { overflow: _flat, ...flat } = text;
+            text = { ...flat, warped: result.warped };
+          } else diagnostics.add(`text warp drawn flat: ${result.flat}`);
         }
       }
       return {

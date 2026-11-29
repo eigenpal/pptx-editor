@@ -7,18 +7,33 @@
 import type { EditorSelection } from '../contracts/index.ts';
 import type { LayoutItem, SlideLayout } from '../layout/index.ts';
 
-/** `items` with the overflow of shape `nodeId` left out, or `items` when none has one. */
-function uncut(items: readonly LayoutItem[], nodeId: string): readonly LayoutItem[] {
+/** Whether `item` is the shape whose text is edited: by its id, or by its diagram node. */
+type Edited = (item: LayoutItem) => boolean;
+
+/** `items` with the overflow of the edited shape left out, or `items` when none has one. */
+function uncut(
+  items: readonly LayoutItem[],
+  edited: Edited,
+  diagramNode?: string
+): readonly LayoutItem[] {
   let changed = false;
   const out = items.map((item): LayoutItem => {
     if (item.kind === 'group') {
-      const children = uncut(item.children, nodeId);
+      const children = uncut(item.children, edited, diagramNode);
       if (children === item.children) return item;
       changed = true;
       return { ...item, children };
     }
-    if (item.kind !== 'shape' || item.element.nodeId !== nodeId || !item.text?.overflow)
-      return item;
+    // Diagram text is edited in its frame: the drawing's shape of the edited node shows all.
+    if (item.kind === 'frame' && item.drawing && diagramNode && edited(item)) {
+      const node = (it: LayoutItem): boolean =>
+        it.kind === 'shape' && it.element.diagramNode === diagramNode;
+      const drawing = uncut(item.drawing, node);
+      if (drawing === item.drawing) return item;
+      changed = true;
+      return { ...item, drawing };
+    }
+    if (item.kind !== 'shape' || !edited(item) || !item.text?.overflow) return item;
     changed = true;
     const { overflow: _cut, ...text } = item.text;
     return { ...item, text };
@@ -41,10 +56,14 @@ export function editedOverflowPaint(): (
     // A table cell's clip stays: its lines are all there, and the caret stays in the cell.
     const editing =
       !readOnly && selection.kind === 'text' && !selection.cell ? selection.nodeId : null;
-    if (last && last.layout === layout && last.editing === editing) return last.out;
-    const items = editing ? uncut(layout.items, editing) : layout.items;
+    const diagramNode = editing && selection.kind === 'text' ? selection.diagramNode : undefined;
+    const key = editing && diagramNode ? `${editing}\u0000${diagramNode}` : editing;
+    if (last && last.layout === layout && last.editing === key) return last.out;
+    const items = editing
+      ? uncut(layout.items, (it) => it.element.nodeId === editing, diagramNode)
+      : layout.items;
     const out = items === layout.items ? layout : { ...layout, items };
-    last = { layout, editing, out };
+    last = { layout, editing: key, out };
     return out;
   };
 }

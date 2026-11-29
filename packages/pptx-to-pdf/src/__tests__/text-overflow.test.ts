@@ -14,7 +14,7 @@ import { exportPdf } from '../index.ts';
 const IN = 914_400;
 const BEST = { fidelityPolicy: 'best-effort' } as const;
 
-function deck(attrs: string): Uint8Array {
+function deck(attrs: string, effects = ''): Uint8Array {
   const lines = Array.from({ length: 8 }, (_, i) =>
     para(run(`Row ${i + 1} words`, 'sz="2000"', '<a:latin typeface="Liberation Sans"/>'))
   ).join('');
@@ -29,6 +29,7 @@ function deck(attrs: string): Uint8Array {
           cx: 3 * IN,
           cy: IN,
           text: lines,
+          effects,
           bodyPr: `<a:bodyPr wrap="square"${attrs}><a:noAutofit/></a:bodyPr>`,
         }),
       },
@@ -36,8 +37,8 @@ function deck(attrs: string): Uint8Array {
   });
 }
 
-async function page(attrs: string): Promise<{ text: string; clips: number }> {
-  const result = await exportPdf(deck(attrs), BEST);
+async function page(attrs: string, effects = ''): Promise<{ text: string; clips: number }> {
+  const result = await exportPdf(deck(attrs, effects), BEST);
   const pdf = await getDocument({ data: result.bytes.slice(), useSystemFonts: false }).promise;
   const p = await pdf.getPage(1);
   const content = await p.getTextContent();
@@ -59,6 +60,22 @@ describe('text overflow in the PDF', () => {
     expect(clipped.clips).toBe(plain.clips + 1);
     expect(clipped.text).toContain('Row 1 words');
     expect(clipped.text).not.toContain('Row 8 words');
+  });
+
+  test('horzOverflow clip cuts the text at the sides of the frame', async () => {
+    const plain = await page('');
+    const clipped = await page(' horzOverflow="clip"');
+    expect(clipped.clips).toBe(plain.clips + 1);
+  });
+
+  test('a text shadow is cut as the text is: the silhouette enters the same clip', async () => {
+    const shadow =
+      '<a:effectLst><a:outerShdw blurRad="0" dist="38100" dir="2700000" algn="tl" rotWithShape="0">' +
+      '<a:srgbClr val="000000"><a:alpha val="50000"/></a:srgbClr></a:outerShdw></a:effectLst>';
+    const plain = await page('', shadow);
+    const clipped = await page(' vertOverflow="clip"', shadow);
+    // One clip for the text, and one for its silhouette, which the shadow fills.
+    expect(clipped.clips).toBe(plain.clips + 2);
   });
 
   test('ellipsis draws the lines that fit and marks the last one', async () => {

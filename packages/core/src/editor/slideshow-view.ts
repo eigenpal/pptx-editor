@@ -3,7 +3,7 @@
 // Hyperlinks open on click only, through `sanitizeHref`.
 
 import { slideLinkOf } from '../automation/commands/slide-links.ts';
-import { apply, invert, type LayoutItem } from '../layout/index.ts';
+import { apply, invert, paintedLines, textClip, type LayoutItem } from '../layout/index.ts';
 import { paintSlide } from '../output/index.ts';
 import { relationshipsOf, sanitizeHref } from '../store/index.ts';
 import type { DocumentSession } from './document-session.ts';
@@ -134,7 +134,14 @@ function linkIn(
     const m = textFrameMatrix(item);
     if (!m) continue;
     const p = apply(invert(m), x, y);
-    for (const line of item.text.lines) {
+    // Text that the overflow hides or clips (`a:bodyPr@vertOverflow`) shows no link.
+    const clip = textClip(item.text);
+    if (
+      clip &&
+      (p.x < clip.x || p.x > clip.x + clip.width || p.y < clip.y || p.y > clip.y + clip.height)
+    )
+      continue;
+    for (const line of paintedLines(item.text)) {
       if (p.y < line.top || p.y > line.top + line.height) continue;
       for (const run of line.runs) {
         const id = run.props.hyperlink ?? '';

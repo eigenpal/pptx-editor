@@ -53,6 +53,38 @@ function textOf(layout: SlideLayout, id: number): TextLayout {
 }
 
 const lineText = (line: Line): string => line.runs.map((r) => r.text).join('');
+
+/** The text layout of one 1 in by `cy` in shape with `body` attributes and paragraphs `paras`. */
+function oneShape(
+  attrs: string,
+  paras: string,
+  cy = 0.8,
+  measurer = createFixedMeasurer()
+): TextLayout {
+  const pkg = open(
+    buildPptx({
+      slides: [
+        {
+          layout: 'blank',
+          shapes: shape({
+            id: 2,
+            x: 0,
+            y: 0,
+            cx: Math.round(3 * IN),
+            cy: Math.round(cy * IN),
+            text: paras,
+            bodyPr: `<a:bodyPr wrap="square"${attrs}><a:noAutofit/></a:bodyPr>`,
+          }),
+        },
+      ],
+    })
+  );
+  return textOf(layoutSlide(resolveSlide(pkg, 0)!, measurer), 2);
+}
+const p20 = (t: string, rPr = ''): string => para(run(t, 'sz="2000"', rPr));
+/** A run of `t` at 20 pt in the language `lang`. */
+const langRun = (t: string, lang: string): string =>
+  `<a:r><a:rPr lang="${lang}" sz="2000"/><a:t xml:space="preserve">${t}</a:t></a:r>`;
 const inner = (t: TextLayout, tIns: number, bIns: number): [number, number] => [
   tIns * IN,
   t.box.height - bIns * IN,
@@ -290,6 +322,107 @@ describe('text overflow: layout', () => {
   });
 });
 
+describe('text overflow: edge cases', () => {
+  test('an empty line after the last line with text takes no ellipsis; that line does', () => {
+    const t = oneShape(
+      ' vertOverflow="ellipsis"',
+      p20('Line one') +
+        '<a:p><a:endParaRPr lang="en-US" sz="2000"/></a:p>' +
+        p20('Line three') +
+        p20('Line four')
+    );
+    const painted = paintedLines(t);
+    expect(painted.map(lineText)).toEqual([`Line one${OVERFLOW_ELLIPSIS}`, '']);
+  });
+
+  test('a left-to-right line with a right-to-left run takes the ellipsis at its right end', () => {
+    const mixed = para(
+      run('Hello ', 'sz="2000"') +
+        langRun('\u05e9\u05dc\u05d5\u05dd', 'he-IL') +
+        run(' world', 'sz="2000"')
+    );
+    const t = oneShape(
+      ' vertOverflow="ellipsis"',
+      mixed + p20('Second row') + p20('Third row') + p20('Fourth row'),
+      0.4
+    );
+    const first = paintedLines(t)[0];
+    expect(first.bidi).toBeDefined();
+    const mark = first.runs.find((r) => r.text === OVERFLOW_ELLIPSIS)!;
+    let right = 0;
+    for (const r of first.runs) if (r !== mark) right = Math.max(right, r.x[r.x.length - 1]);
+    expect(mark.x[0]).toBeCloseTo(right, 6);
+  });
+
+  test('a right-to-left paragraph takes the ellipsis at its left end', () => {
+    const he = (t: string): string => para(langRun(t, 'he-IL'), '<a:pPr rtl="1" algn="r"/>');
+    const t = oneShape(
+      ' vertOverflow="ellipsis"',
+      he('\u05d0\u05d1\u05d2') + he('\u05d3\u05d4\u05d5') + he('\u05d6\u05d7\u05d8'),
+      0.4
+    );
+    const first = paintedLines(t)[0];
+    const mark = first.runs.find((r) => r.text === OVERFLOW_ELLIPSIS)!;
+    for (const r of first.runs) if (r !== mark) expect(mark.x[1]).toBeLessThanOrEqual(r.x[0] + 1);
+  });
+
+  test('a cut keeps a character with its combining mark', () => {
+    // A long word of "e" + U+0301 pairs, too wide for the ellipsis on its line.
+    const word = 'e\u0301'.repeat(40);
+    // A measurer that puts a cluster's advance on its first unit, as the interface says.
+    const fixed = createFixedMeasurer();
+    const measurer = {
+      ...fixed,
+      advances: (face: Parameters<typeof fixed.advances>[0], text: string) =>
+        fixed.advances(face, text).map((a, i) => (text[i] === '\u0301' ? 0 : a)),
+    };
+    const t = oneShape(' vertOverflow="ellipsis"', p20(word) + p20(word), 0.4, measurer);
+    const text = lineText(paintedLines(t)[0]);
+    expect(text.endsWith(OVERFLOW_ELLIPSIS)).toBe(true);
+    // The character before the ellipsis is a mark: no base letter lost its accent.
+    expect(text.at(-2)).toBe('\u0301');
+  });
+
+  test('mirrored vertical text judges the fit from its own side of the frame', () => {
+    const lines = Array.from({ length: 12 }, (_, i) => p20(`Mirror ${i}`)).join('');
+    const t = oneShape(
+      ' vert="mongolianVert" vertOverflow="ellipsis" lIns="0" rIns="457200"',
+      lines,
+      2
+    );
+    const box = t.box.height;
+    expect(paintedLines(t).length).toBeLessThan(t.lines.length);
+    // The frame turns, and the mirrored lines stack from its bottom: the shape's left inset (0)
+    // is at the frame's bottom, and its right inset (0.5 in) at the frame's top.
+    for (const l of paintedLines(t)) {
+      expect(l.top).toBeGreaterThanOrEqual(0.5 * IN - 1);
+      expect(l.top + l.height).toBeLessThanOrEqual(box + 1);
+    }
+  });
+
+  test('warped text draws all its lines: the warp spans the whole shape', () => {
+    const measurer = {
+      ...createFixedMeasurer(),
+      glyphOutline: () =>
+        [
+          { op: 'M', x: 0, y: 0 },
+          { op: 'L', x: 0.5, y: 0 },
+          { op: 'L', x: 0.5, y: 0.7 },
+          { op: 'Z' },
+        ] as never,
+    };
+    const lines = Array.from({ length: 6 }, (_, i) => p20(`Warp ${i}`)).join('');
+    const t = oneShape(
+      ' vertOverflow="ellipsis"><a:prstTxWarp prst="textWave1"><a:avLst/></a:prstTxWarp',
+      lines,
+      0.6,
+      measurer
+    );
+    expect(t.warped).toBeDefined();
+    expect(t.overflow).toBeUndefined();
+  });
+});
+
 describe('text overflow: paint and editing', () => {
   const svgOf = (layout: SlideLayout): SVGSVGElement =>
     paintSlide(doc, layout, { images: () => undefined, idPrefix: 't' });
@@ -335,5 +468,28 @@ describe('text overflow: paint and editing', () => {
     expect(texts(svgOf(out)).join('|')).toContain('ELt line 6 text');
     // Viewing mode edits nothing: the shape stays cut.
     expect(paint(layout, editing, true)).toBe(layout);
+  });
+
+  test('a diagram node being edited paints all its lines', () => {
+    const layout = slideLayout(deck, 0);
+    const shape8 = flat(layout.items).find((it) => it.element.drawingId === '8')!;
+    if (shape8.kind !== 'shape') throw new Error('no shape');
+    const node = { ...shape8, element: { ...shape8.element, diagramNode: 'n1' } };
+    const other = { ...shape8, element: { ...shape8.element, diagramNode: 'n2' } };
+    const frame = {
+      kind: 'frame',
+      element: { ...shape8.element, nodeId: 'F' },
+      drawing: [node, other],
+    };
+    const diagram = { ...layout, items: [frame] } as unknown as SlideLayout;
+    const at = { paragraph: 0, offset: 0 };
+    const out = editedOverflowPaint()(
+      diagram,
+      { kind: 'text', nodeId: 'F', diagramNode: 'n1', anchor: at, focus: at },
+      false
+    );
+    const drawing = (out.items[0] as unknown as { drawing: { text: TextLayout }[] }).drawing;
+    expect(drawing[0].text.overflow).toBeUndefined();
+    expect(drawing[1].text.overflow).toBeDefined();
   });
 });

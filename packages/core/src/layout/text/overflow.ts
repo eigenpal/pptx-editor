@@ -51,20 +51,33 @@ export function textOverflow(
       : Infinity;
   const clipX = body.horzOverflow === 'clip';
   const clipY = body.vertOverflow === 'clip';
+  // Mirrored vertical text (`columnLines`) places its lines from the other side of the frame.
+  const mirrored = body.vert === 'wordArtVert' || body.vert === 'mongolianVert';
+  const [top, bottom] = mirrored ? [body.bIns, body.tIns] : [body.tIns, body.bIns];
   const painted =
     body.vertOverflow === 'ellipsis'
-      ? ellipsize(lines, body.tIns, frameHeight - body.bIns, rightOf, measurer)
+      ? ellipsize(lines, top, frameHeight - bottom, rightOf, measurer)
       : undefined;
   if (!clipX && !clipY && !painted) return undefined;
   return { clipX, clipY, ...(painted ? { painted } : {}) };
 }
 
+/** Whether a unit is a space that a line end trims (a space, a tab, or a line break). */
+const trims = (ch: string): boolean => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\v';
+
+/** Whether a run draws text: not a bullet, not a picture. */
+const isText = (r: GlyphRun): boolean => r.kind === 'text' && !r.picture;
+
+/** Whether a line shows a character: an empty paragraph's line shows none. */
+const showsText = (l: Line): boolean => l.runs.some((r) => isText(r) && /[^ \t\n\v]/.test(r.text));
+
 /**
  * The lines that show with `vertOverflow="ellipsis"`, or undefined when every line fits. A line
  * fits when its line box is inside the text area, from `top` to `bottom` (the frame less its
- * insets). Lines keep their anchored places. The last line that shows ends with an ellipsis,
- * which marks that there is text that is not visible (20.1.10.84). When no line fits, the
- * first line shows, so the text is never wholly gone.
+ * insets). Lines keep their anchored places. The last line that shows a character ends with an
+ * ellipsis, which marks that there is text that is not visible (20.1.10.84): an empty line after
+ * it shows nothing to mark. When no line fits, the first line shows, so the text is never
+ * wholly gone.
  */
 function ellipsize(
   lines: readonly Line[],
@@ -78,32 +91,34 @@ function ellipsize(
   if (lines.every(fits)) return undefined;
   const shown = lines.filter(fits);
   if (shown.length === 0 && lines.length > 0) shown.push(lines[0]);
-  const last = shown.length - 1;
+  let last = shown.length - 1;
+  while (last >= 0 && !showsText(shown[last])) last -= 1;
   if (last >= 0) shown[last] = withEllipsis(shown[last], rightOf(shown[last]), measurer);
   return shown;
 }
 
-/** Whether a unit is a space that a line end trims (a space, a tab, or a line break). */
-const trims = (ch: string): boolean => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\v';
-
 /**
  * `line` with an ellipsis after its last visible character, in the format of the run that ends
  * the line. When the ellipsis does not fit before `right`, the line loses characters from its
- * end until it fits. A right-to-left line takes the ellipsis at its left end and keeps its
- * characters.
+ * end until it fits. A line in visual order (`Line.bidi`) keeps its characters and takes the
+ * ellipsis at its visual end: the right end in a left-to-right paragraph, the left end in a
+ * right-to-left one.
  */
 export function withEllipsis(line: Line, right: number, measurer: TextMeasurer): Line {
-  const textRuns = line.runs.filter((r) => r.kind === 'text' && !r.picture && r.text.length > 0);
-  const model = textRuns[textRuns.length - 1] ?? line.runs.find((r) => !r.picture);
+  const textRuns = line.runs.filter((r) => isText(r) && r.text.length > 0);
+  const model = textRuns[textRuns.length - 1];
   if (!model) return line;
   const width = (run: Pick<GlyphRun, 'face' | 'sizePt'>): number =>
     ellipsisAdvance(run.face, run.sizePt, measurer);
-  if (line.runs.some((r) => r.rtl)) {
-    let left = Infinity;
-    for (const r of line.runs) if (r.x.length) left = Math.min(left, r.x[0]);
-    if (!Number.isFinite(left)) return line;
-    const w = width(model);
-    return { ...line, runs: [...line.runs, ellipsisRun(model, left - w, w, line.end)] };
+  if (line.bidi) {
+    const rtl = line.bidi.paragraphRtl;
+    // The run at the visual end: the leftmost or the rightmost one.
+    let end = textRuns[0];
+    for (const r of textRuns)
+      if (rtl ? r.x[0] < end.x[0] : r.x[r.x.length - 1] > end.x[end.x.length - 1]) end = r;
+    const w = width(end);
+    const x = rtl ? end.x[0] - w : end.x[end.x.length - 1];
+    return { ...line, runs: [...line.runs, ellipsisRun(end, x, w, line.end)] };
   }
   let runs = [...line.runs];
   for (;;) {
@@ -112,7 +127,7 @@ export function withEllipsis(line: Line, right: number, measurer: TextMeasurer):
     let units = 0;
     for (let i = runs.length - 1; i >= 0 && at < 0; i -= 1) {
       const r = runs[i];
-      if (r.kind !== 'text' || r.picture) continue;
+      if (!isText(r)) continue;
       for (let k = r.text.length - 1; k >= 0; k -= 1)
         if (!trims(r.text[k])) {
           at = i;
@@ -120,22 +135,26 @@ export function withEllipsis(line: Line, right: number, measurer: TextMeasurer):
           break;
         }
     }
-    let end = at >= 0 ? runs[at].x[units] : 0;
     const tail = at >= 0 ? runs[at] : model;
-    if (at < 0) end = lineStart(runs, line);
+    const end = at >= 0 ? runs[at].x[units] : lineStart(runs, line);
     const w = width(tail);
     // Cut a character only while one is left, so the line never loses its first word to a
     // frame narrower than one character and the ellipsis.
     if (end + w <= right + FIT_TOLERANCE || at < 0 || !cuttable(runs, at)) {
       // The spaces after the last visible character do not paint: the ellipsis takes their place.
       const kept =
-        at >= 0
-          ? [...runs.slice(0, at), trimmed(runs[at], units)]
-          : runs.filter((r) => r.kind !== 'text');
-      return { ...line, runs: [...kept, ellipsisRun(tail, end, w, line.end)] };
+        at >= 0 ? [...runs.slice(0, at), trimmed(runs[at], units)] : runs.filter((r) => !isText(r));
+      return withRuns(line, [...kept, ellipsisRun(tail, end, w, line.end)]);
     }
     runs = cutLast(runs, at);
   }
+}
+
+/** `line` with `runs`, and with the equation marks of the runs that are left only. */
+function withRuns(line: Line, runs: readonly GlyphRun[]): Line {
+  if (!line.marks) return { ...line, runs };
+  const kept = new Set(runs.map((r) => r.runIndex));
+  return { ...line, runs, marks: line.marks.filter((m) => kept.has(m.runIndex)) };
 }
 
 /** The x where a line's text starts: its first unit, after a bullet. */
@@ -168,8 +187,9 @@ function cutLast(runs: readonly GlyphRun[], at: number): GlyphRun[] {
   const out = runs.slice(0, at);
   if (r.glyphs || r.text.length <= 1) return out;
   let n = r.text.length - 1;
-  // Keep whole UTF-16 pairs.
-  if (n > 0 && /[\uDC00-\uDFFF]/.test(r.text[n])) n -= 1;
+  // Keep whole grapheme clusters: a cluster's advance sits on its first unit, and its other
+  // units (a low surrogate, a combining mark, a joined emoji) have none.
+  while (n > 0 && r.x[n + 1] === r.x[n]) n -= 1;
   if (n <= 0) return out;
   out.push({ ...r, text: r.text.slice(0, n), x: r.x.slice(0, n + 1) });
   return out;
