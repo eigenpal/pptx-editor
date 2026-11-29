@@ -254,3 +254,204 @@ test.skipIf(process.platform === 'win32')(
   },
   15000
 );
+
+/** A tiny repository with a copy of the runner, and a way to run it with extra environment. */
+function runnerRepository(prefix) {
+  const root = mkdtempSync(join(tmpdir(), prefix));
+  for (const dir of ['scripts/test', 'packages', 'docs', 'examples']) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  for (const file of ['run-parallel.mjs', 'shard.mjs', 'output-capture.mjs', 'pptx-suite.mjs']) {
+    copyFileSync(new URL(file, import.meta.url), join(root, 'scripts/test', file));
+  }
+  const env = { ...process.env };
+  // The CI job's own settings must not leak into these runs.
+  for (const name of Object.keys(env)) {
+    if (name.startsWith('TEST_') || name === 'GITHUB_ACTIONS') delete env[name];
+  }
+  const run = (args, extraEnv = {}, timeout = 20000) => {
+    const started = Date.now();
+    const result = spawnSync(
+      process.execPath.includes('bun') ? 'node' : process.execPath,
+      [join(root, 'scripts/test/run-parallel.mjs'), ...args],
+      { encoding: 'utf8', timeout, env: { ...env, ...extraEnv } }
+    );
+    return { ...result, ms: Date.now() - started };
+  };
+  const write = (name, source) => writeFileSync(join(root, 'packages', name), source);
+  const remove = (name) => rmSync(join(root, 'packages', name));
+  return { root, run, write, remove };
+}
+
+test('a hung file prints its name, elapsed time, and last output at once', () => {
+  const { root, run, write } = runnerRepository('ci-runner-timeout-');
+  try {
+    write(
+      'hang.test.ts',
+      `import { test } from 'bun:test';
+       test('hangs', () => {
+         for (let line = 1; line <= 60; line += 1) console.log('HANG_LINE_' + line);
+         for (;;) {}
+       });`
+    );
+    write(
+      'pass.test.ts',
+      `import { test, expect } from 'bun:test';
+       test('passes', () => expect(1).toBe(1));`
+    );
+    // The environment variable sets the file timeout; the line prints before the summary.
+    const hung = run(['--jobs', '1'], { TEST_FILE_TIMEOUT: '2' });
+    expect(hung.status).toBe(1);
+    expect(hung.stdout).toMatch(
+      /TIMEOUT packages\/hang\.test\.ts after [2-9]s \(file timeout 2s, [\d.]+ GiB peak\); stopping it\. Last output:/
+    );
+    const report = hung.stdout.indexOf('TIMEOUT packages/hang.test.ts');
+    const summary = hung.stdout.indexOf(`${'─'.repeat(72)}\npackages/hang.test.ts`);
+    expect(report).toBeGreaterThanOrEqual(0);
+    expect(summary).toBeGreaterThan(report);
+    // Only the tail prints at once; the full output stays in the summary.
+    const tail = hung.stdout.slice(report, summary);
+    expect(tail).toContain('  | HANG_LINE_60');
+    expect(tail).not.toContain('HANG_LINE_1\n');
+    expect(hung.stdout.slice(summary)).toContain('HANG_LINE_1\n');
+    expect(hung.stdout).toContain('1 pass');
+
+    // The flag wins over the environment, and --retry-failed runs a hung file once more.
+    const retried = run(['--jobs', '1', '--retry-failed', '--file-timeout', '1'], {
+      TEST_FILE_TIMEOUT: '600',
+      GITHUB_ACTIONS: 'true',
+    });
+    // A warning while a retry remains, an error on the last attempt.
+    expect(retried.stdout).toContain(
+      '::warning file=packages/hang.test.ts::Test file ran longer than the 1-second file timeout; it runs once more'
+    );
+    expect(retried.stdout).toContain(
+      '::error file=packages/hang.test.ts::Test file ran longer than the 1-second file timeout\n'
+    );
+    expect(retried.status).toBe(1);
+    expect(retried.stdout.match(/TIMEOUT packages\/hang\.test\.ts after \ds/g)).toHaveLength(2);
+    expect(retried.stdout).toContain('FAIL packages/hang.test.ts');
+    expect(retried.stdout).not.toContain('FLAKY packages/hang.test.ts');
+
+    // A typo must not turn a limit off.
+    for (const [args, env, message] of [
+      [[], { TEST_FILE_TIMEOUT: 'five' }, 'TEST_FILE_TIMEOUT needs a positive number of seconds'],
+      [['--file-timeout', '9999999'], {}, 'needs a positive number of seconds up to 2147483'],
+      [['--file-timeout='], {}, '--file-timeout needs a positive number of seconds'],
+      [['--max-memory-pause', '-1'], {}, '--max-memory-pause needs a non-negative number'],
+      [[], { TEST_HEARTBEAT: 'x' }, 'TEST_HEARTBEAT needs a non-negative number'],
+    ]) {
+      const invalid = run(args, env);
+      expect(invalid.status).toBe(1);
+      expect(invalid.stderr).toContain(message);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 30000);
+
+test('a long memory pause fails with the running files; the heartbeat names them', () => {
+  const { root, run, write, remove } = runnerRepository('ci-runner-pause-');
+  try {
+    for (const name of ['sleep-a', 'sleep-b']) {
+      write(
+        `${name}.test.ts`,
+        `import { test } from 'bun:test';
+         test('sleeps', async () => { await Bun.sleep(Number(process.env.SLEEP_MS)); }, 30000);`
+      );
+    }
+    // No memory available: the first file runs, the second waits, and the wait has a limit.
+    const paused = run(['--jobs', '2', '--max-memory-pause', '1'], {
+      TEST_RUNNER_SIMULATED_AVAILABLE_BYTES: '0',
+      SLEEP_MS: '15000',
+    });
+    expect(paused.status).toBe(1);
+    // It stops at the pause limit, long before the running file would end.
+    expect(paused.ms).toBeLessThan(10000);
+    expect(paused.stderr).toContain('low system memory (0.0 GiB available): pausing dispatch');
+    expect(paused.stdout).toMatch(
+      /FAIL low system memory held dispatch for \ds \(limit 1s\); 1 files did not run/
+    );
+    expect(paused.stdout).toContain('Running files (age, resident memory, path):');
+    expect(paused.stdout).toMatch(/GiB {2}packages\/sleep-[ab]\.test\.ts/);
+
+    // Without a limit, the run waits for memory as it did before, and passes.
+    const unlimited = run(['--jobs', '2'], {
+      TEST_RUNNER_SIMULATED_AVAILABLE_BYTES: '0',
+      SLEEP_MS: '500',
+    });
+    expect(unlimited.status).toBe(0);
+    expect(unlimited.stdout).toContain('2 pass');
+
+    // The heartbeat lists each running file with its age and memory.
+    remove('sleep-b.test.ts');
+    const beating = run(['--jobs', '1'], { TEST_HEARTBEAT: '1', SLEEP_MS: '3000' });
+    expect(beating.status).toBe(0);
+    expect(beating.stdout).toMatch(
+      /heartbeat: 0\/1 files done after \ds, [\d.]+ GiB available; running:/
+    );
+    expect(beating.stdout).toMatch(/\ds +[\d.]+ GiB {2}packages\/sleep-a\.test\.ts/);
+    // The flag wins over the environment, and 0 turns the heartbeat off.
+    const quiet = run(['--jobs', '1', '--heartbeat', '0'], {
+      TEST_HEARTBEAT: '1',
+      SLEEP_MS: '3000',
+    });
+    expect(quiet.status).toBe(0);
+    expect(quiet.stdout).not.toContain('heartbeat:');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 40000);
+
+test.skipIf(process.platform === 'win32')(
+  'a process that keeps the output open after its file exits cannot stall the runner',
+  () => {
+    const { root, run, write } = runnerRepository('ci-runner-pipes-');
+    const pidFile = join(root, 'holder.pid');
+    try {
+      // `detached` puts the holder in its own process group, out of reach of the group kill.
+      write(
+        'holder.test.ts',
+        `import { test } from 'bun:test';
+         import { spawn } from 'node:child_process';
+         import { appendFileSync } from 'node:fs';
+         test('leaves a process behind', () => {
+           const holder = spawn('node', ['-e', 'setInterval(() => {}, 1000)'], {
+             detached: true,
+             stdio: ['ignore', 'inherit', 'inherit'],
+           });
+           appendFileSync(${JSON.stringify(pidFile)}, holder.pid + '\\n');
+           holder.unref();
+         });`
+      );
+      // An empty variable counts as unset.
+      const result = run(['--jobs', '1'], {
+        TEST_RUNNER_PIPE_GRACE_MS: '1000',
+        TEST_FILE_TIMEOUT: '',
+      });
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain(
+        'WARN packages/holder.test.ts: its output stayed open 1s after its process exited'
+      );
+      expect(result.stdout).toContain('1 pass');
+      // A file that exited is not stopped by the file timeout while the runner waits for its pipes.
+      const late = run(['--jobs', '1', '--file-timeout', '1'], {
+        TEST_RUNNER_PIPE_GRACE_MS: '3000',
+      });
+      expect(late.status).toBe(0);
+      expect(late.stdout).not.toContain('TIMEOUT');
+      expect(late.stdout).toContain('stayed open 3s after its process exited');
+    } finally {
+      try {
+        for (const pid of readFileSync(pidFile, 'utf8').split('\n').filter(Boolean)) {
+          try {
+            process.kill(Number(pid), 'SIGKILL');
+          } catch {}
+        }
+      } catch {}
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+  30000
+);

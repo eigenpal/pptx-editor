@@ -15,7 +15,8 @@
 //
 //   node scripts/test/run-parallel.mjs [--jobs N] [--shard INDEX/TOTAL] [--fail-fast]
 //     [--exclude PATH_PREFIX]... [--balance] [--durations-out FILE] [--retry-failed]
-//     [--only LIST_FILE] [--file-timeout SECONDS]
+//     [--only LIST_FILE] [--file-timeout SECONDS] [--max-memory-pause SECONDS]
+//     [--heartbeat SECONDS]
 //     [-- <args passed to every `bun test`>]
 //
 // `--exclude` drops files whose repository-relative path starts with the prefix, before shards
@@ -29,8 +30,16 @@
 // `--durations-out` writes this run's own measurements, which CI merges into the shared cache.
 // `--retry-failed` runs a failed file once more before reporting it. A file that passes on the
 // retry is listed as FLAKY at the end, so the timing problem stays visible without stopping CI.
-// `--file-timeout` stops a file that runs longer than SECONDS (default 300) and fails it with its
-// name and output, so a hung file is reported instead of running until the CI job is cancelled.
+// `--file-timeout` stops a file that runs longer than SECONDS (default 300, or `TEST_FILE_TIMEOUT`)
+// and fails it with its name and output, so a hung file is reported instead of running until the
+// CI job is cancelled. The name, the elapsed time, and the end of the output print at once.
+// `--max-memory-pause` fails the run when low memory holds dispatch for longer than SECONDS
+// (`TEST_MAX_MEMORY_PAUSE`; default 0, no limit), and first prints the files that still run.
+// The pause ends when a file starts, ends, or is stopped, so the file timeout already bounds it:
+// the limit has an effect only when it is shorter than the file timeout.
+// `--heartbeat` prints the running files, their age, and their memory every SECONDS
+// (`TEST_HEARTBEAT`; default 60 when the output is not a terminal, else 0, off), so the log of a
+// cancelled CI job still shows where the run was.
 // `--only` runs just the test files named in LIST_FILE, one repository-relative path per line;
 // `bun run test:changed` uses it. Paths are never passed to `bun test`, which would forward them
 // to every file instead of selecting files.
@@ -45,7 +54,7 @@
 
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { availableParallelism, freemem, tmpdir, totalmem } from 'node:os';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -90,11 +99,32 @@ const DEFAULT_TIMEOUT_MS = 30_000;
  * A budget for one whole file. The per-test timeout cannot stop a synchronous loop, an open handle
  * that keeps the process alive after its last test, or a hang outside a test. Without this budget
  * such a file runs until the CI job's own timeout, which cancels the job and keeps no log, so the
- * hung file stays unknown. The slowest file measured in CI takes about 140 s
- * (`demo-shell.test.tsx`, CI run 45214261053), so five minutes leaves room for a loaded runner.
+ * hung file stays unknown. The slowest file measured in CI takes about 180 s
+ * (`packages/vue/test/demo-shell.test.ts`, CI run 46282351643), so five minutes leaves room for a
+ * loaded runner. Timers cannot wait longer than 2147483 s, so that is the largest value.
  * `--file-timeout SECONDS` changes it.
  */
 const DEFAULT_FILE_TIMEOUT_MS = 5 * 60 * 1000;
+
+/**
+ * How long the runner waits for a file's output pipes to close after its process exits, or after
+ * the file timeout stopped it. A process that the file started outside its process group can keep
+ * the pipes open forever, and the runner then waited forever. Past this grace the runner stops
+ * the group, closes the pipes, and reports the file. `TEST_RUNNER_PIPE_GRACE_MS` is for the
+ * runner's own tests only.
+ */
+const PIPE_GRACE_MS = Number(process.env.TEST_RUNNER_PIPE_GRACE_MS) || 30_000;
+/** After the file timeout the group is already killed, so only a detached process can be left. */
+const STOPPED_PIPE_GRACE_MS = Math.min(PIPE_GRACE_MS, 5_000);
+/** The longest delay a timer accepts; a longer one fires at once. */
+const MAX_TIMER_SECONDS = 2_147_483;
+
+/** How much of a stopped file's output prints at once: the last lines, where it stopped. */
+const TIMEOUT_TAIL_LINES = 40;
+const TIMEOUT_TAIL_BYTES = 8 * 1024;
+
+/** Heartbeat interval in seconds when the output is not a terminal (a CI log, a pipe). */
+const DEFAULT_HEARTBEAT_SECONDS = 60;
 
 const GiB = 1024 ** 3;
 
@@ -136,11 +166,15 @@ const RUN_ENTRY_MAX_AGE_MS = 3 * 60 * 60 * 1000;
  * process on macOS, and the gate consults it from every blocked worker every poll.
  */
 let memorySample = { at: 0, bytes: 0 };
+// For the runner's own tests only: a fixed "available memory" in bytes, to simulate pressure.
+const SIMULATED_AVAILABLE_BYTES = process.env.TEST_RUNNER_SIMULATED_AVAILABLE_BYTES;
 function availableMemory() {
   if (Date.now() - memorySample.at < PEAK_SAMPLE_INTERVAL_MS) return memorySample.bytes;
   let bytes;
   try {
-    if (process.platform === 'darwin') {
+    if (SIMULATED_AVAILABLE_BYTES !== undefined && SIMULATED_AVAILABLE_BYTES !== '') {
+      bytes = Number(SIMULATED_AVAILABLE_BYTES);
+    } else if (process.platform === 'darwin') {
       const level = Number(
         execFileSync('sysctl', ['-n', 'kern.memorystatus_level'], { encoding: 'utf8' })
       );
@@ -291,7 +325,30 @@ function tally(output) {
  */
 const NO_MATCHES = /matched 0 tests|had no matches/;
 
-function parseArguments(argv) {
+/**
+ * A number of seconds from a flag or an environment variable, in milliseconds. `allowZero` is for
+ * the limits where 0 means "off". An invalid value stops the run: a typo must not turn a limit off.
+ */
+function secondsOption(value, name, allowZero) {
+  const seconds = Number(value);
+  if (
+    value === '' ||
+    !Number.isFinite(seconds) ||
+    seconds < 0 ||
+    seconds > MAX_TIMER_SECONDS ||
+    (!allowZero && seconds === 0)
+  ) {
+    console.error(
+      `${name} needs a ${allowZero ? 'non-negative' : 'positive'} number of seconds` +
+        ` up to ${MAX_TIMER_SECONDS}` +
+        (allowZero ? ' (0 turns it off)' : '')
+    );
+    process.exit(1);
+  }
+  return seconds * 1000;
+}
+
+function parseArguments(argv, env = process.env) {
   const passthrough = [];
   let jobs = 0;
   let shard = '1/1';
@@ -300,7 +357,14 @@ function parseArguments(argv) {
   let retryFailed = false;
   let only = '';
   let durationsOut = '';
-  let fileTimeoutMs = DEFAULT_FILE_TIMEOUT_MS;
+  // An empty variable is unset: a CI expression for a missing value resolves to ''.
+  const fromEnv = (name) => (env[name] === '' ? undefined : env[name]);
+  let fileTimeout = fromEnv('TEST_FILE_TIMEOUT');
+  let fileTimeoutName = 'TEST_FILE_TIMEOUT';
+  let maxMemoryPause = fromEnv('TEST_MAX_MEMORY_PAUSE');
+  let maxMemoryPauseName = 'TEST_MAX_MEMORY_PAUSE';
+  let heartbeat = fromEnv('TEST_HEARTBEAT');
+  let heartbeatName = 'TEST_HEARTBEAT';
   const exclude = [];
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -330,9 +394,23 @@ function parseArguments(argv) {
     } else if (argument.startsWith('--durations-out=')) {
       durationsOut = argument.slice('--durations-out='.length);
     } else if (argument === '--file-timeout') {
-      fileTimeoutMs = Number(argv[++index]) * 1000;
+      fileTimeout = argv[++index] ?? '';
+      fileTimeoutName = '--file-timeout';
     } else if (argument.startsWith('--file-timeout=')) {
-      fileTimeoutMs = Number(argument.slice('--file-timeout='.length)) * 1000;
+      fileTimeout = argument.slice('--file-timeout='.length);
+      fileTimeoutName = '--file-timeout';
+    } else if (argument === '--max-memory-pause') {
+      maxMemoryPause = argv[++index] ?? '';
+      maxMemoryPauseName = '--max-memory-pause';
+    } else if (argument.startsWith('--max-memory-pause=')) {
+      maxMemoryPause = argument.slice('--max-memory-pause='.length);
+      maxMemoryPauseName = '--max-memory-pause';
+    } else if (argument === '--heartbeat') {
+      heartbeat = argv[++index] ?? '';
+      heartbeatName = '--heartbeat';
+    } else if (argument.startsWith('--heartbeat=')) {
+      heartbeat = argument.slice('--heartbeat='.length);
+      heartbeatName = '--heartbeat';
     } else if (argument === '--exclude') {
       exclude.push(argv[++index] ?? '');
     } else if (argument.startsWith('--exclude=')) {
@@ -350,10 +428,18 @@ function parseArguments(argv) {
     console.error('--only needs a file that lists test paths');
     process.exit(1);
   }
-  if (!Number.isFinite(fileTimeoutMs) || fileTimeoutMs <= 0) {
-    console.error('--file-timeout needs a positive number of seconds');
-    process.exit(1);
-  }
+  const fileTimeoutMs =
+    fileTimeout === undefined
+      ? DEFAULT_FILE_TIMEOUT_MS
+      : secondsOption(fileTimeout, fileTimeoutName, false);
+  const maxMemoryPauseMs =
+    maxMemoryPause === undefined ? 0 : secondsOption(maxMemoryPause, maxMemoryPauseName, true);
+  const heartbeatMs =
+    heartbeat === undefined
+      ? process.stdout.isTTY
+        ? 0
+        : DEFAULT_HEARTBEAT_SECONDS * 1000
+      : secondsOption(heartbeat, heartbeatName, true);
   return {
     jobs,
     passthrough,
@@ -365,7 +451,46 @@ function parseArguments(argv) {
     retryFailed,
     only,
     fileTimeoutMs,
+    maxMemoryPauseMs,
+    heartbeatMs,
   };
+}
+
+/**
+ * Write now, synchronously, so a later `process.exit` cannot drop the text. A non-blocking pipe
+ * that is full makes a synchronous write throw EAGAIN; wait briefly and try again, for at most a
+ * few seconds, and never throw: a report line must not crash the runner.
+ */
+const writeWait = new Int32Array(new SharedArrayBuffer(4));
+function writeNow(fd, text) {
+  let bytes = Buffer.from(text);
+  const giveUp = Date.now() + 5_000;
+  while (bytes.length > 0) {
+    try {
+      bytes = bytes.subarray(writeSync(fd, bytes));
+    } catch (error) {
+      if (error?.code !== 'EAGAIN' || Date.now() > giveUp) return;
+      Atomics.wait(writeWait, 0, 0, 10);
+    }
+  }
+}
+
+const formatGiB = (bytes) => `${(bytes / GiB).toFixed(1)} GiB`;
+
+/** `754_000` ms → `12m34s`, `9_000` ms → `9s`. */
+function formatDuration(ms) {
+  const seconds = Math.floor(ms / 1000);
+  return seconds < 60
+    ? `${seconds}s`
+    : `${Math.floor(seconds / 60)}m${String(seconds % 60).padStart(2, '0')}s`;
+}
+
+/** The last lines of a file's output, indented, for a report that prints before the summary. */
+function outputTail(text) {
+  const lines = text.slice(-TIMEOUT_TAIL_BYTES).trimEnd().split('\n').slice(-TIMEOUT_TAIL_LINES);
+  return lines.length === 1 && lines[0] === ''
+    ? '  (no output)'
+    : lines.map((line) => `  | ${line}`).join('\n');
 }
 
 /** The child's current resident set in bytes, or 0 when it cannot be read. */
@@ -400,7 +525,11 @@ process.on('exit', () => {
 process.on('SIGINT', () => process.exit(130));
 process.on('SIGTERM', () => process.exit(143));
 
-function runFile(file, passthrough, failFast, onRss, fileTimeoutMs) {
+/**
+ * Run one test file. `lastAttempt` is false when `--retry-failed` can still run the file again, so
+ * a timeout is annotated as a warning, not an error. `onStop` runs when the file timeout stops it.
+ */
+function runFile(file, passthrough, failFast, onRss, fileTimeoutMs, { lastAttempt, onStop }) {
   return new Promise((settle) => {
     const started = Date.now();
     let peak = 0;
@@ -433,9 +562,66 @@ function runFile(file, passthrough, failFast, onRss, fileTimeoutMs) {
     const output = createOutputCapture();
     let stopped = false;
     let timedOut = false;
+    let exited = false;
+    let exitCode = null;
+    let settled = false;
+    let grace = null;
+
+    const finish = (code, note = '') => {
+      if (settled) return;
+      settled = true;
+      // A process that never exited stays listed, so the runner's exit still stops its group.
+      if (exited) children.delete(child);
+      clearInterval(sampler);
+      clearTimeout(deadline);
+      clearTimeout(grace);
+      const ms = Date.now() - started;
+      // A file that finished before the sampler ever fired cannot have grown large; record the
+      // floor so it is charged as small next time instead of falling back to "unknown" forever.
+      if (peak === 0 && code !== null && ms <= PEAK_SAMPLE_INTERVAL_MS * 2) peak = PEAK_FLOOR_BYTES;
+      let text = output.text();
+      if (note) text = `${text}\n${note}\n`;
+      if (timedOut) {
+        text = `${text}\n${file} ran longer than the ${fileTimeoutMs / 1000}-second file timeout, and was stopped\n`;
+      }
+      const failed = output.overLimit || timedOut;
+      settle({ file, output: text, code: failed ? 1 : (code ?? 1), ms, peak, timedOut });
+    };
+
+    // Wait for the pipes to close, but not forever: see PIPE_GRACE_MS.
+    const armGrace = () => {
+      if (grace || settled) return;
+      const graceMs = timedOut ? STOPPED_PIPE_GRACE_MS : PIPE_GRACE_MS;
+      grace = setTimeout(() => {
+        stopWorker(child);
+        child.stdout.destroy();
+        child.stderr.destroy();
+        const note =
+          `${file}: its output stayed open ${graceMs / 1000}s after ` +
+          `${timedOut ? 'the file timeout' : 'its process exited'}; the runner stopped waiting`;
+        if (!timedOut) writeNow(1, `\nWARN ${note}\n`);
+        finish(exitCode, note);
+      }, graceMs);
+    };
+
     const deadline = setTimeout(() => {
       timedOut = true;
+      onStop();
+      // Print now, not only in the summary: a CI job that is cancelled later keeps this line.
+      // Synchronous, so a later `process.exit` cannot drop it.
+      const annotation =
+        process.env.GITHUB_ACTIONS === 'true'
+          ? `::${lastAttempt ? 'error' : 'warning'} file=${file}::Test file ran longer than the` +
+            ` ${fileTimeoutMs / 1000}-second file timeout${lastAttempt ? '' : '; it runs once more'}\n`
+          : '';
+      writeNow(
+        1,
+        `${annotation}\nTIMEOUT ${file} after ${formatDuration(Date.now() - started)}` +
+          ` (file timeout ${fileTimeoutMs / 1000}s, ${formatGiB(peak)} peak); stopping it.` +
+          ` Last output:\n${outputTail(output.text())}\n`
+      );
       stopWorker(child);
+      armGrace();
     }, fileTimeoutMs);
     const capture = (chunk) => {
       output.write(chunk);
@@ -447,35 +633,35 @@ function runFile(file, passthrough, failFast, onRss, fileTimeoutMs) {
     child.stdout.on('data', capture);
     child.stderr.on('data', capture);
     child.on('error', (error) => {
+      if (settled) return;
+      settled = true;
       children.delete(child);
       clearInterval(sampler);
       clearTimeout(deadline);
+      clearTimeout(grace);
       settle({
         file,
         output: `failed to spawn ${node ? 'node' : 'bun'}: ${error.message}`,
         code: 1,
         ms: 0,
         peak: 0,
+        timedOut: false,
       });
     });
     child.on('exit', (code) => {
+      exited = true;
+      exitCode = code;
+      // The file is done; only its pipes are left. The grace below bounds that wait instead.
+      clearTimeout(deadline);
+      if (settled) children.delete(child);
       // Descendants can inherit the worker's output pipes. Stop them on failure
       // before waiting for 'close', or they can delay the first failure forever.
       if (failFast && code !== 0) stopWorker(child);
+      armGrace();
     });
     child.on('close', (code) => {
-      children.delete(child);
-      clearInterval(sampler);
-      clearTimeout(deadline);
-      const ms = Date.now() - started;
-      // A file that finished before the sampler ever fired cannot have grown large; record the
-      // floor so it is charged as small next time instead of falling back to "unknown" forever.
-      if (peak === 0 && code !== null && ms <= PEAK_SAMPLE_INTERVAL_MS * 2) peak = PEAK_FLOOR_BYTES;
-      const text = timedOut
-        ? `${output.text()}\n${file} ran longer than the ${fileTimeoutMs / 1000}-second file timeout, and was stopped\n`
-        : output.text();
-      const failed = output.overLimit || timedOut;
-      settle({ file, output: text, code: failed ? 1 : (code ?? 1), ms, peak });
+      exited = true;
+      finish(code);
     });
   });
 }
@@ -492,6 +678,8 @@ async function main() {
     retryFailed,
     only,
     fileTimeoutMs,
+    maxMemoryPauseMs,
+    heartbeatMs,
   } = parseArguments(process.argv.slice(2));
   const selected = only
     ? new Set(
@@ -566,8 +754,10 @@ async function main() {
   const started = Date.now();
   let done = 0;
   let pausedLogged = false;
+  /** When dispatch last started to wait for memory, or 0 while it is not waiting. */
+  let pausedSince = 0;
 
-  /** file → { expected, rss, unknown } for everything dispatched and not yet finished. */
+  /** file → { expected, rss, unknown, started, attempt } for everything dispatched and not done. */
   const inFlight = new Map();
 
   function expectedFor(file) {
@@ -593,8 +783,10 @@ async function main() {
   function take(index) {
     const [file] = queue.splice(index, 1);
     const { bytes, unknown } = expectedFor(file);
-    const entry = { expected: bytes, rss: 0, unknown };
+    const entry = { expected: bytes, rss: 0, unknown, started: Date.now(), attempt: 1 };
     inFlight.set(file, entry);
+    // A dispatch is progress, so a pause is measured from the last start or end of a file.
+    pausedSince = 0;
     return { file, entry };
   }
 
@@ -607,14 +799,19 @@ async function main() {
     if (queue.length === 0) return null;
     if (inFlight.size === 0) return take(0);
     if (underMemoryPressure()) {
+      if (!pausedSince) pausedSince = Date.now();
       if (!pausedLogged) {
         pausedLogged = true;
-        console.warn('\nlow system memory: pausing dispatch until it recovers');
+        console.warn(
+          `\nlow system memory (${formatGiB(availableMemory())} available): pausing dispatch` +
+            ` until it recovers; ${inFlight.size} running, ${queue.length} queued`
+        );
       }
       return null;
     }
     // Re-arm the warning once pressure clears so a later episode is reported too.
     pausedLogged = false;
+    pausedSince = 0;
     const allowance = currentAllowance();
     const pending = pendingBytes();
     const unknownSlots =
@@ -642,19 +839,32 @@ async function main() {
       }
       const { file, entry } = picked;
       const onRss = (rss) => (entry.rss = rss);
-      let result = await runFile(file, passthrough, failFast, onRss, fileTimeoutMs);
+      // A stopped file frees its memory, so the stop counts as progress for the pause limit.
+      const onStop = () => (pausedSince = 0);
+      let result = await runFile(file, passthrough, failFast, onRss, fileTimeoutMs, {
+        lastAttempt: !retryFailed,
+        onStop,
+      });
       let counts = tally(result.output);
       const failed = (run, runCounts) =>
         (run.code !== 0 || runCounts.fail > 0) &&
         !(runCounts.fail === 0 && NO_MATCHES.test(run.output));
       if (retryFailed && failed(result, counts)) {
         const first = result;
-        result = await runFile(file, passthrough, failFast, onRss, fileTimeoutMs);
+        entry.started = Date.now();
+        entry.attempt = 2;
+        // A finished run is progress; a pause is measured from the last start or end of a file.
+        pausedSince = 0;
+        result = await runFile(file, passthrough, failFast, onRss, fileTimeoutMs, {
+          lastAttempt: true,
+          onStop,
+        });
         counts = tally(result.output);
         if (!failed(result, counts)) flaky.push(first);
       }
       inFlight.delete(file);
       done += 1;
+      pausedSince = 0;
 
       totals.pass += counts.pass;
       totals.fail += counts.fail;
@@ -674,7 +884,7 @@ async function main() {
           // Print the first failure before exiting so the matrix can cancel its
           // siblings immediately. Kill active Bun children; dispatch no more files.
           // Synchronous output survives process.exit even when CI captures a pipe.
-          writeFileSync(2, `${result.output.trimEnd()}\n`);
+          writeNow(2, `${result.output.trimEnd()}\n`);
           process.exit(1);
         }
       } else if (process.stdout.isTTY) {
@@ -685,7 +895,59 @@ async function main() {
     }
   }
 
+  /** One line per running file: its path, how long it has run, and its resident memory. */
+  function runningReport() {
+    const now = Date.now();
+    if (inFlight.size === 0) return '  (no file running)';
+    return [...inFlight]
+      .map(
+        ([file, entry]) =>
+          `  ${formatDuration(now - entry.started).padStart(6)}  ${formatGiB(entry.rss).padStart(8)}` +
+          `  ${file}${entry.attempt > 1 ? ' (retry)' : ''}`
+      )
+      .join('\n');
+  }
+
+  function statusLine() {
+    return (
+      `${done}/${total} files done after ${formatDuration(Date.now() - started)},` +
+      ` ${formatGiB(availableMemory())} available` +
+      (pausedSince ? `, dispatch paused for ${formatDuration(Date.now() - pausedSince)}` : '')
+    );
+  }
+
+  // The heartbeat and the pause limit. Unreferenced, so it never keeps a finished run alive.
+  let lastBeat = Date.now();
+  const ticker = setInterval(() => {
+    const now = Date.now();
+    if (maxMemoryPauseMs > 0 && pausedSince && now - pausedSince > maxMemoryPauseMs) {
+      const message =
+        `low system memory held dispatch for ${formatDuration(now - pausedSince)}` +
+        ` (limit ${maxMemoryPauseMs / 1000}s); ${queue.length} files did not run`;
+      // Synchronous, so the report survives the exit below even when the output is a pipe.
+      writeNow(
+        1,
+        (process.env.GITHUB_ACTIONS === 'true' ? `::error::${message}\n` : '') +
+          `\nFAIL ${message}\n${statusLine()}\nRunning files (age, resident memory, path):\n` +
+          `${runningReport()}\n` +
+          (failures.length
+            ? `Failed before the stop: ${failures.map((f) => f.file).join(', ')}\n`
+            : '')
+      );
+      process.exit(1);
+    }
+    if (heartbeatMs > 0 && now - lastBeat >= heartbeatMs) {
+      lastBeat = now;
+      writeNow(
+        1,
+        `${process.stdout.isTTY ? '\n' : ''}heartbeat: ${statusLine()}; running:\n${runningReport()}\n`
+      );
+    }
+  }, 1000);
+  ticker.unref();
+
   await Promise.all(Array.from({ length: Math.min(maxWidth, total) }, (_, index) => worker(index)));
+  clearInterval(ticker);
   if (process.stdout.isTTY) process.stdout.write(`\r${''.padEnd(96)}\r`);
   if (!filteredRun) writeDurations(durations);
   if (durationsOut && !filteredRun) {

@@ -287,19 +287,37 @@ jobs:
       # reported as a FLAKY warning annotation instead of cancelling every shard.
       # Pull requests skip the seeded collaboration fuzzers, the longest files in the suite.
       # Every push to main runs them, as DOCX Editor does with its seeded scenarios.
+      #
+      # A hung file must fail with its name, not run into the job timeout, which keeps no log.
+      # The runner stops a file after 300 s (the slowest file takes about 180 s) and prints its
+      # name and last output at once. That also ends any low-memory pause in dispatch. It prints
+      # a heartbeat each minute: the running files, their age and memory, and any pause. The step timeout is below the job timeout, so the log
+      # upload below still runs when the step is stopped.
       - name: Run unit test shard
+        timeout-minutes: 16
         env:
           TEST_SHARD: '${{ matrix.shard }}'
           EVENT_NAME: '${{ github.event_name }}'
         run: |
+          set -o pipefail
           set -- --shard "$TEST_SHARD" --fail-fast --retry-failed --balance \
-            --durations-out shard-durations.json
+            --durations-out shard-durations.json \
+            --file-timeout 300 --heartbeat 60
           if [ "$EVENT_NAME" = pull_request ]; then
             set -- "$@" \
               --exclude packages/pro/src/__tests__/yjs-text-fuzz.test.ts \
               --exclude packages/pro/src/__tests__/yjs-table-fuzz.test.ts
           fi
-          bun run test "$@"
+          bun run test "$@" 2>&1 | tee unit-test.log
+      # The job log can be lost when a job is cancelled. The artifact keeps the runner's output.
+      - name: Upload unit test log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-log-${{ strategy.job-index }}
+          path: unit-test.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload shard durations
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
