@@ -17,11 +17,11 @@
 // slide paint, thumbnails, the slide show, exports, and saved files never show it.
 
 import type { CommentThread, EditorSelection } from '../contracts/index.ts';
-import type { LayoutItem, SlideLayout } from '../layout/index.ts';
+import { paintedLines, type LayoutItem, type SlideLayout } from '../layout/index.ts';
 import { SVG_NS } from '../output/index.ts';
 import { findItem } from '../automation/commands/placement.ts';
 import { comparePoints } from '../automation/commands/text-model.ts';
-import { textFillAt, textFrameMatrix } from './surface-geometry.ts';
+import { editedText, textFillAt, textFrameMatrix } from './surface-geometry.ts';
 import { selectionRects } from './surface-text-selection.ts';
 import { reviewAuthorHooks, type ReviewAuthorInfo } from './review-authors.ts';
 
@@ -87,7 +87,8 @@ function hook(el: Element, thread: CommentThread, host: CommentHighlightHost, op
 /** The band of a text thread: one rectangle per line, with a rule along its foot. */
 function band(doc: Document, item: LayoutItem, anchor: TextAnchor, px: number): Element | null {
   const [g] = selectionRects(doc, item, anchor.start, anchor.end, 'pptx-surface__comment-band');
-  if (!g) return null;
+  // A range on lines that do not paint has no band.
+  if (!g || g.children.length === 0) return null;
   g.setAttribute('class', 'pptx-surface__comment-band-group');
   // The rule is one screen pixel high in slide units; the text frame's matrix keeps its scale
   // for a shape that is not scaled, as every shape of a slide's top level is.
@@ -152,7 +153,12 @@ export function commentHighlights(
     const item = findItem(layout.items, anchor.nodeId);
     if (!item) continue;
     if (anchor.kind === 'text') {
-      const g = band(doc, item, anchor, px);
+      // A shape that the selection does not edit bands only the text that paints.
+      const shown =
+        item.kind === 'shape' && item.text && editedText(sel) !== item.element.nodeId
+          ? { ...item, text: { ...item.text, lines: paintedLines(item.text) } }
+          : item;
+      const g = band(doc, shown, anchor, px);
       if (!g) continue;
       hook(g, thread, host!, thread.id === active || caretIn(sel, anchor));
       (onDarkPaper(item, anchor) ? out.dark : out.light).push(g);
@@ -181,11 +187,20 @@ export function textAnchorPlace(
   const m = textFrameMatrix(item);
   if (!m) return undefined;
   const { start, end } = anchor;
-  const line = item.text.lines.find(
+  const found = item.text.lines.find(
     (l) =>
       (l.paragraph === start.paragraph && start.offset < Math.max(l.end, l.start + 1)) ||
       l.paragraph > start.paragraph
   );
+  // Text that the overflow hides (`a:bodyPr@vertOverflow="ellipsis"`) has no place of its own:
+  // the marker stands at the last line that paints.
+  const painted = paintedLines(item.text);
+  // The painted copy of the line: an ellipsis line ends at its last kept character.
+  const line =
+    found && painted !== item.text.lines
+      ? (painted.find((l) => l.paragraph === found.paragraph && l.start === found.start) ??
+        painted[painted.length - 1])
+      : found;
   if (!line) return undefined;
   const to = line.paragraph === end.paragraph ? Math.min(end.offset, line.end) : line.end;
   let x = line.caretX[0] ?? 0;

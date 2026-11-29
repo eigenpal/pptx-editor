@@ -671,6 +671,15 @@ export function multiply(m: Matrix, n: Matrix): Matrix;
 // @public
 export function normalizeFontResolverResult(result: FontConfigurationBase | null | undefined): FontConfigurationBase | undefined;
 
+// @internal
+export const OVERFLOW_ELLIPSIS = "\u2026";
+
+// @internal
+export function paintedLayout(layout: TextLayout): TextLayout;
+
+// @internal
+export function paintedLines(layout: TextLayout): readonly Line[];
+
 // @public
 export function paragraphSpacingPt(spacing: {
     pct: number;
@@ -933,6 +942,14 @@ export interface TableLayout {
     readonly width: number;
 }
 
+// @internal
+export function textClip(layout: TextLayout): {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+} | undefined;
+
 // @public
 export interface TextLayout {
     readonly box: {
@@ -944,6 +961,7 @@ export interface TextLayout {
     readonly contentHeight: number;
     // (undocumented)
     readonly lines: readonly Line[];
+    readonly overflow?: TextOverflow;
     readonly paragraphLengths: readonly number[];
     readonly rotation: number;
     readonly substitutions: readonly string[];
@@ -965,6 +983,13 @@ export interface TextMeasurer {
         readonly rtl: boolean;
         readonly kerning?: boolean;
     }): readonly ShapedGlyph[];
+}
+
+// @public
+export interface TextOverflow {
+    readonly clipX: boolean;
+    readonly clipY: boolean;
+    readonly painted?: readonly Line[];
 }
 
 // @internal

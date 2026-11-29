@@ -216,6 +216,7 @@ export const FIXTURE_KNOWN_GAPS: KnownGapList = {
     'table-editing': 14,
     tables: 46,
     'text-direction': 47,
+    'text-overflow': 91,
     'text-runs': 11,
     'text-warp': 0,
     'three-d-effects': 0,
@@ -238,6 +239,7 @@ export const FIXTURE_KNOWN_GAPS: KnownGapList = {
     'subscript-baselines/2': ['baseline'],
     'subscript-baselines/3': ['baseline'],
     'subscript-baselines/4': ['line-breaks', 'baseline', 'extra-text'],
+    'text-overflow/5': ['line-breaks', 'extra-text'],
   },
 };
 
@@ -311,6 +313,7 @@ export const FIXTURE_EXPORT_KNOWN_GAPS: KnownGapList = {
     'table-editing': 14,
     tables: 46,
     'text-direction': 47,
+    'text-overflow': 91,
     'text-runs': 11,
     'text-warp': 0,
     'three-d-effects': 0,

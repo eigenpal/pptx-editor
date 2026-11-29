@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Text layout and paint read a:bodyPr@vertOverflow and @horzOverflow and a:tcPr@horzOverflow, and the editing surface paints every line of the shape it edits. This changes laid-out, painted, and PDF output only. No operation writes the attributes. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/layout/__tests__/text-overflow.test.ts",
+    "packages/pptx-to-pdf/src/__tests__/text-overflow.test.ts"
+  ]
+}

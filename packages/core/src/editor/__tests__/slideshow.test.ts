@@ -260,6 +260,44 @@ describe('slideshowLinkAt', () => {
     expect(slideshowLinkAt(session, 5, x, IN + frame.y + y)).toBeNull();
   });
 
+  test('a link in a line that the overflow hides or clips does not act', async () => {
+    // Four lines in a box that holds one: the link is in the last line, below the box.
+    const bytes = (attrs: string) =>
+      buildPptx({
+        slides: [
+          {
+            layout: 'blank',
+            shapes: shape({
+              id: 2,
+              x: IN,
+              y: IN,
+              cx: 4 * IN,
+              cy: Math.round(0.5 * IN),
+              bodyPr: `<a:bodyPr wrap="square"${attrs}><a:noAutofit/></a:bodyPr>`,
+              text:
+                para(run('one')) +
+                para(run('two')) +
+                para(run('three')) +
+                para(run('link', '', '<a:hlinkClick r:id="rId9"/>')),
+            }),
+            rels: [['rId9', HLINK, 'https://example.com/a" TargetMode="External']],
+          },
+        ],
+      });
+    const at = async (attrs: string) => {
+      const session = await open(bytes(attrs));
+      const item = session.layout(0)!.items[0];
+      if (item.kind !== 'shape' || !item.text) throw new Error('no text');
+      const line = item.text.lines[3];
+      const glyphs = line.runs.find((r) => r.kind === 'text')!;
+      const x = IN + item.text.box.x + (glyphs.x[0] + glyphs.x[glyphs.x.length - 1]) / 2;
+      return slideshowLinkAt(session, 0, x, IN + item.text.box.y + line.top + line.height / 2);
+    };
+    expect(await at('')).toBe('https://example.com/a');
+    expect(await at(' vertOverflow="clip"')).toBeNull();
+    expect(await at(' vertOverflow="ellipsis"')).toBeNull();
+  });
+
   test('withholds a script link', async () => {
     const session = await open(linked('javascript:alert(1)'));
     const { item, mid, y } = textPoint(session);

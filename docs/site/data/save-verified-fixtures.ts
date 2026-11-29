@@ -18,8 +18,8 @@
  * copies, no prompt; `group-effects`, 2 copies, no prompt; `closed-dashes`, 2 copies, no prompt;
  * and again `underline-styles`, with its outline and small-wave slide, 2 copies, no prompt.
  * On 17 November 2026: `background-fill`, 2 copies, no prompt. On 29 November 2026:
- * `picture-shape-fill` and `subscript-baselines`, 2 copies each, no prompt; and `fill-rotation`
- * and `line-alignment`, 2 copies each, no prompt.
+ * `picture-shape-fill` and `subscript-baselines`, 2 copies each, no prompt; and `fill-rotation`,
+ * `line-alignment`, and `text-overflow`, 2 copies each, no prompt.
  */
 export const SAVE_VERIFIED_FIXTURES: readonly string[] = [
   'alignment-anchor',
@@ -81,6 +81,7 @@ export const SAVE_VERIFIED_FIXTURES: readonly string[] = [
   'table-editing',
   'tables',
   'text-direction',
+  'text-overflow',
   'text-runs',
   'text-warp',
   'three-d-effects',

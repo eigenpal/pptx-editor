@@ -58,6 +58,7 @@ import { layerKey, partContent, relsKey, sameKey } from './resolve-keys.ts';
 import { resolveFrameTable } from './table.ts';
 import { resolveThreeD, threeDOf } from './three-d.ts';
 import { readTextWarp } from './text-warp.ts';
+import { textOverflowOf } from './text-overflow.ts';
 import {
   diagramParts,
   MAX_DIAGRAM_GROUP_DEPTH,
@@ -153,7 +154,7 @@ function nonVisualProps(el: Element): Element | undefined {
   return child(nv, { ns, local: 'cNvPr' });
 }
 
-function readBodyProps(chain: readonly Element[]): BodyProps {
+function readBodyProps(chain: readonly Element[], own?: Element): BodyProps {
   const pick = (name: string): string | undefined => {
     for (let i = chain.length - 1; i >= 0; i -= 1) {
       const v = attr(chain[i], name);
@@ -206,6 +207,7 @@ function readBodyProps(chain: readonly Element[]): BodyProps {
     spcCol: Math.max(0, num('spcCol', 0)),
     autofit,
     spcFirstLastPara: pick('spcFirstLastPara') === '1',
+    ...textOverflowOf(pick, (name) => attr(own, name)),
     ...(warp ? { warp } : {}),
   };
 }
@@ -301,7 +303,8 @@ function resolveText(
         })
       )
   );
-  return { ...(txBody ? { nodeId: txBody.id } : {}), body: readBodyProps(bodyChain), paragraphs };
+  const body = readBodyProps(bodyChain, ownBody);
+  return { ...(txBody ? { nodeId: txBody.id } : {}), body, paragraphs };
 }
 
 function styleFontRef(style: Element | undefined, scope: SlideScope): FontRef | undefined {

@@ -532,6 +532,15 @@
         540
       ]
     },
+    "text-overflow": {
+      "deck": "db96ded0eb96810a38c0416ee897b5823c6db8d0868ae2854aa980871d23295c",
+      "pdf": "60462acfdf6e112ff1cebdd4b83bac0c9397641dd851f7a3760174f74d739e41",
+      "pages": 5,
+      "pageSizePt": [
+        960,
+        540
+      ]
+    },
     "text-runs": {
       "deck": "1c911b162675ecfb5fd0ab8c43e448784d76c60d6de2a07675f15954627497cb",
       "pdf": "a9092256f046261c7d613dd97145c545d769b6f5fbde791c71c02d67b5e7bdd7",

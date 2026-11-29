@@ -90,6 +90,30 @@ In `eaVert` text bodies, East Asian characters SHALL be drawn upright while the 
 - **WHEN** a text body with `vert="eaVert"` contains Japanese text
 - **THEN** each ideograph is drawn upright, stacked top to bottom
 
+### Requirement: Text overflow
+
+The renderer SHALL apply `a:bodyPr@vertOverflow` (`ST_TextVertOverflowType`, ECMA-376 Part 1, 20.1.10.84) and `@horzOverflow` (`ST_TextHorzOverflowType`, 20.1.10.69), with placeholder inheritance, and `a:tcPr@horzOverflow` of a table cell, as reference PDFs show. When the body's own `a:bodyPr` sets `clip` or `ellipsis`, only the first lines whose height fits the text area SHALL paint, whole, as a block placed by `anchor` (in a body with columns or mirrored text, the lines inside the text area SHALL paint in place); `ellipsis` SHALL end the last of them with U+2026 after its last character. A value inherited from a layout or master placeholder SHALL keep the anchor of all lines and cut the text at the frame edge, with no ellipsis. `horzOverflow="clip"` SHALL cut the text at the frame's left and right edges. Autofit shrink SHALL apply first. The SVG paint and the PDF export SHALL draw the same lines and the same clip. The shape whose text is selected (an edit, or a find match or a link click also in viewing mode) SHALL paint all its lines. Text that does not show SHALL take no press and follow no link.
+
+#### Scenario: Own clip
+
+- **WHEN** a middle-anchored shape with its own `vertOverflow="clip"` has more lines than its text area holds
+- **THEN** the first lines that fit paint whole, centered as a block, and the other lines do not paint
+
+#### Scenario: Own ellipsis
+
+- **WHEN** a bottom-anchored shape with its own `vertOverflow="ellipsis"` has more lines than its text area holds
+- **THEN** the first lines that fit paint at the bottom of the text area, and the last of them ends with an ellipsis
+
+#### Scenario: Inherited clip
+
+- **WHEN** a slide placeholder inherits `vertOverflow="ellipsis"` from its layout placeholder
+- **THEN** its lines keep their anchor, the text is cut at the frame edge, and no ellipsis paints
+
+#### Scenario: Editing hidden text
+
+- **WHEN** the caret is in a shape with `vertOverflow="ellipsis"`
+- **THEN** every line of the shape paints until the edit ends
+
 ### Requirement: Outer shadows
 
 The renderer SHALL draw `a:outerShdw` as the shape's content scaled by `sx`/`sy` and skewed by `kx`/`ky` about the `algn` point, offset by `dist` at `dir`, blurred by `blurRad`, in the shape's frame when `rotWithShape` is true and in the slide's frame otherwise.

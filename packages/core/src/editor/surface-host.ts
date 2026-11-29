@@ -22,6 +22,7 @@ import {
 } from '../store/index.ts';
 import type { PresenceLink } from './collaboration-presence.ts';
 import type { DocumentSession } from './document-session.ts';
+import { editedOverflowPaint } from './edited-overflow.ts';
 import type { FormatPainter } from './format-painter.ts';
 import type { EditorHistoryGroups } from './history-groups.ts';
 import type { PlaceholderPrompts } from './placeholder-prompts.ts';
@@ -97,6 +98,7 @@ export interface SurfaceHostState {
 
 export function createSurfaceHost(base: SurfaceHostBase, s: SurfaceHostState): SurfaceHost {
   const animations = createAnimationsSource();
+  const edited = editedOverflowPaint();
   return {
     ...base,
     // System text changes: the input's context and `insertReplacementText`.
@@ -113,7 +115,8 @@ export function createSurfaceHost(base: SurfaceHostBase, s: SurfaceHostState): S
     compositionKey: () => s.arm.current()?.pkg,
     compositionView: (preview) =>
       compositionView({ ...s, layout: base.layout, armed: () => s.arm.current()?.pkg }, preview),
-    paintLayout: (l) => s.prompts.paint(s.session(), l, s.selection(), s.viewing()) ?? l,
+    paintLayout: (l) =>
+      edited(s.prompts.paint(s.session(), l, s.selection(), s.viewing()) ?? l, s.selection()),
     selection: () => s.selection(),
     readOnly: () => s.viewing(),
     imageUrl: (p, id) => s.session()?.imageUrl(p, id),

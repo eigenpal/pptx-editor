@@ -26,6 +26,7 @@ import { pictureBulletsDeck } from './picture-bullets.ts';
 import { pictureAdjustmentsDeck } from './picture-adjustments.ts';
 import { pictureShapeFillDeck } from './picture-shape-fill.ts';
 import { fillRotationDeck } from './fill-rotation.ts';
+import { textOverflowDeck } from './text-overflow.ts';
 import { closedDashesDeck } from './closed-dashes.ts';
 import { lineAlignmentDeck } from './line-alignment.ts';
 import { textWarpFixtures } from './text-warp.ts';
@@ -881,6 +882,8 @@ writeFileSync(`${OUT}/picture-adjustments.pptx`, buildPptx(pictureAdjustmentsDec
 writeFileSync(`${OUT}/picture-shape-fill.pptx`, buildPptx(pictureShapeFillDeck()));
 // `rotWithShape` of gradient and picture fills on turned and flipped shapes and groups.
 writeFileSync(`${OUT}/fill-rotation.pptx`, buildPptx(fillRotationDeck()));
+// Text too large for its shape, with each vertical and horizontal overflow value.
+writeFileSync(`${OUT}/text-overflow.pptx`, buildPptx(textOverflowDeck()));
 // Dashed outlines with round and square caps on closed shapes other than a rectangle.
 writeFileSync(`${OUT}/closed-dashes.pptx`, buildPptx(closedDashesDeck()));
 // Inset and centered outlines (`a:ln/@algn`) on closed and open paths.

@@ -123,7 +123,7 @@ export function selectForContextMenu(
  * right-click; none in view mode.
  */
 export function menuCaret(
-  editor: Pick<SurfaceHost, 'layout' | 'readOnly'>,
+  editor: Pick<SurfaceHost, 'layout' | 'readOnly' | 'selection'>,
   id: string,
   p: Point,
   cellItemAt: (layout: SlideLayout) => { item: LayoutItem; cell: TableCellAddress } | undefined
@@ -132,7 +132,8 @@ export function menuCaret(
   if (!layout || editor.readOnly()) return undefined;
   const at = cellItemAt(layout);
   const item = at?.item ?? itemById(layout, id);
-  const point = item ? pointAt(item, p.x, p.y) : undefined;
+  // Text that the overflow hides takes no press, unless its shape is edited.
+  const point = item ? pointAt(item, p.x, p.y, editor.selection()) : undefined;
   if (!point) return undefined;
   return { kind: 'text', nodeId: id, ...(at && { cell: at.cell }), anchor: point, focus: point };
 }

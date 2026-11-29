@@ -195,6 +195,25 @@ export interface BodyProps {
   readonly autofit: Autofit;
   readonly spcFirstLastPara: boolean;
   /**
+   * What happens to text below the bottom or above the top of the text frame
+   * (`a:bodyPr@vertOverflow`, `ST_TextVertOverflowType`, ECMA-376 Part 1, 20.1.10.84): `clip`
+   * cuts it off, and `ellipsis` hides the lines that do not fit and marks the last line that
+   * shows with an ellipsis. Absent: `overflow`, the text shows past the frame.
+   */
+  readonly vertOverflow?: 'clip' | 'ellipsis';
+  /**
+   * `vertOverflow` comes from a layout or master placeholder, not from the body's own
+   * `a:bodyPr`. Reference PDFs show that such text keeps its anchor and is cut at the frame
+   * edge, for both values, with no ellipsis.
+   */
+  readonly vertOverflowInherited?: true;
+  /**
+   * What happens to text past the left or right edge of the text frame
+   * (`a:bodyPr@horzOverflow` or `a:tcPr@horzOverflow`, `ST_TextHorzOverflowType`, ECMA-376
+   * Part 1, 20.1.10.69): `clip` cuts it off. Absent: `overflow`, the text shows past the frame.
+   */
+  readonly horzOverflow?: 'clip';
+  /**
    * The preset text warp (`a:prstTxWarp`, ECMA-376 Part 1, 20.1.9.19), when it draws one:
    * absent for `textNoShape` and for a name that `ST_TextShapeType` does not hold.
    */
