@@ -23,6 +23,13 @@ interface Drag {
   readonly base: PptxPackage | null;
 }
 
+/**
+ * The place of a caret, for the run check: its paragraph and offset only. The side of the
+ * caret on a mixed-direction line (`affinity`) is where the caret shows, not where text goes,
+ * so a caret that comes back on the other side still continues the run.
+ */
+const placeKey = (p: TextPoint): string => `${p.paragraph}:${p.offset}`;
+
 /** A text edit that the editor groups: typing, or deletes in one direction. */
 export type TextRunKind = 'typing' | 'deleteBackward' | 'deleteForward';
 
@@ -121,7 +128,7 @@ export class EditorHistoryGroups {
     if (!run || comparePoints(sel.anchor, sel.focus) !== 0) this.boundary();
     if (!run) return undefined;
     const body = JSON.stringify([sel.nodeId, sel.cell ?? null, sel.diagramNode ?? null]);
-    return this.text(run, sel.nodeId, body, JSON.stringify(sel.focus), JSON.stringify(at));
+    return this.text(run, sel.nodeId, body, placeKey(sel.focus), placeKey(at));
   }
 
   /**

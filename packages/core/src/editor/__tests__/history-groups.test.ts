@@ -106,6 +106,19 @@ describe('typing burst', () => {
     expect(undoAll(e)).toBe(1);
   });
 
+  test('a caret that comes back on the other side of a mixed-direction place continues', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection(caret(id, 1));
+    const back = { paragraph: 0, offset: 2, affinity: 'upstream' as const };
+    e.setSelection({ kind: 'text', nodeId: id, anchor: back, focus: back });
+    for (const ch of 'cd') e.input('text', ch);
+    expect(text(e)).toBe('abcd');
+    expect(undoAll(e)).toBe(1);
+  });
+
   test('a selection of the shape alone keeps the burst; another selection ends it', async () => {
     const e = await open();
     const id = byName(e, 'T').id;
