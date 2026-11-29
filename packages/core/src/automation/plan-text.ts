@@ -59,7 +59,7 @@ import type {
   AutomationRef,
   AutomationValue,
 } from './protocol.ts';
-import { resolvedShape } from './plan-reads.ts';
+import { drawnAnchor, resolvedShape } from './plan-reads.ts';
 import { applySpacing, ownSpacing, spacingRead, spacingWrite } from './plan-paragraph-spacing.ts';
 import {
   AutomationFailure,
@@ -347,8 +347,8 @@ export function readTextFrame(
   const bodyPr = child(t.txBody, 'a:bodyPr');
   const ins = (name: string, fallback: number): number =>
     toPoints(intAttr(bodyPr, name) ?? fallback);
-  const anchor = body?.body.anchor ?? attr(bodyPr, 'anchor') ?? 't';
-  const centered = body?.body.anchorCtr ?? attr(bodyPr, 'anchorCtr') === '1';
+  const anchor = drawnAnchor(body?.body.anchor ?? attr(bodyPr, 'anchor'));
+  const centered = body?.body.anchorCtr ?? ['1', 'true'].includes(attr(bodyPr, 'anchorCtr') ?? '');
   const autofit = body?.body.autofit.kind;
   return {
     kind: 'textFrame',

@@ -195,7 +195,12 @@ class Collector {
     if (bp.vert === 'eaVert') this.add('ea-vert');
     if (bp.vert === 'wordArtVert' || bp.vert === 'wordArtVertRtl') this.add('word-art-vert');
     if (bp.vert === 'mongolianVert') this.add('other-vert');
-    if (bp.anchorCtr || bp.anchor === 'just' || bp.anchor === 'dist') this.add('anchoring');
+    // `a:bodyPr@anchorCtr` (CT_TextBodyProperties, ECMA-376 Part 1, 21.1.2.1.1), and `just` and
+    // `dist` of `@anchor` (ST_TextAnchoringType, 20.1.10.60), are measured in horizontal, `vert`,
+    // and `vert270` text only.
+    const measuredVert = bp.vert === 'horz' || bp.vert === 'vert' || bp.vert === 'vert270';
+    if (!measuredVert && (bp.anchorCtr || bp.anchor === 'just' || bp.anchor === 'dist'))
+      this.add('anchoring');
     if (bp.warp) this.add('text-warp');
 
     const counters = new AutonumberCounters();

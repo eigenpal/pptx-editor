@@ -12,15 +12,19 @@ import type { ResolvedParagraph, ResolvedTextBody, RunProps } from '../../cascad
 import { slotLanguage } from '../../cascade/script-fonts.ts';
 import {
   anchorOffset,
+  centerTextBox,
   columnLines,
+  drawnExtent,
   frameInsets,
+  moveLine,
+  moveMark,
   ROTATED_VERT,
   shiftLines,
   STACKED_LETTER_EM,
 } from './anchor.ts';
 import { AutonumberCounters, autonumberText, symbolBulletText } from './autonumber.ts';
 import { bidiCaretX, markerRuns, placeBidiLine, wholeMarker, type BidiLine } from './bidi-line.ts';
-import { lineBidiOf, shiftLineBidi, type LineBidi } from './line-visual-order.ts';
+import { lineBidiOf, type LineBidi } from './line-visual-order.ts';
 import { fontSlotPieces, slotFamily, type FontSlot } from './font-slots.ts';
 import {
   breakOpportunities,
@@ -463,20 +467,6 @@ function placeBidiRuns(
   for (const run of placed) runs.push(run);
 }
 
-/** A mark moved right by `dx`. */
-function moveMark(mark: LineMark, dx: number): LineMark {
-  if (dx === 0) return mark;
-  return {
-    ...mark,
-    commands: mark.commands.map((c) => {
-      if (c.op === 'Z') return c;
-      if (c.op === 'Q') return { ...c, x1: c.x1 + dx, x: c.x + dx };
-      if (c.op === 'C') return { ...c, x1: c.x1 + dx, x2: c.x2 + dx, x: c.x + dx };
-      return { ...c, x: c.x + dx };
-    }),
-  };
-}
-
 interface Unit {
   readonly seg: number;
   readonly code: number;
@@ -524,6 +514,9 @@ export function layoutTextOn(
   const wrap = bp.wrap === 'square';
   const substitutions = new Set<string>();
   const lines: Line[] = [];
+  // For `anchorCtr`: the left and right edges of the text that each line draws, its bullet
+  // and hanging punctuation included, or null for a line that draws nothing.
+  const lineExtent: ([number, number] | null)[] = [];
   const paragraphLengths: number[] = [];
   let y = 0;
   const numbering = new AutonumberCounters();
@@ -902,13 +895,23 @@ export function layoutTextOn(
       }
       flush();
       if (!bidiLine) caretX.push(x);
-      const lineRuns =
-        first && bullet
-          ? [
-              ...(p.rtl ? markerRuns(placeMarker(bullet, shift)) : [placeMarker(bullet, shift)]),
-              ...runs,
-            ]
-          : runs;
+      const marker = first && bullet ? placeMarker(bullet, shift) : null;
+      const lineRuns = marker ? [...(p.rtl ? markerRuns(marker) : [marker]), ...runs] : runs;
+      // The drawn text: leading spaces and tabs draw nothing. A hanging character draws past
+      // the line end. A bidi line spans its visual extent.
+      let first0 = range.start;
+      while (first0 < contentEnd && isTrailingSpace(units[first0].code)) first0 += 1;
+      let shown = hanging ? width + units[contentEnd - 1].advance : width;
+      if (extra) for (let i = 0; i < contentEnd - range.start; i += 1) shown += extra[i];
+      const text: [number, number] | null =
+        first0 >= contentEnd
+          ? null
+          : bidiLine
+            ? p.rtl
+              ? [origin - shown, origin]
+              : [origin, origin + shown]
+            : [caretX[first0 - range.start], caretX[contentEnd - range.start]];
+      lineExtent.push(drawnExtent(text, marker, p.rtl ? colW - rtlEdge : 0));
       lines.push({
         paragraph: pi,
         top: y,
@@ -952,22 +955,20 @@ export function layoutTextOn(
         col += 1;
         offset = line.top;
       }
-      const dx = placeColumn(col, colW, bp.spcCol);
       placed.push({
-        ...line,
+        ...moveLine(line, placeColumn(col, colW, bp.spcCol)),
         column: col,
         top: line.top - offset,
         baseline: placeBaseline(line.baseline - offset),
-        caretX: line.caretX.map((v) => v + dx),
-        ...(line.bidi ? { bidi: shiftLineBidi(line.bidi, dx) } : {}),
-        runs: line.runs.map((r) => ({ ...r, x: r.x.map((v) => v + dx) })),
-        ...(line.marks ? { marks: line.marks.map((m) => moveMark(m, dx)) } : {}),
       });
     }
     contentHeight = Math.min(y, innerH);
     needed = contentHeight;
     for (const l of placed) needed = Math.max(needed, l.top + l.height);
   }
+
+  // `anchorCtr` (ECMA-376 Part 1, 21.1.2.1.1, 21.1.3.17) moves every line by the same amount.
+  if (bp.anchorCtr && columns <= 1) placed = centerTextBox(placed, lineExtent, bp.lIns, colW, wrap);
 
   // Vertical anchoring moves lines down; their position arrays stay as they are.
   const dy = bp.tIns + anchorOffset(bp.anchor, innerH, contentHeight);

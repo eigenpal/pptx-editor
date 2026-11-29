@@ -156,6 +156,30 @@ describe('gradients, vertical alignment, lines, and the gallery', () => {
     expect(e.can({ type: 'setVerticalAlign', anchor: 'ctr' }).ok).toBe(false);
   });
 
+  test('`just` and `dist` anchoring show as bottom, where layout places the text', async () => {
+    for (const anchor of ['just', 'dist']) {
+      const bytes = buildPptx({
+        slides: [
+          {
+            layout: 'blank',
+            shapes: shape({
+              id: 2,
+              x: IN,
+              y: IN,
+              cx: 2 * IN,
+              cy: IN,
+              text: para(run('Text')),
+              bodyPr: `<a:bodyPr wrap="square" anchor="${anchor}"><a:noAutofit/></a:bodyPr>`,
+            }),
+          },
+        ],
+      });
+      const e = await open(bytes);
+      e.setSelection({ kind: 'shapes', nodeIds: ids(e) });
+      expect(e.snapshot().format?.verticalAlign).toBe('b');
+    }
+  });
+
   test('inserted lines and arrows, and their editable ends', async () => {
     const e = await open(deck());
     for (const kind of ['line', 'arrow', 'elbow', 'curved'] as const) {

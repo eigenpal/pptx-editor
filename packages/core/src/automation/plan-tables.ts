@@ -37,7 +37,7 @@ import type {
   AutomationTableRead,
   AutomationValue,
 } from './protocol.ts';
-import { fillRead, resolvedShape } from './plan-reads.ts';
+import { drawnAnchor, fillRead, resolvedShape } from './plan-reads.ts';
 import { bodyTextOf, colorSpec, replaceBodyText, type TextPlanContext } from './plan-text.ts';
 import { slideNumberOf } from './commands/text-model.ts';
 import {
@@ -170,7 +170,7 @@ export function readTableCell(
       rowCount: block.r1 - block.r0 + 1,
       columnCount: block.c1 - block.c0 + 1,
       // CT_TableCellProperties defaults (ECMA-376 Part 1, 21.1.3.17): `t`, not centered.
-      anchor: attr(tcPr, 'anchor') ?? 't',
+      anchor: drawnAnchor(attr(tcPr, 'anchor')),
       anchorCenter: boolAttr(tcPr, 'anchorCtr') ?? false,
     },
   };

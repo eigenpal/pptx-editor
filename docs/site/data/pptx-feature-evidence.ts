@@ -55,7 +55,7 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
   'text.format-painter': { fixtures: ['text-runs'] },
   // --- Paragraphs & text boxes -------------------------------------------
   'paragraphs.alignment': {
-    fixtures: ['alignment-anchor', 'east-asian-line-breaking'],
+    fixtures: ['alignment-anchor', 'anchor-ctr', 'east-asian-line-breaking'],
     approximations: ['line-model', 'glyph-advances', 'anchoring'],
   },
   'paragraphs.spacing': {

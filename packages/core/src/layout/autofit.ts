@@ -321,8 +321,8 @@ export interface TextFit {
  * autofit does. With columns, the text height is the bottom of the lowest line, and at least
  * the column height when the text flows into a second column (`contentHeight`). Empty
  * paragraphs at the end do not count, as for the shrink steps (`fittedText`): they draw nothing
- * below the text. One case differs: single-column text with `ctr` or `b` anchoring
- * (ST_TextAnchoringType, 20.1.10.60) and a paragraph that is not empty. There they count,
+ * below the text. One case differs: single-column text with `ctr`, `b`, `just`, or `dist`
+ * anchoring (ST_TextAnchoringType, 20.1.10.60) and a paragraph that is not empty. There they count,
  * because they move the text that draws up, past the top of the text area, once the whole body
  * is taller than it. The overflow test is the one the shrink steps use (`fits`).
  *
@@ -337,10 +337,12 @@ export function textFitOf(
   if (!full) return null;
   const drawn = item.text;
   // Anchoring moves single-column text only: with columns, the anchor height stops at the box.
+  // `just` and `dist` (ST_TextAnchoringType, ECMA-376 Part 1, 20.1.10.60) of `a:bodyPr@anchor`
+  // (CT_TextBodyProperties, 21.1.2.1.1) place text as `b` does (`anchorOffset`).
   // A body of empty paragraphs alone has no text to move.
   const { anchor, numCol } = full.body;
   const moves =
-    (anchor === 'ctr' || anchor === 'b') &&
+    (anchor === 'ctr' || anchor === 'b' || anchor === 'just' || anchor === 'dist') &&
     numCol <= 1 &&
     full.paragraphs.some((p) => !isEmptyParagraph(p));
   const text = moves ? full : fittedText(full);

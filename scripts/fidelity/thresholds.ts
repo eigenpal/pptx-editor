@@ -158,6 +158,7 @@ export const FIXTURE_KNOWN_GAPS: KnownGapList = {
     '@docx-editor.dev/fonts 2.38.0, @docx-editor.dev/fonts-cjk 2.38.0, fixtures/fonts f68672445aef',
   deckLines: {
     'alignment-anchor': 19,
+    'anchor-ctr': 127,
     'arrange-flip-hidden': 3,
     autofit: 9,
     'background-fill': 6,
@@ -255,6 +256,7 @@ export const FIXTURE_EXPORT_KNOWN_GAPS: KnownGapList = {
     '@docx-editor.dev/fonts 2.38.0, @docx-editor.dev/fonts-cjk 2.38.0, fixtures/fonts f68672445aef',
   deckLines: {
     'alignment-anchor': 19,
+    'anchor-ctr': 127,
     'arrange-flip-hidden': 3,
     autofit: 9,
     'background-fill': 6,
