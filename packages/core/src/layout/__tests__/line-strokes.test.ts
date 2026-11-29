@@ -255,7 +255,8 @@ describe('inset lines', () => {
       expect(plan.inset).toBeUndefined();
       expect(plan.ends).toEqual(planStroke(STRAIGHT, doubled).ends);
       expect(plan.commands).toEqual(planStroke(STRAIGHT, doubled).commands);
-      expect(lineEndReach(l)).toBe(lineEndReach(doubled));
+      // The ends of the doubled line, from an end point half a width off the path.
+      expect(lineEndReach(l)).toBe(lineEndReach(doubled) + 4.5 * PT);
     }
   });
 

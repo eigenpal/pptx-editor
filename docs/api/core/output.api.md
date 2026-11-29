@@ -164,7 +164,10 @@ export type ImageUrlPort = (sourcePart: string, rId: string) => string | undefin
 export function insetCenterLine(commands: readonly PathCommand[], width: number, join: string, miterLimit: number): PathCommand[] | null;
 
 // @internal
-export function insetDashLine(commands: readonly PathCommand[], line: ResolvedLine, width: number): PathCommand[] | null;
+export function insetStrokePath(commands: readonly PathCommand[], line: ResolvedLine, width: number): {
+    readonly commands: PathCommand[];
+    readonly line: ResolvedLine;
+} | null;
 
 // @internal
 export function keepInRasterRange(parts: readonly Element[]): Element[];

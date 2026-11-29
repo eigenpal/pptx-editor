@@ -147,10 +147,9 @@ function endsLine(line: ResolvedLine): ResolvedLine {
  * ends of every line, short or long.
  * @internal
  */
-export function lineEndReach(given: ResolvedLine, scale = 1): number {
-  const line = endsLine(given);
-  const unit = lineEndUnit(line, scale);
-  const width = strokeWidth(line, scale);
+export function lineEndReach(line: ResolvedLine, scale = 1): number {
+  const unit = lineEndUnit(endsLine(line), scale);
+  const width = strokeWidth(endsLine(line), scale);
   let reach = 0;
   for (const end of [line.head, line.tail]) {
     if (!drawsEnd(end)) continue;
@@ -164,7 +163,8 @@ export function lineEndReach(given: ResolvedLine, scale = 1): number {
         reach = Math.max(reach, Math.hypot(points[i], points[i + 1]) + pad);
     }
   }
-  return reach;
+  // An inset line on an open path moves half a width off the path (`insetStrokePath`).
+  return reach + (line.align === 'in' ? strokeWidth(line, scale) / 2 : 0);
 }
 
 function drawsEnd(end: LineEnd | undefined): end is LineEnd {
