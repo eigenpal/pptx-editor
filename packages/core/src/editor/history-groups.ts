@@ -30,6 +30,10 @@ interface Drag {
  */
 const placeKey = (p: TextPoint): string => `${p.paragraph}:${p.offset}`;
 
+/** The text body of a text selection: its shape, table cell, and diagram node. */
+const bodyKey = (sel: Extract<EditorSelection, { kind: 'text' }>): string =>
+  JSON.stringify([sel.nodeId, sel.cell ?? null, sel.diagramNode ?? null]);
+
 /** A text edit that the editor groups: typing, or deletes in one direction. */
 export type TextRunKind = 'typing' | 'deleteBackward' | 'deleteForward';
 
@@ -127,19 +131,29 @@ export class EditorHistoryGroups {
           : null;
     if (!run || comparePoints(sel.anchor, sel.focus) !== 0) this.boundary();
     if (!run) return undefined;
-    const body = JSON.stringify([sel.nodeId, sel.cell ?? null, sel.diagramNode ?? null]);
-    return this.text(run, sel.nodeId, body, placeKey(sel.focus), placeKey(at));
+    return this.text(run, sel.nodeId, bodyKey(sel), placeKey(sel.focus), placeKey(at));
   }
 
   /**
-   * The selection changed to `next`. A caret or text range, or the run's own shape alone, keeps
-   * the text run: the next edit continues it when it starts where the run ended. Another
-   * selection ends the run. Both end the nudge series.
+   * A peer's edit moved the caret from `was` to `now`, with no move by the user. A text run
+   * that ended at `was` now ends at `now`, so typing there continues it.
+   */
+  followed(was: EditorSelection, now: EditorSelection): void {
+    const r = this.#run;
+    if (!r || was.kind !== 'text' || now.kind !== 'text') return;
+    if (bodyKey(was) !== r.body || bodyKey(now) !== r.body || placeKey(was.focus) !== r.end) return;
+    this.#run = { ...r, end: placeKey(now.focus) };
+  }
+
+  /**
+   * The selection changed to `next`. A caret or text range in the run's own shape, or that
+   * shape alone, keeps the text run: the next edit continues it when it starts where the run
+   * ended. Another selection ends the run. Both end the nudge series.
    */
   selected(next: EditorSelection): void {
     const node = this.#run?.node;
     const keeps =
-      next.kind === 'text' ||
+      (next.kind === 'text' && next.nodeId === node) ||
       (next.kind === 'shapes' && next.nodeIds.length === 1 && next.nodeIds[0] === node);
     if (keeps) this.endNudges();
     else this.boundary();
@@ -161,6 +175,16 @@ export class EditorHistoryGroups {
     if (d.surface !== surface || d.gesture !== gesture)
       this.#drag = { surface, gesture, token: Symbol('drag'), base: pkg };
     return this.#drag;
+  }
+
+  /** Run `edit` as an undo step of its own: no text run holds it, or continues after it. */
+  alone<T>(edit: () => T): T {
+    this.boundary();
+    try {
+      return edit();
+    } finally {
+      this.boundary();
+    }
   }
 
   /** End the nudge series: the selection moved. A text run continues where it ended. */

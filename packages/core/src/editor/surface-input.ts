@@ -52,6 +52,8 @@ export interface SurfaceInputHost {
    * gives `before` back as the selection.
    */
   textInput(kind: TextInputKind, data?: string, before?: EditorSelection): void;
+  /** Insert pasted or dropped plain text, as one undo step of its own. */
+  pasteText?(text: string): void;
   /**
    * Apply a system text change: `replacement` replaces `target` when the model text before
    * the caret holds it, and goes in at the caret when there is no target
@@ -274,7 +276,9 @@ export function dispatchBeforeInput(
   }
   if (INSERTS.has(type)) {
     const text = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
-    if (text) host.textInput('text', text);
+    // Pasted or dropped text is an undo step of its own; typed text joins the typing burst.
+    if (text && type !== 'insertText' && host.pasteText) host.pasteText(text);
+    else if (text) host.textInput('text', text);
     return;
   }
   if (Object.prototype.hasOwnProperty.call(COMMANDS, type)) return host.run(COMMANDS[type]);

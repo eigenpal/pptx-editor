@@ -3,7 +3,7 @@
   "fields": [],
   "before": "pptx-collaboration:1.8.1.1",
   "after": "pptx-collaboration:1.8.1.1",
-  "reason": "Local typing stays one history group while each edit starts where the last one ended, and a run of deletes is a history group of its own. A collaboration undo of typing now reads only the characters that its own step inserted, also when Yjs merges them into one item with an older step. This changes which local characters one undo removes. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "reason": "Local typing stays one history group while each edit starts where the last one ended, and a run of deletes is a history group of its own. A collaboration undo of typing now reads only the characters that its own step inserted, also when Yjs merges them into one item with an older step. A peer's edit that moves the local caret moves the end of the local typing burst with it. This changes which local characters one undo removes. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
   "tests": [
     "packages/core/src/editor/__tests__/history-groups.test.ts",
     "packages/core/src/editor/__tests__/replacement-text.test.ts",

@@ -145,6 +145,18 @@ describe('keys on a selected shape and word deletion', () => {
     dispatchBeforeInput(host as never, { inputType: 'deleteSoftLineBackward' } as InputEvent);
     expect(kinds).toEqual(['deleteWordBackward']);
   });
+
+  test('pasted and dropped plain text go in as a step of their own; typed text does not', () => {
+    const calls: string[] = [];
+    const host = {
+      textInput: (kind: TextInputKind, data?: string) => void calls.push(`${kind}:${data}`),
+      pasteText: (text: string) => void calls.push(`paste:${text}`),
+    };
+    dispatchBeforeInput(host as never, { inputType: 'insertText', data: 'a' } as InputEvent);
+    dispatchBeforeInput(host as never, { inputType: 'insertFromPaste', data: 'b' } as InputEvent);
+    dispatchBeforeInput(host as never, { inputType: 'insertFromDrop', data: 'c' } as InputEvent);
+    expect(calls).toEqual(['text:a', 'paste:b', 'paste:c']);
+  });
 });
 
 describe('AutoCorrect while typing', () => {

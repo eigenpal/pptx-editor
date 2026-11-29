@@ -401,7 +401,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
       surface?.interrupt(); // A drag, and an IME composition, end first.
       const undo = command.type === 'undo';
       // An armed format is the last step, as in DOCX Editor: the first undo ends it alone.
-      if (undo && arm.current()) return (arm.clear(), emit(), { ok: true });
+      if (undo && arm.current()) return (arm.clear(), groups.boundary(), emit(), { ok: true });
       arm.clear();
       // With collaboration history, undo reverts only this replica's changes, in the room.
       const pkgBefore = session.store.package;
@@ -642,6 +642,9 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     select(all);
   };
 
+  /** A text edit that is one undo step of its own, with no typing burst: a paste or a cut. */
+  const textAlone = (kind: TextInputKind, data?: string) =>
+    groups.alone(() => textInput(kind, data));
   const clipboard = createClipboardHost({
     session: () => session,
     slide: () => slide,
@@ -649,9 +652,9 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     layout,
     readOnly: () => mode === 'view',
     emit,
-    deleteText: () => void textInput('deleteBackward'),
+    deleteText: () => void textAlone('deleteBackward'),
     cutShapes: () => removal.cut(() => exec({ type: 'delete' })),
-    insertText: (text) => void textInput('text', text),
+    insertText: (text) => void textAlone('text', text),
     refuse: (reason) => void refuse(reason),
     exec: (command) => void exec(command),
     selectedSlides: () => slideSel.indices(session?.info.slides ?? [], slide),
@@ -766,8 +769,10 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         slide = at >= 0 ? at : master.kept(opened.store.package, views.presentationView, slide);
         if (at < 0) slideSel.reset(partAt(slide));
         arm.follow(() => {
+          const was = selection;
           selection = presence.followRemote(opened.store.package, partAt(slide), selection);
           selection = validSelection(layout(), selection);
+          groups.followed(was, selection); // The typing burst moves with the caret.
         });
         emit();
       });
@@ -897,6 +902,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         warmCopy: clipboard.warm,
         cropping,
         textInput,
+        pasteText: (text) => void textAlone('text', text),
         shortcut,
         run: (command, options) => afterInsertCommand(instance, command, exec(command, options)),
         beginHistoryGroup: () => groups.begin(),

@@ -205,6 +205,23 @@ describe('collaboration-owned undo', () => {
     expect(fingerprint(a.editor)).toBe(fingerprint(b.editor));
   });
 
+  test("a peer's edit before the caret does not split the typing burst", async () => {
+    const { a, b } = await pair();
+    const at = (e: PptxEditorInstance, offset: number) => {
+      const anchor = { paragraph: 0, offset };
+      e.setSelection({ kind: 'text', nodeId: shapes(e)[0].id, anchor, focus: anchor });
+    };
+    at(a.editor, 5);
+    for (const ch of ' ab') expect(a.editor.input('text', ch).ok).toBe(true);
+    at(b.editor, 0);
+    expect(b.editor.input('text', 'X').ok).toBe(true);
+    for (const ch of 'cd') expect(a.editor.input('text', ch).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('XHello abcd');
+    expect(a.editor.exec({ type: 'undo' }).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('XHello');
+    expect(fingerprint(a.editor)).toBe(fingerprint(b.editor));
+  });
+
   test("a peer's edit in the middle of a gesture does not split the gesture's undo step", async () => {
     const { a, b } = await pair();
     const drag = Symbol('drag');

@@ -135,6 +135,33 @@ describe('typing burst', () => {
     expect(steps).toEqual(['abcd', '']);
   });
 
+  test('text selected in another shape ends the burst, also with no edit there', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    const other = byName(e, 'B').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection(caret(other, 0));
+    e.setSelection(caret(id, 2));
+    for (const ch of 'cd') e.input('text', ch);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['ab', '']);
+  });
+
+  test('an undo that ends an armed format also ends the burst', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab ') e.input('text', ch);
+    expect(e.exec({ type: 'toggleBold' }).ok).toBe(true);
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    for (const ch of 'cd') e.input('text', ch);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['ab ', '']);
+  });
+
   test('a run of deletes is one step, apart from the typing before and after it', async () => {
     const e = await open();
     const id = byName(e, 'T').id;

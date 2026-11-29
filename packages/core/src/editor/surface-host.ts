@@ -56,6 +56,7 @@ export type SurfaceHostBase = Pick<
   | 'warmCopy'
   | 'cropping'
   | 'textInput'
+  | 'pasteText'
   | 'shortcut'
   | 'run'
   | 'beginHistoryGroup'
