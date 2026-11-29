@@ -862,11 +862,10 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         ? writePptx(packageForSave(session.store.package))
         : null,
     setZoom(value) {
-      if (value === 'fit') fitZoom = true;
-      else {
-        fitZoom = false;
-        zoom = clampZoom(value);
-      }
+      // The fit also brings a scrolled slide back to the center.
+      if (value === 'fit') surface?.centerView();
+      else zoom = clampZoom(value);
+      fitZoom = value === 'fit';
       emit();
     },
     setMode(next) {
@@ -921,6 +920,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         },
         zoom: effectiveZoom,
         setZoom: (value) => instance.setZoom(value),
+        fitting: () => fitZoom,
         pickImage: () => pickImageInto(instance, element.ownerDocument),
       };
       surface = new SlideSurface(

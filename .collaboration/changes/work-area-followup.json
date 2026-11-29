@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The editing surface keeps the work area room while the scroll cannot follow it shrinking, centers the slide at the fit zoom, leaves more room for handles, focuses the canvas on a handle drag, and draws the caret past the slide edge in the slide caret color. This changes editor chrome and scroll only. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": ["packages/core/src/editor/__tests__/surface-reach.test.ts"]
+}

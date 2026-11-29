@@ -116,6 +116,22 @@ function textColorAt(line: Line, offset: number): string | undefined {
   return color && `rgb(${color.r} ${color.g} ${color.b})`;
 }
 
+/**
+ * Whether any of `caret` lies on the slide box. Past the slide edge, text shows on the work area
+ * (white text on a light work area), so its caret cannot take the text's color. @internal
+ */
+export function caretOnSlide(
+  caret: { x1: number; y1: number; x2: number; y2: number },
+  slide: { readonly width: number; readonly height: number }
+): boolean {
+  return (
+    Math.max(caret.x1, caret.x2) >= 0 &&
+    Math.min(caret.x1, caret.x2) <= slide.width &&
+    Math.max(caret.y1, caret.y2) >= 0 &&
+    Math.min(caret.y1, caret.y2) <= slide.height
+  );
+}
+
 export function caretAt(item: LayoutItem, point: TextPoint): CaretLine | undefined {
   if (item.kind !== 'shape' || !item.text) return undefined;
   const m = textFrameMatrix(item);

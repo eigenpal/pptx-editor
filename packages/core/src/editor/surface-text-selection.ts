@@ -7,7 +7,7 @@
 import type { TextPoint } from '../contracts/index.ts';
 import type { LayoutItem } from '../layout/index.ts';
 import { SVG_NS } from '../output/index.ts';
-import { textFrameMatrix } from './surface-geometry.ts';
+import { caretOnSlide, textFrameMatrix, type CaretLine } from './surface-geometry.ts';
 import { bidiSelectionBands } from './visual-caret.ts';
 
 /** One `<g>` of line rectangles for the range `a`–`b`, or nothing for an empty range. */
@@ -50,4 +50,30 @@ export function selectionRects(
     }
   }
   return [g];
+}
+
+/**
+ * The caret mark, `px` EMU per CSS pixel. In text on the slide, the caret takes the text's color
+ * and needs no halo. In an empty body, and past the slide edge (white text on the light work
+ * area), it keeps the slide caret color and its halo (`surface-halo.ts`).
+ */
+export function caretMark(
+  doc: Document,
+  caret: CaretLine,
+  slide: { readonly width: number; readonly height: number },
+  px: number
+): Element {
+  const line = doc.createElementNS(SVG_NS, 'line') as SVGLineElement;
+  const own = caret.color && caretOnSlide(caret, slide) ? caret.color : null;
+  line.setAttribute(
+    'class',
+    own ? 'pptx-surface__caret pptx-surface__caret--text' : 'pptx-surface__caret'
+  );
+  if (own) line.style.stroke = own;
+  line.setAttribute('x1', String(caret.x1));
+  line.setAttribute('y1', String(caret.y1));
+  line.setAttribute('x2', String(caret.x2));
+  line.setAttribute('y2', String(caret.y2));
+  line.setAttribute('stroke-width', String(px * 1.5));
+  return line;
 }

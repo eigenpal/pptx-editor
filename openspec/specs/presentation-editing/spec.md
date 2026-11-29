@@ -97,6 +97,16 @@ Node ids are unique in one part only. A layout or master shape can have the node
 - **WHEN** a slide holds a shape of its own that lies partly outside the slide, more than a few pixels past its edge
 - **THEN** the canvas grows by that distance, so a user can scroll to the outside part and all of its handles, and the slide keeps its size and its place on screen
 
+#### Scenario: An edit at the scroll limit takes the room away
+
+- **WHEN** the view is scrolled to its limit and a drag, a crop, or an undo brings a reaching shape back inside the slide
+- **THEN** the canvas shrinks only as far as the scroll can follow, so the slide stays under the pointer; a new slide, a zoom change, or the fit sets the room again
+
+#### Scenario: The fit zoom after a scroll
+
+- **WHEN** the zoom follows the window and the user scrolled the slide aside, then opens another slide, resizes the window, or asks for the fit
+- **THEN** the slide shows centered in the view
+
 #### Scenario: A selected shape is removed
 
 - **WHEN** a collaborator removes a selected slide shape whose node id is also the node id of a layout shape

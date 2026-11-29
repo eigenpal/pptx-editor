@@ -129,7 +129,7 @@ Other names, such as `--primary` and `--ring`, do not affect the built-in contro
 | `--doc-dialog-radius` | CSS length | Dialog panel. Falls back to `--doc-radius-surface`, then `12px`. |
 | `--doc-dialog-control-radius` | CSS length | Dialog buttons and fields. Falls back to `--doc-radius-control`, then `8px`. |
 | `--doc-dialog-padding` | One CSS length | Dialog inset: `24px`. |
-| `--doc-slide-padding` | One CSS length | The room around the slide in the canvas, on each side: `24px`. Zoom to fit keeps it. Set the room with this token, not with a `padding` rule on the canvas. |
+| `--doc-slide-padding` | One CSS length | The room around the slide in the canvas, on each side: `24px`. Zoom to fit keeps it. Set the room with this token, not with a `padding` rule on the canvas. The canvas uses a clear `border` for the room past shapes outside the slide, so do not style the border of `.pptx-surface`. |
 | `--doc-z-overlay` | Integer | Menus and popovers: `50`. |
 | `--doc-z-context` | Integer | Context menus and submenus: `55`. |
 | `--doc-z-tooltip` | Integer | Chrome tooltips, above every other layer: `60`. |

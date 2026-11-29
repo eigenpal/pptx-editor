@@ -16,6 +16,8 @@ import { createPptxEditor, type PptxEditorInstance } from '../index.ts';
 import { fitZoom, surfacePadding } from '../surface-view.ts';
 import { reachRoom, slideReach, WorkArea } from '../surface-work-area.ts';
 import { surfaceView } from '../surface-paint.ts';
+import { caretMark } from '../surface-text-selection.ts';
+import { withHalos } from '../surface-halo.ts';
 
 const IN = 914_400;
 const SLIDE = { width: 12_192_000, height: 6_858_000 };
@@ -143,23 +145,31 @@ describe('reachRoom', () => {
   test('both sides of an axis take the larger reach, with room for the handles', () => {
     // 96 px out at 100%, 32 px for the handles, less the 24 px the padding gives.
     const room = reachRoom({ ...none, left: IN, right: IN / 2 }, SLIDE, AT_100, PAD);
-    expect(room).toEqual({ x: 96 + 32 - 24, y: 0 });
+    expect(room).toEqual({ x: 96 + 48 - 24, y: 0 });
     // Zoom scales the reach; the handle room stays in screen pixels.
     expect(reachRoom({ ...none, bottom: IN }, SLIDE, AT_100 / 2, PAD)).toEqual({
       x: 0,
-      y: 48 + 32 - 24,
+      y: 48 + 48 - 24,
     });
+  });
+
+  test('below the fit, a view that shows the reach beside the slide takes no room', () => {
+    // At 50%, the 640 px slide leaves 180 px a side in a 1000 px view: an inch (48 px) and the
+    // handles fit there. In a 760 px view (60 px a side) they do not.
+    const reach = { ...none, right: IN };
+    expect(reachRoom(reach, SLIDE, AT_100 / 2, PAD, { x: 1000, y: 600 }).x).toBe(0);
+    expect(reachRoom(reach, SLIDE, AT_100 / 2, PAD, { x: 760, y: 600 }).x).toBe(48 + 48 - 24);
   });
 
   test('a picture that bleeds a hair past the edge takes no room', () => {
     // 7 px out at 100%: a fitted view keeps no scroll bars.
     expect(reachRoom({ ...none, right: 7 * 9_525 }, SLIDE, AT_100, PAD)).toEqual({ x: 0, y: 0 });
-    expect(reachRoom({ ...none, right: 8 * 9_525 }, SLIDE, AT_100, PAD).x).toBe(8 + 32 - 24);
+    expect(reachRoom({ ...none, right: 8 * 9_525 }, SLIDE, AT_100, PAD).x).toBe(8 + 48 - 24);
   });
 
   test('a shape far away takes at most one slide side, as far as the surface paints', () => {
     const room = reachRoom({ ...none, left: 1e12, top: 1e12 }, SLIDE, AT_100, PAD);
-    expect(room.x).toBe(Math.ceil(SLIDE.width / 9_525) + 32 - 24);
+    expect(room.x).toBe(Math.ceil(SLIDE.width / 9_525) + 48 - 24);
     expect(room.y).toBe(room.x);
     // The surface paints at least that far past each edge.
     const view = surfaceView(SLIDE, 1, 1, 9_525);
@@ -192,6 +202,8 @@ describe('WorkArea', () => {
     } as unknown as HTMLElement;
     const box = { left: at.left, top: at.top, width: 640, height: 360 };
     const stage = { getBoundingClientRect: () => ({ ...box }) } as unknown as HTMLElement;
+    const cw = (): number => 1000 - (px('--pptx-reach-y') > 0 ? bars.x : 0);
+    const ch = (): number => 600 - (px('--pptx-reach-x') > 0 ? bars.y : 0);
     const host = {
       scrollLeft: 0,
       scrollTop: 0,
@@ -201,13 +213,20 @@ describe('WorkArea', () => {
         return 1000;
       },
       get clientWidth() {
-        return 1000 - (px('--pptx-reach-y') > 0 ? bars.x : 0);
+        return cw();
       },
       get offsetHeight() {
         return 600;
       },
       get clientHeight() {
-        return 600 - (px('--pptx-reach-x') > 0 ? bars.y : 0);
+        return ch();
+      },
+      // The room stands on both sides of the slide.
+      get scrollWidth() {
+        return cw() + 2 * px('--pptx-reach-x');
+      },
+      get scrollHeight() {
+        return ch() + 2 * px('--pptx-reach-y');
       },
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 600 }),
     } as unknown as HTMLElement;
@@ -218,14 +237,14 @@ describe('WorkArea', () => {
     const e = await open(shape({ id: 2, x: -2 * IN, y: -IN, cx: 3 * IN, cy: 2 * IN }));
     const { root, stage, host, style } = fake({ left: 100, top: 50 });
     const area = new WorkArea(host, stage, root);
-    area.place(e.session!.layout(0)!, AT_100, null);
+    area.place(e.session!.layout(0)!, AT_100, null, false);
     const x = parseFloat(style.get('--pptx-reach-x')!);
     const y = parseFloat(style.get('--pptx-reach-y')!);
-    expect([x, y]).toEqual([2 * 96 + 32 - 24, 96 + 32 - 24]);
+    expect([x, y]).toEqual([2 * 96 + 48 - 24, 96 + 48 - 24]);
     // The stage moved right and down by the room; the view follows it.
     expect([host.scrollLeft, host.scrollTop]).toEqual([x, y]);
     // The same layout again writes and scrolls nothing.
-    area.place(e.session!.layout(0)!, AT_100, null);
+    area.place(e.session!.layout(0)!, AT_100, null, false);
     expect([host.scrollLeft, host.scrollTop]).toEqual([x, y]);
     e.destroy();
   });
@@ -234,10 +253,20 @@ describe('WorkArea', () => {
     const e = await open(shape({ id: 2, x: IN, y: IN, cx: IN, cy: IN }));
     const { root, stage, host } = fake({ left: 100, top: 50 });
     const area = new WorkArea(host, stage, root);
-    area.place(e.session!.layout(0)!, AT_100, { client: { x: 420, y: 230 }, fx: 0.5, fy: 0.5 });
+    area.place(
+      e.session!.layout(0)!,
+      AT_100,
+      { client: { x: 420, y: 230 }, fx: 0.5, fy: 0.5 },
+      false
+    );
     // The slide center (100 + 320, 50 + 180) is under the anchor: no scroll.
     expect([host.scrollLeft, host.scrollTop]).toEqual([0, 0]);
-    area.place(e.session!.layout(0)!, AT_100, { client: { x: 400, y: 200 }, fx: 0.5, fy: 0.5 });
+    area.place(
+      e.session!.layout(0)!,
+      AT_100,
+      { client: { x: 400, y: 200 }, fx: 0.5, fy: 0.5 },
+      false
+    );
     expect([host.scrollLeft, host.scrollTop]).toEqual([20, 30]);
     e.destroy();
   });
@@ -245,18 +274,54 @@ describe('WorkArea', () => {
   test('a zoom anchors on the pointer, or on the view center, and only on a change', () => {
     const { root, stage, host } = fake({ left: 100, top: 50 });
     const area = new WorkArea(host, stage, root);
-    expect(area.anchor(1, null)).toBeNull(); // The first zoom: nothing to keep.
-    expect(area.anchor(1, null)).toBeNull(); // The same zoom.
-    expect(area.anchor(2, { x: 260, y: 140 })).toEqual({
+    expect(area.anchor(1, null, false)).toBeNull(); // The first zoom: nothing to keep.
+    expect(area.anchor(1, null, false)).toBeNull(); // The same zoom.
+    expect(area.anchor(2, { x: 260, y: 140 }, false)).toEqual({
       client: { x: 260, y: 140 },
       fx: 0.25,
       fy: 0.25,
     });
-    expect(area.anchor(1, null)).toEqual({
+    expect(area.anchor(1, null, false)).toEqual({
       client: { x: 500, y: 300 },
       fx: 0.625,
       fy: 0.6944444444444444,
     });
+  });
+
+  test('at the fit zoom, a zoom change centers the slide', () => {
+    const { root, stage, host } = fake({ left: 100, top: 50 });
+    const area = new WorkArea(host, stage, root);
+    expect(area.anchor(1, null, true)).toBeNull();
+    expect(area.anchor(0.5, { x: 260, y: 140 }, true)).toBe('center');
+  });
+
+  test('at a scroll limit, the room shrinks only as far as the scroll can follow', async () => {
+    const off = await open(shape({ id: 2, x: -2 * IN, y: IN, cx: 3 * IN, cy: IN }));
+    const back = await open(shape({ id: 2, x: IN, y: IN, cx: IN, cy: IN }));
+    const { root, stage, host, style, box } = fake({ left: 100, top: 50 });
+    const area = new WorkArea(host, stage, root);
+    area.place(off.session!.layout(0)!, AT_100, null, false);
+    const room = 2 * 96 + 48 - 24;
+    expect(host.scrollLeft).toBe(room);
+    // The user scrolls to the far left, then the shape moves back inside (a drag or an undo).
+    host.scrollLeft = 0;
+    const left = box.left;
+    area.place(back.session!.layout(0)!, AT_100, null, false);
+    // The room stays, so the slide stays under the pointer.
+    expect(style.get('--pptx-reach-x')).toBe(`${room}px`);
+    expect([box.left, host.scrollLeft]).toEqual([left, 0]);
+    // Scrolled 50 px in, the room gives up those 50 px.
+    host.scrollLeft = 50;
+    area.place(off.session!.layout(0)!, AT_100, null, false);
+    area.place(back.session!.layout(0)!, AT_100, null, false);
+    expect(style.get('--pptx-reach-x')).toBe(`${room - 50}px`);
+    expect(host.scrollLeft).toBe(0);
+    // The fit sets the room afresh and centers the slide.
+    area.center();
+    area.place(back.session!.layout(0)!, AT_100, null, true);
+    expect([style.get('--pptx-reach-x'), host.scrollLeft]).toEqual(['0px', 0]);
+    off.destroy();
+    back.destroy();
   });
 
   test('padding gives way to a scroll bar that the room adds on the other axis', async () => {
@@ -264,8 +329,8 @@ describe('WorkArea', () => {
     const e = await open(shape({ id: 2, x: -2 * IN, y: IN, cx: 3 * IN, cy: IN }));
     const { root, stage, host, style, attrs } = fake({ left: 100, top: 50 }, { x: 16, y: 16 });
     const area = new WorkArea(host, stage, root);
-    area.place(e.session!.layout(0)!, AT_100, null);
-    expect(style.get('--pptx-reach-x')).toBe(`${2 * 96 + 32 - 24}px`);
+    area.place(e.session!.layout(0)!, AT_100, null, false);
+    expect(style.get('--pptx-reach-x')).toBe(`${2 * 96 + 48 - 24}px`);
     expect([style.get('--pptx-gap-x'), style.get('--pptx-gap-y')]).toEqual(['0px', '8px']);
     expect(attrs.has('data-bar-gap')).toBe(true);
     // The fit adds the gap back to the padding, so the slide keeps its size. No style sheet
@@ -273,7 +338,7 @@ describe('WorkArea', () => {
     expect(surfacePadding(root)).toEqual({ x: 48, y: 48 + 16 });
     // A slide with every shape inside: the room, the bar, and the gap go.
     const inside = await open(shape({ id: 2, x: IN, y: IN, cx: IN, cy: IN }));
-    area.place(inside.session!.layout(0)!, AT_100, null);
+    area.place(inside.session!.layout(0)!, AT_100, null, false);
     expect([style.get('--pptx-reach-x'), style.get('--pptx-gap-y')]).toEqual(['0px', '0px']);
     expect(attrs.has('data-bar-gap')).toBe(false);
     // The slide is back where it started.
@@ -285,7 +350,7 @@ describe('WorkArea', () => {
   test('overlay scroll bars take no space, so nothing gives way', async () => {
     const e = await open(shape({ id: 2, x: -2 * IN, y: IN, cx: 3 * IN, cy: IN }));
     const { root, stage, host, style, attrs } = fake({ left: 100, top: 50 });
-    new WorkArea(host, stage, root).place(e.session!.layout(0)!, AT_100, null);
+    new WorkArea(host, stage, root).place(e.session!.layout(0)!, AT_100, null, false);
     expect([style.get('--pptx-gap-x'), style.get('--pptx-gap-y')]).toEqual(['0px', '0px']);
     expect(attrs.has('data-bar-gap')).toBe(false);
     e.destroy();
@@ -336,7 +401,7 @@ describe('the surface', () => {
     e.destroy();
   });
 
-  test('a shape moved off the slide widens the work area, and undo takes it back', async () => {
+  test('a shape moved off the slide widens the work area, and the fit takes it back', async () => {
     const { e, room } = await attached(shape({ id: 2, x: IN, y: IN, cx: IN, cy: IN }));
     const item = e.session!.layout(0)!.items[0]!;
     const fit = e.snapshot().zoom;
@@ -352,11 +417,30 @@ describe('the surface', () => {
     expect(moved.ok).toBe(true);
     // No style sheet here: the padding is the 24 px default on each side.
     const out = 3 * IN * (fit / 9_525);
-    expect(room()).toEqual([`${Math.ceil(out + 32 - 24)}px`, '0px']);
+    expect(room()).toEqual([`${Math.ceil(out + 48 - 24)}px`, '0px']);
     // The slide keeps its size: the fit zoom leaves the room out.
     expect(e.snapshot().zoom).toBe(fit);
     expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    // The view stands at its scroll limit (no layout here): the room stays, so the slide does not
+    // jump. The fit sets it afresh.
+    expect(room()[0]).not.toBe('0px');
+    e.setZoom('fit');
     expect(room()).toEqual(['0px', '0px']);
     e.destroy();
+  });
+});
+
+describe('caretMark', () => {
+  const at = (x: number) => ({ x1: x, y1: 100, x2: x, y2: 200, color: 'rgb(255 255 255)' });
+  test('a caret in text on the slide takes the text color and no halo', () => {
+    const mark = caretMark(doc, at(50), SLIDE, 9_525) as SVGElement;
+    expect(mark.getAttribute('class')).toBe('pptx-surface__caret pptx-surface__caret--text');
+    expect(mark.style.stroke).not.toBe('');
+  });
+  test('past the slide edge, the caret keeps the slide caret color and its halo', () => {
+    const mark = caretMark(doc, at(-50), SLIDE, 9_525) as SVGElement;
+    expect(mark.getAttribute('class')).toBe('pptx-surface__caret');
+    expect(mark.style.stroke).toBe('');
+    expect(withHalos([mark])).toHaveLength(2);
   });
 });
