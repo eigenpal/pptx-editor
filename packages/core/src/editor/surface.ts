@@ -111,6 +111,8 @@ export interface SurfaceHost extends SurfaceInputHost, CanvasNameHost, Compositi
   adjust?(values: Readonly<Record<string, number>>, gesture: string): void;
   /** Whether an element's aspect ratio is locked: every resize handle keeps the ratio. */
   aspectLocked?(nodeId: string): boolean;
+  /** Whether an element's rotation is locked (`noRot`): the selection shows no rotation handle. */
+  rotationLocked?(nodeId: string): boolean;
   /** Lay out a dragged item at a new box, for the drag preview (drag-preview.ts). */
   relayout?: Relayout;
   /** Ask the user for a picture file and insert it (an empty placeholder's picture button). */
@@ -310,7 +312,8 @@ export class SlideSurface {
     const zoom = this.editor.zoom();
     // A dragged shape that changed under the drag (a peer's edit) ends the drag.
     this.#drag.check(layout);
-    this.#syncRotating();
+    // A rotation or segment drag keeps its pointer off the handle too (`ShapeDrag.pointer`).
+    this.#drag.pointer(this.root.classList);
     const fit = this.#fitTarget();
     if (this.#fitSlide !== `${fit.width}x${fit.height}`) this.#reportFit();
     if (!layout) {
@@ -415,7 +418,7 @@ export class SlideSurface {
     // so each shape's outline stays whole. The common box's handles paint over both.
     if (selected.length > 1) {
       if (sel.kind !== 'none' && !crop && !this.editor.readOnly())
-        parts.push(commonOutline(doc, selected, px));
+        parts.push(commonOutline(doc, selected, px, this.#drag.commonFrame));
       parts.push(...selected.map((item) => memberOutline(doc, item, px)));
     }
     for (const item of line || selected.length > 1 ? [] : selected) {
@@ -427,7 +430,9 @@ export class SlideSurface {
     // Handles show while text is edited too, so a text box can be resized without leaving it.
     if (sel.kind !== 'none' && !crop && !this.editor.readOnly()) {
       const label = (key: string): string => this.editor.label(key);
-      parts.push(...handleElements(doc, selected, line, px, label('canvas.segmentHandle')));
+      const locked = (id: string): boolean => this.editor.rotationLocked?.(id) ?? false;
+      const [segment, common] = [label('canvas.segmentHandle'), this.#drag.commonFrame];
+      parts.push(...handleElements(doc, selected, line, px, segment, locked, common));
       // One selected preset shape also shows its adjust handles, over the box handles.
       if (sel.kind === 'shapes' && selected.length === 1 && !line && this.editor.adjust)
         parts.push(...adjustHandleElements(doc, selected[0], px, label('canvas.adjustHandle')));
@@ -507,11 +512,6 @@ export class SlideSurface {
     start: { x: number; y: number }
   ): void {
     this.#drag.start(handle, ids, start, `g${++this.#gestures}`);
-    this.#syncRotating();
-  }
-
-  /** A rotation or segment drag keeps its pointer off the handle too (`ShapeDrag.pointer`). */
-  #syncRotating(): void {
     this.#drag.pointer(this.root.classList);
   }
 
@@ -918,7 +918,7 @@ export class SlideSurface {
     if (this.#table.up()) this.focus();
     // A shape drag writes its last boxes as one edit.
     this.#drag.release();
-    this.#syncRotating();
+    this.#drag.pointer(this.root.classList);
     const m = this.#marquee;
     if (!m) return;
     this.#marquee = null;

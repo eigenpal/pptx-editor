@@ -19,7 +19,7 @@ import {
 import type { ShapeSummary } from '../contracts/index.ts';
 import { contentElements } from '../cascade/index.ts';
 import { isLine } from '../automation/commands/style-commands.ts';
-import { aspectLocked } from '../automation/commands/arrange-commands.ts';
+import { aspectLocked, rotationLocked } from '../automation/commands/arrange-commands.ts';
 
 const KINDS: Readonly<Record<string, ShapeSummary['kind']>> = {
   sp: 'shape',
@@ -106,4 +106,13 @@ export function aspectLockedIn(
   id: string
 ): boolean {
   return aspectLocked(elementIn(pkg, part, id));
+}
+
+/** Whether the element `id` of a part keeps its rotation (`noRot`, `rotationLocked`). */
+export function rotationLockedIn(
+  pkg: PptxPackage | undefined,
+  part: string | undefined,
+  id: string
+): boolean {
+  return rotationLocked(elementIn(pkg, part, id));
 }

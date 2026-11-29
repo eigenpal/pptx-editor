@@ -21,6 +21,7 @@ import { canvasMenuLabelKey } from '../menu-arrangement.ts';
 import { contextMenuSelection } from '../surface-context-menu.ts';
 import { caretAt } from '../surface-geometry.ts';
 import { itemById } from '../surface.ts';
+import { slideCenter } from '../../automation/commands/placement.ts';
 import { onBorder, onGlyph } from '../surface-hit.ts';
 import { scrollBoxIntoView } from '../surface-view.ts';
 import { shapeKeyAction, tabSelection } from '../shape-keys.ts';
@@ -614,6 +615,45 @@ describe('the surface', () => {
     expect(doc.activeElement === (root as unknown as Node)).toBe(true);
     expect(e.exec({ type: 'undo' }).ok).toBe(true);
     expect(ids.map(xOf)).toEqual(before);
+    e.destroy();
+  });
+
+  test('the children of an entered group turn together by the rotation handle', async () => {
+    const { e, root, host, move, release } = await attached();
+    const [g, g1, g2] = ['G', 'G1', 'G2'].map((n) => idOf(e, n));
+    e.setSelection({ kind: 'shapes', nodeIds: [g1, g2], group: g });
+    const centerOf = (id: string) => slideCenter(itemById(e.session!.layout(0), id)!);
+    const rotOf = (id: string) => itemById(e.session!.layout(0), id)!.element.xfrm.rot;
+    // G1 and G2 cover 1 to 3 inches across and 5 to 6 down: the center is (2 in, 5.5 in).
+    const h = host.querySelector('[data-handle="rot"]')!;
+    const start = { x: Number(h.getAttribute('cx')), y: Number(h.getAttribute('cy')) };
+    expect(start.x).toBeCloseTo(2 * IN, 0);
+    const r = 5.5 * IN - start.y;
+    h.dispatchEvent(
+      new win.MouseEvent('pointerdown', {
+        clientX: (start.x / e.session!.layout(0)!.slide.width) * 1280,
+        clientY: (start.y / e.session!.layout(0)!.slide.width) * 1280,
+        button: 0,
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event
+    );
+    expect(root.classList.contains('pptx-surface--rotating')).toBe(true);
+    move(2 * IN + r, 5.5 * IN);
+    release();
+    expect(root.classList.contains('pptx-surface--rotating')).toBe(false);
+    // A quarter turn clockwise: G1 goes above the center, G2 below it.
+    expect(rotOf(g1)).toBeCloseTo(90, 3);
+    expect(rotOf(g2)).toBeCloseTo(90, 3);
+    expect(centerOf(g1).x).toBeCloseTo(2 * IN, -1);
+    expect(centerOf(g1).y).toBeCloseTo(5 * IN, -1);
+    expect(centerOf(g2).y).toBeCloseTo(6 * IN, -1);
+    // The selection stays in the group, the keys stay on the slide, and one undo reverts it.
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [g1, g2], group: g });
+    expect(doc.activeElement === (root as unknown as Node)).toBe(true);
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect([rotOf(g1), rotOf(g2)]).toEqual([0, 0]);
+    expect(centerOf(g1)).toEqual({ x: 1.5 * IN, y: 5.5 * IN });
     e.destroy();
   });
 

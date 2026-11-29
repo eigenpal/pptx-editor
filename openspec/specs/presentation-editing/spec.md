@@ -77,12 +77,27 @@ The editor SHALL let a user enter a group and edit its children, and SHALL keep 
 
 ### Requirement: Multi-selection editing
 
-Moving, nudging, aligning, or resizing several selected shapes SHALL be one undoable transaction.
+Moving, nudging, aligning, resizing, or rotating several selected shapes SHALL be one undoable transaction.
 
 #### Scenario: Move three shapes
 
 - **WHEN** three shapes are selected and dragged
 - **THEN** all three move by the same distance, and one undo restores all three
+
+#### Scenario: Rotate several shapes by the rotation handle
+
+- **WHEN** several shapes are selected, inside a group or at the top level, and a user drags the rotation handle above their common box
+- **THEN** each shape turns by the same angle about the center of the common box, as the drag started: its center moves around that point and its `a:xfrm/@rot` adds the angle, a flipped shape keeps its flip, connectors glued to the shapes follow, and one undo restores all of them
+
+#### Scenario: Shift snaps the turn of several shapes
+
+- **WHEN** a user holds Shift while dragging the rotation handle of several shapes
+- **THEN** the angle of the turn snaps to 15° steps, and each shape keeps its own rotation in addition to that angle
+
+#### Scenario: A selection that cannot rotate
+
+- **WHEN** the selection holds a table, or a shape with `noRot` locks
+- **THEN** the selection shows no rotation handle, and its other handles stay
 
 ### Requirement: Canvas selection
 

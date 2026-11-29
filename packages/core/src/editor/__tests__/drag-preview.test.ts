@@ -16,12 +16,99 @@ import { buildSlideStructureDeck } from '../../../../../scripts/fixtures/slide-s
 import { landscapePng } from '../../../../../scripts/sample-deck/showcase-image.ts';
 import { apply, type LayoutItem } from '../../layout/index.ts';
 import { relayoutItem } from '../../layout/item-layout.ts';
-import { cornersOf, findItem, lineEnds } from '../../automation/commands/placement.ts';
+import {
+  cornersOf,
+  findItem,
+  lineEnds,
+  slideCenter,
+  unionBounds,
+} from '../../automation/commands/placement.ts';
 import { createPptxEditor, type PptxEditorInstance } from '../index.ts';
 import { dragStep, startDrag, type Handle } from '../surface-drag.ts';
 import { preview, previewLayout } from '../drag-preview.ts';
 
 const IN = 914_400;
+
+/** `<a:spLocks noRot="1"/>` on a shape: its rotation is locked. */
+const noRot = (xml: string): string =>
+  xml.replace('<p:cNvSpPr/>', '<p:cNvSpPr><a:spLocks noRot="1"/></p:cNvSpPr>');
+
+/**
+ * For the turn of a multiple selection: a box A, a flipped and turned box F, a box K with a
+ * connector glued from F to K, a box L whose rotation is locked (`noRot`), a mirrored group M
+ * of two, and a 2 × 1 table.
+ */
+function rotationDeck(): Uint8Array {
+  const glued =
+    '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="9" name="C"/><p:cNvCxnSpPr><a:stCxn id="3" idx="2"/>' +
+    '<a:endCxn id="4" idx="0"/></p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>' +
+    `<a:off x="${6.5 * IN}" y="${3 * IN}"/><a:ext cx="0" cy="${2 * IN}"/></a:xfrm>` +
+    '<a:prstGeom prst="straightConnector1"><a:avLst/></a:prstGeom></p:spPr></p:cxnSp>';
+  const mirrored =
+    '<p:grpSp><p:nvGrpSpPr><p:cNvPr id="20" name="M"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+    `<p:grpSpPr><a:xfrm flipH="1" rot="1200000"><a:off x="${IN}" y="${5 * IN}"/>` +
+    `<a:ext cx="${3 * IN}" cy="${IN}"/><a:chOff x="0" y="0"/><a:chExt cx="${6 * IN}" cy="${2 * IN}"/>` +
+    '</a:xfrm></p:grpSpPr>' +
+    shape({ id: 21, name: 'M1', x: 0, y: 0, cx: 2 * IN, cy: 2 * IN, rot: 600000 }) +
+    shape({ id: 22, name: 'M2', x: 4 * IN, y: 0, cx: 2 * IN, cy: IN, flipV: true }) +
+    '</p:grpSp>';
+  return buildPptx({
+    slides: [
+      {
+        layout: 'blank',
+        shapes:
+          shape({ id: 2, name: 'A', x: 2 * IN, y: 2 * IN, cx: 2 * IN, cy: IN }) +
+          shape({
+            id: 3,
+            name: 'F',
+            x: 6 * IN,
+            y: 2 * IN,
+            cx: IN,
+            cy: IN,
+            rot: 1800000,
+            flipH: true,
+            prst: 'rightArrow',
+          }) +
+          shape({ id: 4, name: 'K', x: 6 * IN, y: 5 * IN, cx: IN, cy: IN }) +
+          glued +
+          noRot(shape({ id: 5, name: 'L', x: 9 * IN, y: 2 * IN, cx: IN, cy: IN })) +
+          mirrored +
+          table({
+            id: 40,
+            x: 9 * IN,
+            y: 5 * IN,
+            cx: 2 * IN,
+            cy: 370_840,
+            columns: [IN, IN],
+            tblPr: '<a:tblPr/>',
+            rows: `<a:tr h="370840">${cell('a')}${cell('b')}</a:tr>`,
+          }),
+      },
+    ],
+  });
+}
+
+type Pt = { x: number; y: number };
+/** `p` turned clockwise on the slide by `deg` about `c`. */
+const turned = (p: Pt, c: Pt, deg: number): Pt => {
+  const r = (deg * Math.PI) / 180;
+  const [dx, dy] = [p.x - c.x, p.y - c.y];
+  return {
+    x: c.x + dx * Math.cos(r) - dy * Math.sin(r),
+    y: c.y + dx * Math.sin(r) + dy * Math.cos(r),
+  };
+};
+/** The linear part of a matrix turned clockwise on the slide by `deg`. */
+const turnedLinear = (m: readonly number[], deg: number): number[] => {
+  const r = (deg * Math.PI) / 180;
+  const [c, s] = [Math.cos(r), Math.sin(r)];
+  return [
+    c * m[0]! - s * m[1]!,
+    s * m[0]! + c * m[1]!,
+    c * m[2]! - s * m[3]!,
+    s * m[2]! + c * m[3]!,
+  ];
+};
 
 /**
  * A box, a text box, a group of two with a scaled child space, a horizontal line, a vertical
@@ -679,5 +766,212 @@ describe('the preview', () => {
     await check(['G1'], 'rot', [g1[0].x, g1[0].y - IN], [g1[0].x + IN, g1[0].y]);
     await check(['G'], 'move', [g1[0].x, g1[0].y], [g1[0].x - 0.3 * IN, g1[0].y + 0.4 * IN]);
     await check(['G'], 'se', [g1[2].x, g1[2].y], [g1[2].x + 0.3 * IN, g1[2].y + 0.3 * IN]);
+  });
+});
+
+describe('the turn of a multiple selection', () => {
+  const layoutOf = (e: PptxEditorInstance) => e.session!.layout(0)!;
+  const byName = (e: PptxEditorInstance, name: string) => itemOf(e, name);
+  /** The pivot (the center of the common bounds) of the shapes `names`. */
+  const pivotOf = (e: PptxEditorInstance, names: string[]): Pt => {
+    const u = unionBounds(names.map((n) => byName(e, n)));
+    return { x: (u.x + u.r) / 2, y: (u.y + u.b) / 2, top: u.y } as Pt & { top: number };
+  };
+  /** Each shape's slide center and drawn frame, before a turn. */
+  const frames = (e: PptxEditorInstance, names: string[]) =>
+    names.map((n) => ({ c: slideCenter(byName(e, n)), m: [...byName(e, n).matrix] }));
+  /** Each shape `names` sits where a turn of `deg` about `pivot` puts its frame `was`. */
+  const expectTurned = (
+    e: PptxEditorInstance,
+    names: string[],
+    was: ReturnType<typeof frames>,
+    pivot: Pt,
+    deg: number
+  ) =>
+    names.forEach((n, k) => {
+      const now = byName(e, n);
+      const want = turned(was[k]!.c, pivot, deg);
+      const got = slideCenter(now);
+      // The file rounds to whole EMU.
+      expect(Math.abs(got.x - want.x)).toBeLessThan(3);
+      expect(Math.abs(got.y - want.y)).toBeLessThan(3);
+      const lin = turnedLinear(was[k]!.m, deg);
+      now.matrix.slice(0, 4).forEach((v, i) => expect(v).toBeCloseTo(lin[i]!, 4));
+    });
+
+  test('the rotation handle sits above the common box of several shapes', async () => {
+    const { e, handle } = await attached(rotationDeck());
+    e.setSelection({ kind: 'shapes', nodeIds: [idOf(e, 'A'), idOf(e, 'F')] });
+    const p = pivotOf(e, ['A', 'F']) as Pt & { top: number };
+    const h = handle('rot');
+    expect(Number(h.getAttribute('cx'))).toBeCloseTo(p.x, 0);
+    // 22 CSS pixels above the top edge.
+    const px = layoutOf(e).slide.width / 1280;
+    expect(Number(h.getAttribute('cy'))).toBeCloseTo(p.top - 22 * px, 0);
+    e.destroy();
+  });
+
+  test('a drag turns every shape about the common center, writes once, and undoes once', async () => {
+    const { e, host, press, move, release, shown, handle } = await attached(rotationDeck());
+    const names = ['A', 'F'];
+    e.setSelection({ kind: 'shapes', nodeIds: names.map((n) => idOf(e, n)) });
+    const pivot = pivotOf(e, names);
+    const was = frames(e, names);
+    const before = e.session!.store.package;
+    const connector = { ...byName(e, 'C').element.xfrm };
+    const h = handle('rot');
+    const start = { x: Number(h.getAttribute('cx')), y: Number(h.getAttribute('cy')) };
+    const r = pivot.y - start.y;
+    press(start.x, start.y, h);
+    move(pivot.x + r * Math.sin(Math.PI / 4), pivot.y - r * Math.cos(Math.PI / 4));
+    move(pivot.x + r, pivot.y);
+    // A preview for each shape, and nothing written.
+    expect(shown('A')).not.toBeNull();
+    expect(shown('F')).not.toBeNull();
+    expect(e.session!.store.package).toBe(before);
+    // The common box turns with the shapes: the rotation handle stays under the pointer.
+    const turnedHandle = handle('rot');
+    expect(Number(turnedHandle.getAttribute('cx'))).toBeCloseTo(pivot.x + r, -1);
+    expect(Number(turnedHandle.getAttribute('cy'))).toBeCloseTo(pivot.y, -1);
+    expect(host.querySelector('.pptx-surface__group-outline')?.getAttribute('transform')).toMatch(
+      /^matrix\(/
+    );
+    release(pivot.x + r, pivot.y);
+    // After the release, the common box is the bounds of the turned shapes again.
+    expect(host.querySelector('.pptx-surface__group-outline')?.hasAttribute('transform')).toBe(
+      false
+    );
+    expectTurned(e, names, was, pivot, 90);
+    expect(byName(e, 'A').element.xfrm.rot).toBeCloseTo(90, 5);
+    // A flipped shape adds the same angle and keeps its flip.
+    expect(byName(e, 'F').element.xfrm).toMatchObject({ flipH: true });
+    expect(byName(e, 'F').element.xfrm.rot).toBeCloseTo(120, 5);
+    // The connector glued to F follows it.
+    expect(byName(e, 'C').element.xfrm).not.toEqual(connector);
+    // One undo step for the whole turn.
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect(byName(e, 'A').element.xfrm).toMatchObject({ x: 2 * IN, y: 2 * IN, rot: 0 });
+    expect(byName(e, 'F').element.xfrm).toMatchObject({ x: 6 * IN, y: 2 * IN, rot: 30 });
+    expect(byName(e, 'C').element.xfrm).toEqual(connector);
+    e.destroy();
+  });
+
+  test('Shift turns by 15° steps; each shape keeps its own rotation', async () => {
+    const e = createPptxEditor({ fixedMeasurer: true, substitutes: false });
+    expect((await e.load(rotationDeck())).ok).toBe(true);
+    const names = ['A', 'F'];
+    const pivot = pivotOf(e, names);
+    const ids = names.map((n) => idOf(e, n));
+    const from = { x: pivot.x, y: pivot.y - IN };
+    // 50° on the slide.
+    const to = turned(from, pivot, 50);
+    const d = startDrag(layoutOf(e), 'rot', ids, from, 'g')!;
+    const step = dragStep(d, to, { shift: true, snapTo: null, aspectLocked: () => false });
+    expect(step.items.map((t) => Math.round(t.rot * 1000) / 1000)).toEqual([45, 75]);
+    const free = dragStep(d, to, { shift: false, snapTo: null, aspectLocked: () => false });
+    expect(free.items.map((t) => Math.round(t.rot * 1000) / 1000)).toEqual([50, 80]);
+    e.destroy();
+  });
+
+  test('a group, the children of an entered mirrored group, and a line turn on the slide', async () => {
+    const e = createPptxEditor({ fixedMeasurer: true, substitutes: false });
+    expect((await e.load(rotationDeck())).ok).toBe(true);
+    for (const names of [
+      ['M', 'A'],
+      ['M1', 'M2'],
+      ['C', 'K'],
+    ]) {
+      const pivot = pivotOf(e, names);
+      const was = frames(e, names);
+      const from = { x: pivot.x, y: pivot.y - IN };
+      const d = startDrag(
+        layoutOf(e),
+        'rot',
+        names.map((n) => idOf(e, n)),
+        from,
+        'g'
+      )!;
+      const step = dragStep(d, turned(from, pivot, -70), {
+        shift: false,
+        snapTo: null,
+        aspectLocked: () => false,
+      });
+      expect(e.exec({ type: 'setTransforms', items: step.items }).ok).toBe(true);
+      expectTurned(e, names, was, pivot, -70);
+      expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    }
+    e.destroy();
+  });
+
+  test('no rotation handle with a table or a rotation-locked shape in the selection', async () => {
+    const { e, host } = await attached(rotationDeck());
+    const rot = () => host.querySelector('[data-handle="rot"]');
+    const select = (names: string[]) =>
+      e.setSelection({ kind: 'shapes', nodeIds: names.map((n) => idOf(e, n)) });
+    select(['A', 'F']);
+    expect(rot()).not.toBeNull();
+    expect(idOf(e, 'Table 39')).toBeDefined();
+    select(['A', 'Table 39']);
+    expect(rot()).toBeNull();
+    select(['A', 'L']);
+    expect(rot()).toBeNull();
+    select(['L']);
+    expect(rot()).toBeNull();
+    // The other handles stay.
+    expect(host.querySelector('[data-handle="se"]')).not.toBeNull();
+    e.destroy();
+  });
+
+  test('Escape during the turn of several shapes writes nothing', async () => {
+    const { e, press, move, escape, release, shown, handle } = await attached(rotationDeck());
+    e.setSelection({ kind: 'shapes', nodeIds: [idOf(e, 'A'), idOf(e, 'F')] });
+    const before = e.session!.store.package;
+    const h = handle('rot');
+    const start = { x: Number(h.getAttribute('cx')), y: Number(h.getAttribute('cy')) };
+    press(start.x, start.y, h);
+    move(start.x + IN, start.y + IN);
+    escape();
+    expect(shown('A')).toBeNull();
+    release(start.x + IN, start.y + IN);
+    expect(e.session!.store.package).toBe(before);
+    e.destroy();
+  });
+});
+
+describe('the preview of the turn of several shapes', () => {
+  test('lands where the release writes it: text, a group, and the children of a group', async () => {
+    const e = createPptxEditor({ fixedMeasurer: true, substitutes: false });
+    expect((await e.load(deck())).ok).toBe(true);
+    const layout = e.session!.layout(0)!;
+    for (const names of [
+      ['B', 'T'],
+      ['G', 'B'],
+      ['G1', 'G2'],
+      ['H', 'D'],
+    ]) {
+      const ids = names.map((n) => idOf(e, n));
+      const u = unionBounds(ids.map((id) => findItem(layout.items, id)!));
+      const pivot = { x: (u.x + u.r) / 2, y: (u.y + u.b) / 2 };
+      const from = { x: pivot.x, y: u.y - IN };
+      const d = startDrag(layout, 'rot', ids, from, 'g')!;
+      const step = dragStep(d, turned(from, pivot, 35), {
+        shift: false,
+        snapTo: null,
+        aspectLocked: () => false,
+      });
+      preview(d, step.items, (item, xfrm) => relayoutItem(item, xfrm, e.session!.measurer));
+      const shownLayout = previewLayout(layout, d);
+      expect(e.exec({ type: 'setTransforms', items: step.items }).ok).toBe(true);
+      const after = e.session!.layout(0)!;
+      for (const id of ids) {
+        const got = cornersOf(findItem(shownLayout.items, id)!);
+        cornersOf(findItem(after.items, id)!).forEach((c, k) => {
+          expect(Math.abs(got[k]!.x - c.x)).toBeLessThan(2);
+          expect(Math.abs(got[k]!.y - c.y)).toBeLessThan(2);
+        });
+      }
+      expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    }
+    e.destroy();
   });
 });

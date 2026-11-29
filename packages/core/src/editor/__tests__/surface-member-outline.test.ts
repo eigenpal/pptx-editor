@@ -93,7 +93,8 @@ describe('a multiple selection on the slide', () => {
       ...overlay.querySelectorAll('.pptx-surface__group-outline, .pptx-surface__outline'),
     ];
     expect(painted[0]).toBe(common[0]!);
-    expect(overlay.querySelectorAll('.pptx-surface__handle').length).toBe(8);
+    // Eight box handles and the rotation handle.
+    expect(overlay.querySelectorAll('.pptx-surface__handle').length).toBe(9);
     // One shape alone keeps its outline on its box, under its own handles.
     e.setSelection({ kind: 'shapes', nodeIds: [ids[0]!] });
     const single = overlay.querySelector('.pptx-surface__outline')!;
