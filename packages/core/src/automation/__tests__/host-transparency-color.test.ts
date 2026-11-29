@@ -9,6 +9,7 @@ import { buildPptx, cell, shape, table } from '../../../../../scripts/fixtures/b
 import { readPptx, serializeXmlPart, xmlPartOf } from '../../store/index.ts';
 import {
   createServerAutomationHost,
+  type AutomationFillRead,
   type AutomationHandle,
   type AutomationHost,
   type AutomationOperation,
@@ -116,6 +117,11 @@ const transparency = (host: AutomationHost, id: string, value: number) =>
       fill: { kind: 'transparency', transparency: value },
     },
   ]);
+/** The fill of a `readFill` result. */
+function fillOf(value: AutomationValue | undefined): AutomationFillRead {
+  if (value?.kind !== 'fill') throw new Error(JSON.stringify(value));
+  return value.fill;
+}
 const readFill = (host: AutomationHost, id: string) =>
   ok(host, [{ op: 'readFill', shape: shapeOf(host, id) }])[0];
 
@@ -131,10 +137,7 @@ describe('a transparency write keeps the color element', () => {
     expect(xml).not.toMatch(/<p:spPr>(?:(?!<\/p:spPr>).)*<a:srgbClr/);
     const again = open(bytes);
     for (const h of [host, again])
-      expect(readFill(h, '2')).toEqual({
-        kind: 'fill',
-        fill: { ...(before as { fill: object }).fill, transparency: 0.4 },
-      });
+      expect(fillOf(readFill(h, '2'))).toEqual({ ...fillOf(before), transparency: 0.4 });
     // A second write changes the same `a:alpha`; 0 makes the color opaque again.
     transparency(again, '2', 0);
     expect(readFill(again, '2')).toMatchObject({ fill: { transparency: 0 } });
@@ -299,10 +302,7 @@ describe('a transparency write on an inherited or unusual color', () => {
       { op: 'setFill', shape: t, cell: at, fill: { kind: 'transparency', transparency: 0.5 } },
     ]);
     const [after] = ok(host, [{ op: 'readFill', shape: t, cell: at }]);
-    expect(after).toEqual({
-      kind: 'fill',
-      fill: { ...(before as { fill: object }).fill, transparency: 0.5 },
-    });
+    expect(fillOf(after)).toEqual({ ...fillOf(before), transparency: 0.5 });
   });
 
   test('a border write without a transparency keeps the alpha as it is', () => {
