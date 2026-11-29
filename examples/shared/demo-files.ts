@@ -543,28 +543,6 @@ function closeOnEscape(
 }
 
 /**
- * Close the side panel while it opens over the slide (a narrow window, shell.css) on Escape, as
- * the overlay rail does: focus goes back to the panel toggle when it was in the panel. A wide
- * window keeps the panel in the row, so Escape leaves it open. Returns the cleanup.
- */
-export function dismissPanelOverlay(options: {
-  /** The demo's root element (`.demo-root`), which holds the panel and its toggle. */
-  readonly root: () => HTMLElement | null;
-  readonly close: () => void;
-}): () => void {
-  if (typeof document === 'undefined') return () => {};
-  const overlay = (): HTMLElement | null => {
-    const el = options.root()?.querySelector<HTMLElement>('.pptx-panel') ?? null;
-    return el && getComputedStyle(el).position === 'absolute' ? el : null;
-  };
-  const toggle = (): HTMLElement | null =>
-    options.root()?.querySelector<HTMLElement>('.demo-panel-toggle') ?? null;
-  const onKey = closeOnEscape(overlay, toggle, options.close);
-  document.addEventListener('keydown', onKey);
-  return () => document.removeEventListener('keydown', onKey);
-}
-
-/**
  * Close the slide rail while it opens over the slide (a narrow window, shell.css), as a
  * dismissible overlay does: on Escape, on a press outside it and its toggle, and after a click
  * picks a slide. Escape gives focus back to the toggle when focus was in the rail; a picked

@@ -10,6 +10,7 @@
 // slide point reaches the stage with that point's client coordinates (`demo-geometry.ts`).
 // Layout uses the HarfBuzz measurer with the packaged substitute fonts, as the demo does.
 
+import { expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { PptxEditorInstance } from '@pptx-editor.dev/core/editor';
@@ -804,4 +805,30 @@ export function paintedText(match: RegExp): SVGTextElement | undefined {
 /** Whether a control is disabled, as Playwright's `toBeDisabled` reads it (`aria-disabled` too). */
 export function isDisabled(el: Element): boolean {
   return (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true';
+}
+
+// A failed `expect` match on a DOM node prints the node, and the printer follows the node into
+// its document and window. On a mounted demo that takes many seconds and gigabytes, and the
+// failure can then go missing, so the test passes. Match a short label of the node instead.
+
+/** A short label of a node for a match: its tag, `id`, and classes, or `null`. */
+export function nodeLabel(node: Element | null | undefined): string {
+  if (!node) return 'null';
+  const id = node.id ? `#${node.id}` : '';
+  const classes = [...node.classList].map((c) => `.${c}`).join('');
+  return `<${node.tagName.toLowerCase()}${id}${classes}>`;
+}
+
+/** Expect no node (`null` or `undefined`), without printing the node. */
+export function expectNone(node: Element | null | undefined): void {
+  expect(nodeLabel(node)).toBe('null');
+}
+
+/** Expect the same node, as `expect(actual).toBe(expected)` does, without printing either. */
+export function expectSame(
+  actual: Element | null | undefined,
+  expected: Element | null | undefined
+): void {
+  const want = `the expected node ${nodeLabel(expected)}`;
+  expect(actual === expected ? want : nodeLabel(actual)).toBe(want);
 }
