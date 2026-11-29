@@ -40,7 +40,7 @@ import { guideElements, SNAP_PX } from './surface-guides.ts';
 import { cropAt, cropOverlay, onCropImage, startCropDrag } from './surface-crop.ts';
 import type { CropDrag, CropHandle } from './surface-crop.ts';
 import { withHalos } from './surface-halo.ts';
-import { hitItem, inMultiple, inText, onBorder } from './surface-hit.ts';
+import { hitItem, inMultiple, inText, multiSelectBase, onBorder } from './surface-hit.ts';
 import { diagramPress } from './surface-diagram.ts';
 import { CaretScroll, fitZoom, outsideVeil } from './surface-view.ts';
 import { WheelPager } from './surface-wheel.ts';
@@ -613,10 +613,11 @@ export class SlideSurface {
     const id = inScope ?? this.#hit(p);
     const group = inScope ? scope : undefined;
     // A table: a caret in the cell, a cell range, or a grid line drag (surface-table.ts).
-    // Shift+click on a table adds it to a shape selection, as Shift+click on any shape does.
-    // A press on a shape of a multiple selection moves the whole selection, also on its text.
-    const moveAll = !e.shiftKey && inMultiple(sel, id, group, painting || this.editor.readOnly());
-    const addShape = (e.shiftKey && sel.kind === 'shapes') || moveAll;
+    // Shift or Cmd/Ctrl+click toggles a shape, also from text. A press on one of many moves all.
+    const multi = e.shiftKey || e.metaKey || e.ctrlKey;
+    const base = multi ? multiSelectBase(sel, id, scope) : sel;
+    const moveAll = !multi && inMultiple(sel, id, group, painting || this.editor.readOnly());
+    const addShape = (multi && base.kind === 'shapes') || moveAll;
     // The format painter paints a cell's word or a cell range, as on a text box.
     const table = id && !addShape ? this.#table.down(layout, id, p, e.shiftKey, painting) : null;
     if (table) {
@@ -656,7 +657,7 @@ export class SlideSurface {
     }
     // A click on a shape's text places the caret there; its border moves it. A viewer's click
     // places it only in linked text, where the link panel then opens; it edits nothing.
-    const textItem = id && !e.shiftKey && !moveAll ? itemById(layout, id) : undefined;
+    const textItem = id && !multi && !moveAll ? itemById(layout, id) : undefined;
     const at = textItem && this.#inText(textItem, p) ? pointAt(textItem, p.x, p.y) : undefined;
     const caret =
       at && textItem && (!this.editor.readOnly() || linkedAt(textItem, at)) ? at : undefined;
@@ -674,9 +675,8 @@ export class SlideSurface {
       e.preventDefault();
       return;
     }
-    const sameScope = sel.kind === 'shapes' && sel.group === group;
-    const current = sameScope ? sel.nodeIds : [];
-    const next = e.shiftKey
+    const current = base.kind === 'shapes' && base.group === group ? base.nodeIds : [];
+    const next = multi
       ? current.includes(id)
         ? current.filter((x) => x !== id)
         : [...current, id]

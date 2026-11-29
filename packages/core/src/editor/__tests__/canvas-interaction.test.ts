@@ -262,7 +262,7 @@ describe('the table context menu', () => {
           kind: 'cells',
           nodeId: 'f',
           anchor: { row: 0, column: 0 },
-          focus: { row: 1, column: 1 },
+          focus: { row: 0, column: 1 },
         },
       })
     ).toBe('table');
@@ -314,7 +314,7 @@ describe('the table context menu', () => {
       kind: 'cells',
       nodeId: 'f',
       anchor: { row: 0, column: 0 },
-      focus: { row: 1, column: 1 },
+      focus: { row: 0, column: 1 },
     };
     expect(contextMenuSelection(range, 'f', undefined, at)).toBeNull();
   });
@@ -428,12 +428,17 @@ describe('the surface', () => {
       target.dispatchEvent(ev as unknown as Event);
       return ev.defaultPrevented;
     };
-    const press = (x: number, y: number) =>
+    const press = (
+      x: number,
+      y: number,
+      mods: { shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean } = {}
+    ) =>
       stage.dispatchEvent(
         new win.MouseEvent('pointerdown', {
           clientX: px(x),
           clientY: px(y),
           button: 0,
+          ...mods,
           bubbles: true,
           cancelable: true,
         }) as unknown as Event
@@ -607,6 +612,88 @@ describe('the surface', () => {
     expect(doc.activeElement === (root as unknown as Node)).toBe(true);
     expect(e.exec({ type: 'undo' }).ok).toBe(true);
     expect(ids.map(xOf)).toEqual(before);
+    e.destroy();
+  });
+
+  test('Shift+click on another shape while editing text selects both shapes', async () => {
+    const { e, press, release } = await attached();
+    const [t, b] = [idOf(e, 'T'), idOf(e, 'B')];
+    e.setSelection({ kind: 'text', nodeId: t, anchor: caret(0, 2), focus: caret(0, 2) });
+    press(8.5 * IN, 1.5 * IN, { shiftKey: true });
+    release();
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t, b] });
+    // Shift+click on a table adds its graphic frame.
+    e.setSelection({ kind: 'text', nodeId: t, anchor: caret(0, 2), focus: caret(0, 2) });
+    press(6.5 * IN, 4 * IN + 370_840 / 2, { shiftKey: true });
+    release();
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t, tableId(e)] });
+    e.destroy();
+  });
+
+  test('Cmd/Ctrl+click on another shape while editing text selects both shapes', async () => {
+    const { e, press, release } = await attached();
+    const [t, b] = [idOf(e, 'T'), idOf(e, 'B')];
+    // On a Mac, Ctrl+click is a right-click, so only Cmd+click toggles there.
+    const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
+    for (const mods of mac ? [{ metaKey: true }] : [{ metaKey: true }, { ctrlKey: true }]) {
+      e.setSelection({ kind: 'text', nodeId: t, anchor: caret(0, 2), focus: caret(0, 2) });
+      press(8.5 * IN, 1.5 * IN, mods);
+      release();
+      expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t, b] });
+      // A second Cmd/Ctrl+click on the same shape removes it again.
+      press(8.5 * IN, 1.5 * IN, mods);
+      release();
+      expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t] });
+    }
+    e.destroy();
+  });
+
+  test('Shift+click on the text being edited still extends the text range', async () => {
+    const { e, press, release } = await attached();
+    const t = idOf(e, 'T');
+    e.setSelection({ kind: 'text', nodeId: t, anchor: caret(0, 2), focus: caret(0, 2) });
+    const c = caretAt(textItem(e), caret(1, 3))!;
+    press(c.x1, (c.y1 + c.y2) / 2, { shiftKey: true });
+    release();
+    expect(e.snapshot().selection).toEqual({
+      kind: 'text',
+      nodeId: t,
+      anchor: caret(0, 2),
+      focus: caret(1, 3),
+    });
+    e.destroy();
+  });
+
+  test('Shift+click from text in a group child adds a sibling in the same group', async () => {
+    const { e, press, release } = await attached();
+    const [g, g1, g2] = ['G', 'G1', 'G2'].map((n) => idOf(e, n));
+    e.setSelection({ kind: 'text', nodeId: g1, anchor: caret(0, 1), focus: caret(0, 1) });
+    press(2.5 * IN, 5.5 * IN, { shiftKey: true });
+    release();
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [g1, g2], group: g });
+    e.destroy();
+  });
+
+  test('Shift+click from a cell range adds the other shape; on the table it extends the range', async () => {
+    const { e, press, release } = await attached();
+    const [table, b] = [tableId(e), idOf(e, 'B')];
+    const at = { row: 0, column: 0 };
+    e.setSelection({ kind: 'cells', nodeId: table, anchor: at, focus: at });
+    press(8.5 * IN, 1.5 * IN, { shiftKey: true });
+    release();
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [table, b] });
+    // Shift+click on another cell of the same table extends the cell range. At 100 % zoom the
+    // press is far from the grid lines, which a table drags (surface-table.ts).
+    e.setZoom(1);
+    e.setSelection({ kind: 'cells', nodeId: table, anchor: at, focus: at });
+    press(7.5 * IN, 4 * IN + 370_840 / 2, { shiftKey: true });
+    release();
+    expect(e.snapshot().selection).toEqual({
+      kind: 'cells',
+      nodeId: table,
+      anchor: at,
+      focus: { row: 0, column: 1 },
+    });
     e.destroy();
   });
 
