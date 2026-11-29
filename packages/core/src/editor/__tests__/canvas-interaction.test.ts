@@ -262,7 +262,7 @@ describe('the table context menu', () => {
           kind: 'cells',
           nodeId: 'f',
           anchor: { row: 0, column: 0 },
-          focus: { row: 0, column: 1 },
+          focus: { row: 1, column: 1 },
         },
       })
     ).toBe('table');
@@ -314,7 +314,7 @@ describe('the table context menu', () => {
       kind: 'cells',
       nodeId: 'f',
       anchor: { row: 0, column: 0 },
-      focus: { row: 0, column: 1 },
+      focus: { row: 1, column: 1 },
     };
     expect(contextMenuSelection(range, 'f', undefined, at)).toBeNull();
   });
@@ -461,7 +461,7 @@ describe('the surface', () => {
           bubbles: true,
         }) as unknown as Event
       );
-    return { e, host, root, stage, input, key, press, release, move, dblclick };
+    return { e, host, root, stage, input, px, key, press, release, move, dblclick };
   }
 
   test('Tab on the slide selects shapes in turn; past the last one it lets the key go', async () => {
@@ -694,6 +694,89 @@ describe('the surface', () => {
       anchor: at,
       focus: { row: 0, column: 1 },
     });
+    e.destroy();
+  });
+
+  test('Cmd/Ctrl+click adds a shape from no selection, on its border, and keeps it on empty area', async () => {
+    const { e, press, release, move, px } = await attached();
+    const [t, b, table] = [idOf(e, 'T'), idOf(e, 'B'), tableId(e)];
+    const cmd = { metaKey: true };
+    // With nothing selected, Cmd+click selects a table as a shape, as it does a text box.
+    e.setSelection({ kind: 'none' });
+    press(6.5 * IN, 4 * IN + 370_840 / 2, cmd);
+    release();
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [table] });
+    // Cmd+click on the border band of the only selected shape removes it; it does not move it.
+    e.setSelection({ kind: 'shapes', nodeIds: [b] });
+    press(8 * IN, 1.5 * IN, cmd);
+    release();
+    expect(e.snapshot().selection).toEqual({ kind: 'none' });
+    // Cmd+click on empty slide area keeps the selection, as Shift+click does.
+    e.setSelection({ kind: 'shapes', nodeIds: [t, b] });
+    press(4 * IN, 3 * IN, cmd);
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t, b] });
+    // A Cmd+drag there adds the shapes that the marquee encloses.
+    move(9.5 * IN, 6.5 * IN);
+    const up = new win.MouseEvent('pointerup', {
+      clientX: px(9.5 * IN),
+      clientY: px(6.5 * IN),
+      ...cmd,
+      bubbles: true,
+    });
+    doc.dispatchEvent(up as unknown as Event);
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t, b, table] });
+    // From text, Cmd+click on empty area selects the edited shape, and a drag adds to it.
+    e.setSelection({ kind: 'text', nodeId: t, anchor: caret(0, 2), focus: caret(0, 2) });
+    press(4 * IN, 3 * IN, cmd);
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t] });
+    move(9.5 * IN, 6.5 * IN);
+    doc.dispatchEvent(up as unknown as Event);
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t, table] });
+    e.destroy();
+  });
+
+  test('Cmd/Ctrl on the edited shape border moves it; a modifier double-click selects no word', async () => {
+    const { e, stage, press, release, px } = await attached();
+    const [t, b] = [idOf(e, 'T'), idOf(e, 'B')];
+    e.setSelection({ kind: 'text', nodeId: t, anchor: caret(0, 2), focus: caret(0, 2) });
+    press(7 * IN, 1.5 * IN, { metaKey: true });
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t] });
+    release();
+    // Two fast Cmd+clicks add B and take it away again; the double-click after them does nothing.
+    press(8.5 * IN, 1.5 * IN, { metaKey: true });
+    release();
+    press(8.5 * IN, 1.5 * IN, { metaKey: true });
+    release();
+    const c = caretAt(textItem(e), caret(0, 3))!;
+    stage.dispatchEvent(
+      new win.MouseEvent('dblclick', {
+        clientX: px(c.x1),
+        clientY: px((c.y1 + c.y2) / 2),
+        metaKey: true,
+        bubbles: true,
+      }) as unknown as Event
+    );
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [t] });
+    expect(b).toBeDefined();
+    e.destroy();
+  });
+
+  test('the format painter on Shift+click paints only the pressed shape', async () => {
+    const { e, press, release } = await attached();
+    const [t, b] = [idOf(e, 'T'), idOf(e, 'B')];
+    e.setSelection({ kind: 'text', nodeId: t, anchor: caret(0, 0), focus: caret(0, 5) });
+    expect(e.exec({ type: 'toggleFormatPainter' }).ok).toBe(true);
+    press(8.5 * IN, 1.5 * IN, { shiftKey: true });
+    // The press selects the target, and the release paints that selection, so the title stays.
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [b] });
+    release();
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [b] });
+    // A shape source does not join its target either.
+    e.setSelection({ kind: 'shapes', nodeIds: [t] });
+    expect(e.exec({ type: 'toggleFormatPainter' }).ok).toBe(true);
+    press(8.5 * IN, 1.5 * IN, { shiftKey: true });
+    expect(e.snapshot().selection).toEqual({ kind: 'shapes', nodeIds: [b] });
+    release();
     e.destroy();
   });
 
