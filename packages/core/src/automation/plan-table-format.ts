@@ -159,9 +159,12 @@ export function setTableCellBorder(
     visible && line.color === undefined
       ? colorElementOf(child(child(child(anchor, 'a:tcPr'), `a:${name}`), 'a:solidFill'))
       : undefined;
-  const ownColor: NodeSpec | undefined = own
-    ? withOpacity(specOf(own), 1 - transparency)
-    : undefined;
+  // A write without a transparency keeps the alpha children as they are, not a rounded read.
+  const ownColor: NodeSpec | undefined = !own
+    ? undefined
+    : line.transparency === undefined
+      ? specOf(own)
+      : withOpacity(specOf(own), 1 - transparency);
   // CT_LineProperties children in schema order: fill, dash, join, head and tail ends.
   const xml = (el: CellLine): NodeSpec => {
     const spec = specFromXml(

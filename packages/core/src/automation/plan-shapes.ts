@@ -590,9 +590,10 @@ export function setFill(
       const opacity = 1 - numberIn(fill.transparency, 'transparency', 0, 1);
       // The color element stays as it is, with its theme link and transforms; only its alpha
       // changes (see color-alpha.ts). An inherited fill is copied into the shape first.
-      const own = colorElementOf(child(ctx.batch.element(at.part, props.id), 'a:solidFill'));
+      const ownFill = child(ctx.batch.element(at.part, props.id), 'a:solidFill');
+      const own = colorElementOf(ownFill);
       if (own) return setColorOpacity(ctx.batch, at.part, own, opacity);
-      if (at.el.kind === 'sp' || at.el.kind === 'pic')
+      if (!ownFill && (at.el.kind === 'sp' || at.el.kind === 'pic'))
         return patchShapeFormatProperties(ctx.batch, at.part, at.el.id, {
           kind: 'solid',
           opacity,

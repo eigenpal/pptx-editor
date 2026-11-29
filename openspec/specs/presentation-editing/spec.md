@@ -477,7 +477,7 @@ The automation fill of a picture (`p:pic`, ECMA-376 Part 1, 19.3.1.37) SHALL be 
 
 ### Requirement: Transparency keeps the color
 
-A transparency write without a new color SHALL keep the color element (`a:schemeClr`, CT_SchemeColor, ECMA-376 Part 1, 20.1.2.3.29, and the other color elements), its theme link, and its other color transforms. The write SHALL change only the alpha transforms of the color: one `a:alpha` (20.1.2.3.1, CT_PositiveFixedPercentage) holds the opacity, and `a:alphaMod` (20.1.2.3.2) and `a:alphaOff` (20.1.2.3.3) are removed, so a read gives the written value. This SHALL apply to the format pane and to automation writes of a shape fill, a shape line, a table cell fill, a table cell border, and a slide background.
+A transparency write without a new color SHALL keep the color element (`a:schemeClr`, CT_SchemeColor, ECMA-376 Part 1, 20.1.2.3.29, and the other color elements), its theme link, and its other color transforms. The write SHALL change only the alpha transforms of the color: one `a:alpha` (20.1.2.3.1, CT_PositiveFixedPercentage) holds the opacity, and `a:alphaMod` (20.1.2.3.2) and `a:alphaOff` (20.1.2.3.3) are removed, so a read gives the written value. This SHALL apply to the format pane and to automation writes of a shape fill, a shape line, a table cell fill, a table cell border, and a slide background, when the color is their own. A shape fill from a layout placeholder or the shape style SHALL be copied into the shape with its color element first. A line from the shape style and a cell fill from the table style take the color that they show.
 
 #### Scenario: Set the transparency of a theme color fill
 

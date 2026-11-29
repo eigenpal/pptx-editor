@@ -235,3 +235,83 @@ describe('a transparency write keeps the color element', () => {
     expect(read).toMatchObject({ background: { fill: { type: 'solid', transparency: 0.2 } } });
   });
 });
+
+describe('a transparency write on an inherited or unusual color', () => {
+  const PH = '<p:nvPr><p:ph type="body" idx="10"/></p:nvPr>';
+  const placeholder = (spPr: string): string =>
+    `<p:sp><p:nvSpPr><p:cNvPr id="2" name="P"/><p:cNvSpPr/>${PH}</p:nvSpPr><p:spPr>${spPr}</p:spPr>` +
+    '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>';
+  const STYLED_TABLE = '{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}';
+  const inherited = (): Uint8Array =>
+    buildPptx({
+      layouts: [
+        {
+          name: 'Themed Body',
+          shapes: placeholder(
+            '<a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm>' +
+              '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' +
+              fill(
+                '<a:schemeClr val="accent4"><a:lumMod val="50000"/><a:alphaMod val="80000"/></a:schemeClr>'
+              )
+          ),
+        },
+      ],
+      slides: [
+        {
+          layoutName: 'Themed Body',
+          shapes:
+            placeholder('') +
+            table({
+              id: 20,
+              ...box,
+              columns: [IN],
+              tblPr: `<a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>${STYLED_TABLE}</a:tableStyleId></a:tblPr>`,
+              rows:
+                '<a:tr h="370840">' +
+                cell('x', {
+                  tcPr: `<a:lnL w="12700">${fill('<a:schemeClr val="accent2"><a:alpha val="33333"/></a:schemeClr>')}</a:lnL>`,
+                }) +
+                '</a:tr>',
+            }),
+        },
+      ],
+    });
+
+  test('a fill from a layout placeholder is copied with its theme color', () => {
+    const host = open(inherited());
+    transparency(host, '2', 0.3);
+    const { xml, bytes } = saved(host);
+    expect(xml).toContain(
+      '<a:solidFill><a:schemeClr val="accent4"><a:lumMod val="50000"/><a:alpha val="70000"/></a:schemeClr></a:solidFill>'
+    );
+    expect(readFill(open(bytes), '2')).toMatchObject({
+      fill: { type: 'solid', transparency: 0.3 },
+    });
+  });
+
+  test('a cell fill from the table style takes the color it shows and reads back', () => {
+    const host = open(inherited());
+    const t = shapeOf(host, '20');
+    const at = { row: 0, column: 0 };
+    const [before] = ok(host, [{ op: 'readFill', shape: t, cell: at }]);
+    expect(before).toMatchObject({ fill: { type: 'solid', transparency: 0 } });
+    ok(host, [
+      { op: 'setFill', shape: t, cell: at, fill: { kind: 'transparency', transparency: 0.5 } },
+    ]);
+    const [after] = ok(host, [{ op: 'readFill', shape: t, cell: at }]);
+    expect(after).toEqual({
+      kind: 'fill',
+      fill: { ...(before as { fill: object }).fill, transparency: 0.5 },
+    });
+  });
+
+  test('a border write without a transparency keeps the alpha as it is', () => {
+    const host = open(inherited());
+    const t = shapeOf(host, '20');
+    const at = { row: 0, column: 0 };
+    ok(host, [{ op: 'setTableCellBorder', shape: t, cell: at, side: 'left', line: { weight: 2 } }]);
+    expect(saved(host).xml).toMatch(
+      /<a:lnL w="25400"[^>]*><a:solidFill><a:schemeClr val="accent2"><a:alpha val="33333"\/><\/a:schemeClr><\/a:solidFill>/
+    );
+  });
+});
