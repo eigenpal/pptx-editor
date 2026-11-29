@@ -315,3 +315,13 @@ describe('a transparency write on an inherited or unusual color', () => {
     );
   });
 });
+
+test('a background write without a transparency keeps the alpha children as they are', () => {
+  const host = open();
+  const [slide] = ok(host, [{ op: 'getSlide', key: { index: 0 } }]);
+  if (slide?.kind !== 'handle') throw new Error('no slide');
+  ok(host, [{ op: 'setBackground', owner: slide.handle, background: { kind: 'solid' } }]);
+  expect(saved(host).xml).toContain(
+    '<a:schemeClr val="bg2"><a:lumMod val="90000"/><a:alphaMod val="50000"/></a:schemeClr>'
+  );
+});

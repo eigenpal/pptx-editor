@@ -306,7 +306,9 @@ function setSolid(
   // An own solid color keeps its theme color and transforms; only its alpha changes.
   const own = colorElement(ownFill(ctx, owner.part, 'solidFill'));
   if (own) {
-    const color = withOpacity(specOf(own), 1 - transparency);
+    // A write without a transparency keeps the alpha children as they are, not a rounded read.
+    const color =
+      write.transparency === undefined ? specOf(own) : withOpacity(specOf(own), 1 - transparency);
     return writeFill(ctx, owner.part, {
       ns: NS.a,
       local: 'solidFill',

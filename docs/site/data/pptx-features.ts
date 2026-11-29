@@ -423,7 +423,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Apply solid colors or gradients. Set the transparency of a solid fill; the fill keeps its theme color and color transforms, and a new fill color keeps the transparency. Edit gradient stops, opacity, and direction without replacing unrelated properties. Gradient colors, focus, tiling, and rotation can differ from the reference. Rectangle and shape gradients can show seams or bands.',
+      'Apply solid colors or gradients. Set the transparency of a solid fill. The fill keeps its theme color and color transforms, and a new fill color keeps the transparency. Edit gradient stops, opacity, and direction without replacing unrelated properties. Gradient colors, focus, tiling, and rotation can differ from the reference. Rectangle and shape gradients can show seams or bands.',
   },
   {
     id: 'fills-lines.pattern-picture',
