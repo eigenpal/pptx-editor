@@ -339,6 +339,52 @@ describe('automation host: table cell fill', () => {
   });
 });
 
+describe('automation host: table cell fill transparency', () => {
+  test('a transparency on a gradient or pattern cell fill refuses and keeps the fill', () => {
+    const gradient =
+      '<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="C00000"/></a:gs>' +
+      '<a:gs pos="100000"><a:srgbClr val="FFC000"/></a:gs></a:gsLst></a:gradFill>';
+    const pattern =
+      '<a:pattFill prst="ltUpDiag"><a:fgClr><a:srgbClr val="1F4E79"/></a:fgClr>' +
+      '<a:bgClr><a:srgbClr val="DEEBF7"/></a:bgClr></a:pattFill>';
+    const tc = (fill: string) =>
+      '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p>' +
+      `</a:txBody><a:tcPr>${fill}</a:tcPr></a:tc>`;
+    const host = open(
+      buildPptx({
+        slides: [
+          {
+            layout: 'blank',
+            shapes: table({
+              id: 2,
+              x: 0,
+              y: 0,
+              cx: 1_828_800,
+              cy: 370_840,
+              columns: [914_400, 914_400],
+              tblPr: '<a:tblPr/>',
+              rows: `<a:tr h="370840">${tc(gradient)}${tc(pattern)}</a:tr>`,
+            }),
+          },
+        ],
+      })
+    );
+    const t = tableOf(host);
+    for (const [column, type] of [
+      [0, 'gradient'],
+      [1, 'pattern'],
+    ] as const) {
+      const cell = { row: 0, column };
+      expect(
+        refused(host, [
+          { op: 'setFill', shape: t, fill: { kind: 'transparency', transparency: 0.5 }, cell },
+        ])
+      ).toBe('unsupported-content');
+      expect(ok(host, [{ op: 'readFill', shape: t, cell }])[0]).toMatchObject({ fill: { type } });
+    }
+  });
+});
+
 describe('automation host: table structure edits in a collaboration room', () => {
   /** Merge two filled cells through a host over a store, and read the table frame. */
   function frameAfterMerge(collaborating: boolean): Element {

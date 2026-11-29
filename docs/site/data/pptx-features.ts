@@ -910,7 +910,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'premium',
     notes:
-      'Automate presentation edits on servers or in live editors with @pptx-editor.dev/editor-api under the EigenPal Pro License. The API implements a selected Office.js subset with batched operations. Server image rendering requires a rasterizer supplied by your application. `shapes.addPicture` adds PNG, JPEG, or GIF pictures. SDK extensions add slide duplication, sections, speaker notes, comments, charts, transitions, headers and footers, highlight, and paragraph spacing.',
+      'Automate presentation edits on servers or in live editors with @pptx-editor.dev/editor-api under the EigenPal Pro License. The API implements a selected Office.js subset with batched operations. Server image rendering requires a rasterizer supplied by your application. `shapes.addPicture` adds PNG, JPEG, or GIF pictures. The fill of a picture is its shape fill, behind the image. SDK extensions add slide duplication, sections, speaker notes, comments, charts, transitions, headers and footers, highlight, and paragraph spacing.',
     docsLink: '/docs/editor-api',
   },
 

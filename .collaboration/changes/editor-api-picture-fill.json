@@ -1,0 +1,12 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The automation readFill operation of a picture now reads the resolved fill of its p:spPr, the fill that setFill already wrote. A transparency write on a gradient or pattern fill of a shape or a table cell now refuses, so it does not write a solid fill over it. No new XML is written. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/automation/__tests__/host-picture-fill.test.ts",
+    "packages/editor-api/src/__tests__/scenarios.test.ts",
+    "packages/editor-api/src/__tests__/scenarios-editor.test.ts"
+  ]
+}

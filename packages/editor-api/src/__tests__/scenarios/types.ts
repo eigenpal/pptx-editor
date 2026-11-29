@@ -23,7 +23,8 @@ export type FixtureName =
   | 'text-runs'
   | 'gradients'
   | 'shape-effects-presets'
-  | 'chart-data';
+  | 'chart-data'
+  | 'picture-shape-fill';
 
 /** Each fixture a scenario may name, for runners that preload them. */
 export const FIXTURES: readonly FixtureName[] = [
@@ -34,6 +35,7 @@ export const FIXTURES: readonly FixtureName[] = [
   'gradients',
   'shape-effects-presets',
   'chart-data',
+  'picture-shape-fill',
 ];
 
 /** What a runner hands a script besides the context: decks as base64, as an add-in gets them. */

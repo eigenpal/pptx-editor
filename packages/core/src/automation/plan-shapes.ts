@@ -576,8 +576,13 @@ export function setFill(
     if (fill.kind === 'image')
       return replaceFill(ctx, at.part, props, pictureFill(ctx, at.part, fill.base64));
     if (fill.kind === 'transparency') {
+      // Only a solid fill takes a transparency: a gradient or a pattern also reads a color, and
+      // a solid fill in its color would replace it.
       const current = readFill(ctx, ref);
-      const color = current.kind === 'fill' ? current.fill.foregroundColor : null;
+      const color =
+        current.kind === 'fill' && current.fill.type === 'solid'
+          ? current.fill.foregroundColor
+          : null;
       if (!color)
         throw new AutomationFailure('unsupported-content', 'the fill is not solid', 'transparency');
       return replaceFill(

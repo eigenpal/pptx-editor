@@ -419,6 +419,22 @@ Detailed gradient, shadow, and reflection edits SHALL preserve source XML for un
 - **THEN** scale, skew, alignment, unrelated effects, and unknown content remain unchanged
 - **AND** one undo restores the previous value
 
+### Requirement: Picture shape fill automation
+
+The automation fill of a picture (`p:pic`, ECMA-376 Part 1, 19.3.1.37) SHALL be its shape fill: the fill of `p:spPr` (19.3.1.44), with placeholder inheritance, or else the fill of the shape style (`p:style`, 19.3.1.46). Reads and writes SHALL use that same fill. The image (`p:blipFill`, 19.3.1.4) SHALL NOT change.
+
+#### Scenario: Write and read the fill of a picture
+
+- **WHEN** a script sets a solid color and a transparency on a picture's fill, and saves and reopens
+- **THEN** the fill reads back that color and transparency
+- **AND** the picture keeps its image
+
+#### Scenario: Clear an inherited picture fill
+
+- **WHEN** a script clears the fill of a picture that inherits a fill from a layout placeholder
+- **THEN** the picture's own `p:spPr` gets `a:noFill`, and the fill reads `NoFill`
+- **AND** the layout and the other pictures on it keep their fills
+
 ### Requirement: Inspector draft targets
 
 Inspector drafts SHALL remain bound to their document, part, object, and property identities. Selection changes SHALL discard stale drafts. Invalid or unsupported edits SHALL provide a reason without changing the document.

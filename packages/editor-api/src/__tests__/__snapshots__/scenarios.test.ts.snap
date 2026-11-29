@@ -3969,3 +3969,61 @@ exports[`scenarios on the server runtime shapes.add-chart 1`] = `
   },
 }
 `;
+
+exports[`scenarios on the server runtime shapes.picture-shape-fill 1`] = `
+{
+  "readBack": [
+    {
+      "color": "#C00000",
+      "name": "Picture 2",
+      "transparency": 0.25,
+      "type": "Solid",
+    },
+    {
+      "color": "",
+      "name": "Picture 3",
+      "transparency": 0,
+      "type": "NoFill",
+    },
+    {
+      "color": "#4472C4",
+      "name": "Picture Placeholder 2",
+      "transparency": 0.5,
+      "type": "Solid",
+    },
+    {
+      "color": "",
+      "name": "Picture Placeholder 3",
+      "transparency": 0,
+      "type": "NoFill",
+    },
+  ],
+  "status": "ok",
+  "value": [
+    {
+      "color": "#C00000",
+      "name": "Picture 2",
+      "transparency": 0.25,
+      "type": "Solid",
+    },
+    {
+      "color": "",
+      "name": "Picture 3",
+      "transparency": 0,
+      "type": "NoFill",
+    },
+    {
+      "color": "#4472C4",
+      "name": "Picture Placeholder 2",
+      "transparency": 0.5,
+      "type": "Solid",
+    },
+    {
+      "color": "",
+      "name": "Picture Placeholder 3",
+      "transparency": 0,
+      "type": "NoFill",
+    },
+  ],
+}
+`;

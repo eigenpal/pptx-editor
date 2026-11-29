@@ -47,6 +47,27 @@ async function endpointsRead(context: RequestContext): Promise<Json> {
   };
 }
 
+/**
+ * The shape fill (`p:spPr`, ECMA-376 Part 1, 19.3.1.44) of the first two pictures of the first
+ * two slides of `picture-shape-fill`: own fills on slide 1, layout placeholder fills on slide 2.
+ */
+async function pictureFillsRead(context: RequestContext): Promise<Json> {
+  const out: Json[] = [];
+  for (const index of [0, 1]) {
+    const shapes = context.presentation.slides.getItemAt(index).shapes;
+    shapes.load('items/name,items/fill/type,items/fill/foregroundColor,items/fill/transparency');
+    await context.sync();
+    for (const shape of shapes.items.slice(0, 2))
+      out.push({
+        name: shape.name,
+        type: shape.fill.type,
+        color: shape.fill.foregroundColor,
+        transparency: shape.fill.transparency,
+      });
+  }
+  return out;
+}
+
 export const FORMAT_SCENARIOS: readonly Scenario[] = [
   {
     name: 'shapes.line-endpoint-types',
@@ -124,5 +145,48 @@ export const FORMAT_SCENARIOS: readonly Scenario[] = [
       return after;
     },
     readBack: effectsRead,
+  },
+  {
+    // A picture (19.3.1.37 pic) has an image (`p:blipFill`, 19.3.1.4) and a shape fill
+    // (`p:spPr`). ShapeFill reads and writes the shape fill; the image stays.
+    name: 'shapes.picture-shape-fill',
+    area: 'images',
+    deck: 'picture-shape-fill',
+    writes: true,
+    async script(context) {
+      const before = await pictureFillsRead(context);
+      same(
+        before,
+        [
+          { name: 'Picture 2', type: 'Solid', color: '#4472C4', transparency: 0 },
+          { name: 'Picture 3', type: 'Gradient', color: '#FFE699', transparency: 0 },
+          { name: 'Picture Placeholder 2', type: 'Solid', color: '#4472C4', transparency: 0 },
+          { name: 'Picture Placeholder 3', type: 'Gradient', color: '#FFE699', transparency: 0 },
+        ],
+        'picture shape fills before editing'
+      );
+      const own = context.presentation.slides.getItemAt(0).shapes;
+      const placed = context.presentation.slides.getItemAt(1).shapes;
+      own.getItemAt(0).fill.setSolidColor('#C00000');
+      own.getItemAt(0).fill.transparency = 0.25;
+      own.getItemAt(1).fill.clear();
+      // An inherited fill: the transparency keeps the layout's color, and clear turns it off.
+      placed.getItemAt(0).fill.transparency = 0.5;
+      placed.getItemAt(1).fill.clear();
+      await context.sync();
+      const after = await pictureFillsRead(context);
+      same(
+        after,
+        [
+          { name: 'Picture 2', type: 'Solid', color: '#C00000', transparency: 0.25 },
+          { name: 'Picture 3', type: 'NoFill', color: '', transparency: 0 },
+          { name: 'Picture Placeholder 2', type: 'Solid', color: '#4472C4', transparency: 0.5 },
+          { name: 'Picture Placeholder 3', type: 'NoFill', color: '', transparency: 0 },
+        ],
+        'picture shape fills after editing'
+      );
+      return after;
+    },
+    readBack: pictureFillsRead,
   },
 ];

@@ -44,6 +44,13 @@ export function fraction(value: unknown, target: string): number {
 /**
  * The fill of a shape.
  *
+ * @remarks
+ * For a picture (`p:pic`, CT_Picture, ECMA-376 Part 1, 19.3.1.37), this is its shape fill: the
+ * fill of `p:spPr` (19.3.1.44, CT_ShapeProperties), with placeholder inheritance, or else the
+ * fill of the shape style (`p:style`, 19.3.1.46). It shows behind
+ * the transparent areas of the image. The image (`p:blipFill`, 19.3.1.4) is not a fill: a
+ * picture with no shape fill reads `NoFill`, and `clear` keeps the image.
+ *
  * @public
  */
 export class ShapeFill extends ModelObject {
@@ -65,7 +72,10 @@ export class ShapeFill extends ModelObject {
       color: text(value, this.at('foregroundColor')),
     });
   }
-  /** The transparency of a solid fill, from 0 (opaque) to 1 (clear). */
+  /**
+   * The transparency of a solid fill, from 0 (opaque) to 1 (clear). A write to a fill that is not
+   * solid, such as a gradient or a pattern, refuses with `NotSupported` and keeps the fill.
+   */
   get transparency(): number {
     return this.loadedProperty('transparency');
   }
