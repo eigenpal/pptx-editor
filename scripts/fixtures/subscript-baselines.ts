@@ -1,6 +1,6 @@
 // The `subscript-baselines` fixture: held-out subscripts (`a:rPr@baseline` < 0,
 // `CT_TextCharacterProperties`, ECMA-376 Part 1, 21.1.2.3.9) for the subscript placement rule
-// (`subscriptRise` in `packages/core/src/layout/text/line-metrics.ts`). That rule was measured on
+// (`scriptRise` in `packages/core/src/layout/text/line-metrics.ts`). That rule was measured on
 // `caps-scripts`, `font-effects`, and `text-runs` (Carlito only). This deck uses four open fonts,
 // sizes from 8 to 72 pt, offsets from -5 % to -80 %, line breaks, paragraph spacing and line
 // spacing (`a:spcBef`, `a:lnSpc`), middle and bottom anchors, fractional shape positions,

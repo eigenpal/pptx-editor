@@ -35,6 +35,17 @@ const HALF_POINTS: readonly (readonly [number, number, number])[] = [
   [34, -25, 8], [38, -25, 9], [42, -25, 10],
 ]; // prettier-ignore
 
+function shapeXml(bodyPr: string, size: number): string {
+  const run = (baseline: number, text: string): string =>
+    `<a:r><a:rPr lang="en-US" sz="${size}"${baseline ? ` baseline="${baseline}"` : ''}/><a:t>${text}</a:t></a:r>`;
+  return (
+    '<p:sp><p:nvSpPr><p:cNvPr id="2" name="S"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>' +
+    '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="6000000" cy="4000000"/></a:xfrm>' +
+    `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody>${bodyPr}` +
+    `<a:lstStyle/><a:p>${run(0, 'H')}${run(-25000, 'sub')}${run(0, 'O')}</a:p></p:txBody></p:sp>`
+  );
+}
+
 const drop = (size: number, offset: number): number => 0 - scriptRise(offset, size) / EMU_PER_PT;
 
 describe('subscript baselines', () => {
@@ -47,6 +58,40 @@ describe('subscript baselines', () => {
     const off = HALF_POINTS.filter(([size, offset, ref]) => drop(size, offset) !== ref);
     expect(off.map(([size]) => size)).toEqual([6, 18, 26]);
     for (const [size, offset, ref] of off) expect(drop(size, offset) - ref).toBe(1);
+  });
+
+  test('a fractional percentage drops as the whole percent (subscript-baselines, slide 4)', () => {
+    // [size (pt), offset (%), reference drop (pt)]: Carlito and Liberation Sans agree.
+    const cases = [
+      [10, -24.5, 2],
+      [10, -25.5, 2],
+      [30, -24.833, 7],
+      [30, -25.167, 7],
+    ] as const;
+    for (const [size, offset, ref] of cases)
+      expect([size, offset, drop(size, offset)]).toEqual([size, offset, ref]);
+    // 18 pt at -24.722 % and -25.278 % drop as 18 pt at -25 %: on the 4.5 pt half point, 1 pt low.
+    expect(drop(18, -24.722)).toBe(drop(18, -25));
+    expect(drop(18, -25.278)).toBe(drop(18, -25));
+  });
+
+  test('autofit scales the size first: 24 pt at 62.5 % and -25 % drops 3 pt', () => {
+    const r = readPptx(
+      buildPptx({
+        slides: [
+          {
+            shapes: shapeXml('<a:bodyPr><a:normAutofit fontScale="62500"/></a:bodyPr>', 2400),
+            layout: 'blank',
+          },
+        ],
+      })
+    );
+    if (!r.ok) throw new Error('open failed');
+    const shape = layoutSlide(resolveSlide(r.pkg, 0)!, createFixedMeasurer()).items.find(
+      (it) => it.kind === 'shape'
+    );
+    const line = (shape as { text?: TextLayout } | undefined)!.text!.lines[0];
+    expect(line.runs.find((g) => g.text === 'sub')!.rise).toBe(-3 * EMU_PER_PT);
   });
 
   test('a small offset never raises a subscript, and no offset gives no rise', () => {
