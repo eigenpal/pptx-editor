@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { GlobalWindow } from 'happy-dom';
 import { PNG } from 'pngjs';
 import { buildPptx, shape, solid } from '../../../../../scripts/fixtures/builder.ts';
 import { readPptx, serializeXmlPart, xmlPartOf } from '../../store/index.ts';
@@ -21,7 +22,7 @@ import {
   validatePicturePropertiesDraft,
 } from '../picture-fields.ts';
 import type { EditorCommand } from '../../contracts/index.ts';
-import { cropAt, startCropDrag } from '../surface-crop.ts';
+import { cropAt, cropBack, startCropDrag } from '../surface-crop.ts';
 import { itemById } from '../surface.ts';
 
 const IN = 914_400;
@@ -211,6 +212,69 @@ describe('crop', () => {
     const out = cropAt(left, { x: -9000 * IN, y: 2 * IN });
     expect(out.kind === 'rect' && out.left).toBe(-100_000);
     expect(e.can({ type: 'cropImage', crop: out }).ok).toBe(true);
+  });
+});
+
+describe('a crop drag back where it started', () => {
+  const win = new GlobalWindow();
+  afterAll(() => win.happyDOM.close());
+
+  test('cropBack: the pointer back at the press gives the start crop', async () => {
+    const e = await openSelected(pic(2, { crop: '<a:srcRect l="10000" r="5000"/>' }));
+    const item = itemById(e.session!.layout(0), nodeOf(e))!;
+    const left = startCropDrag(item, 'w', { x: IN, y: 2 * IN }, 'g1')!;
+    expect(cropBack(left, { x: IN, y: 2 * IN })).toBe(true);
+    expect(cropBack(left, { x: 1.5 * IN, y: 2 * IN })).toBe(false);
+    const move = startCropDrag(item, 'move', { x: 2 * IN, y: 2 * IN }, 'g2')!;
+    expect(cropBack(move, { x: 2 * IN, y: 2 * IN })).toBe(true);
+    expect(cropBack(move, { x: 2.5 * IN, y: 2 * IN })).toBe(false);
+  });
+
+  test('a crop handle and an image move dragged out and back leave no undo step', async () => {
+    const g = globalThis as { ResizeObserver?: unknown };
+    g.ResizeObserver ??= (win as unknown as { ResizeObserver: unknown }).ResizeObserver;
+    const doc = win.document as unknown as Document;
+    const e = await open();
+    const host = doc.createElement('div') as unknown as HTMLElement;
+    doc.body.append(host as unknown as Node);
+    e.attach(host);
+    e.setZoom(1);
+    const stage = host.querySelector('.pptx-surface__stage') as HTMLElement;
+    stage.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 1280, bottom: 720, width: 1280, height: 720 }) as DOMRect;
+    const px = (emu: number) => (emu / e.session!.layout(0)!.slide.width) * 1280;
+    const pointer = (type: string, target: EventTarget, x: number, y: number) =>
+      target.dispatchEvent(
+        new win.MouseEvent(type, {
+          clientX: px(x),
+          clientY: px(y),
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          bubbles: true,
+          cancelable: true,
+        }) as unknown as Event
+      );
+    select(e);
+    expect(e.exec({ type: 'toggleCrop' }).ok).toBe(true);
+    const before = slideXml(e);
+    // The left crop handle, at the middle of the frame's left edge.
+    const handle = host.querySelector('[data-crop-handle="w"]')!;
+    pointer('pointerdown', handle, IN, 2.5 * IN);
+    pointer('pointermove', doc, 2 * IN, 2.5 * IN);
+    expect(slideXml(e)).not.toBe(before);
+    pointer('pointermove', doc, IN, 2.5 * IN);
+    pointer('pointerup', doc, IN, 2.5 * IN);
+    expect(slideXml(e)).toBe(before);
+    expect(e.snapshot().canUndo).toBe(false);
+    // A drag on the image moves the image in the frame, and back.
+    pointer('pointerdown', stage, 3 * IN, 2.5 * IN);
+    pointer('pointermove', doc, 3.5 * IN, 2.5 * IN);
+    expect(slideXml(e)).not.toBe(before);
+    pointer('pointermove', doc, 3 * IN, 2.5 * IN);
+    pointer('pointerup', doc, 3 * IN, 2.5 * IN);
+    expect(slideXml(e)).toBe(before);
+    expect(e.snapshot().canUndo).toBe(false);
+    e.destroy();
   });
 });
 

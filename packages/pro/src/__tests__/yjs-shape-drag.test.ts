@@ -5,6 +5,7 @@ import { createPptxEditor, type PptxEditorInstance } from '@pptx-editor.dev/core
 import { canonicalPackageFingerprint } from '@pptx-editor.dev/core/store';
 import { buildPptx, shape, solid } from '../../../../scripts/fixtures/builder.ts';
 import { collaborationModule, createYjsCollaborationSession } from '../index.ts';
+import { joinedWrites, type AttributeWrite } from '../collaboration/yjs/undo-repair.ts';
 
 // A pointer drag of a shape on one of two editors on linked Y.Docs: the peer gets nothing while
 // the pointer moves, one update set on release, and both replicas converge. One undo on the
@@ -34,6 +35,8 @@ const deck = (): Uint8Array =>
             cx: IN,
             cy: IN,
             fill: solid('ED7D31'),
+            // An arrow: its adjust handles drag (`setAdjustments`).
+            prst: 'rightArrow',
           }),
       },
     ],
@@ -229,5 +232,109 @@ describe('the turn of a multiple selection in a collaboration room', () => {
     expect(xfrmOf(b)).toMatchObject({ x: IN, y: IN });
     expect(fingerprint(a)).toBe(fingerprint(b));
     done();
+  });
+
+  test('a resize released where it started sends nothing and leaves no undo step', async () => {
+    const { a, b, host, sent, pointer, done } = await room();
+    const id = a.session!.layout(0)!.items[0]!.element.nodeId;
+    a.setSelection({ kind: 'shapes', nodeIds: [id] });
+    const h = host.querySelector('[data-handle="se"]')!;
+    pointer('pointerdown', h, 3 * IN, 2 * IN);
+    sent.count = 0;
+    pointer('pointermove', doc, 4 * IN, 3 * IN);
+    pointer('pointermove', doc, 3 * IN, 2 * IN);
+    pointer('pointerup', doc, 3 * IN, 2 * IN);
+    expect(sent.count).toBe(0);
+    expect(a.snapshot().canUndo).toBe(false);
+    expect(fingerprint(a)).toBe(fingerprint(b));
+    done();
+  });
+
+  test('an adjust drag back where it started converges and leaves no undo step', async () => {
+    const { a, b, host, dragA, release, done } = await room();
+    // An adjust drag reads the held button: a move with none ends it.
+    const width = a.session!.layout(0)!.slide.width;
+    const pointer = (type: string, target: EventTarget, x: number, y: number) =>
+      target.dispatchEvent(
+        new win.MouseEvent(type, {
+          clientX: (x / width) * 1280,
+          clientY: (y / width) * 1280,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          bubbles: true,
+          cancelable: true,
+        }) as unknown as Event
+      );
+    // A real edit first: the undo after the adjust drag must revert it.
+    dragA();
+    release();
+    const arrow = a.session!.layout(0)!.items[1]!;
+    a.setSelection({ kind: 'shapes', nodeIds: [arrow.element.nodeId] });
+    const before = fingerprint(a);
+    const d = host.querySelector('[data-adjust-handle="1"]')!;
+    const drawn = d.getAttribute('d');
+    // The diamond's path starts 5 px above its center.
+    const [, x, y] = /^M(\S+) (\S+)L/.exec(d.getAttribute('d')!)!.map(Number);
+    const at = { x: x!, y: y! + 5 * 9525 };
+    pointer('pointerdown', d, at.x, at.y);
+    pointer('pointermove', doc, at.x - 0.4 * IN, at.y);
+    expect(fingerprint(b)).not.toBe(before);
+    pointer('pointermove', doc, at.x, at.y);
+    pointer('pointerup', doc, at.x, at.y);
+    // The deck is as it was on both replicas, and the head handle is back at the press.
+    expect(host.querySelector('[data-adjust-handle="1"]')!.getAttribute('d')).toBe(drawn);
+    expect(fingerprint(a)).toBe(before);
+    expect(fingerprint(b)).toBe(before);
+    // The next undo reverts the move of A: the adjust drag left no step.
+    expect(a.exec({ type: 'undo' }).ok).toBe(true);
+    expect(xfrmOf(a)).toMatchObject({ x: IN, y: IN });
+    expect(xfrmOf(b)).toMatchObject({ x: IN, y: IN });
+    expect(a.snapshot().canUndo).toBe(false);
+    expect(fingerprint(a)).toBe(fingerprint(b));
+    done();
+  });
+
+  test('steps of one gesture that net to zero leave no undo step in the room', async () => {
+    // Nudges of one selection are one gesture, as the steps of a table grid line drag are.
+    const { a, b, dragA, release, done } = await room();
+    dragA();
+    release();
+    const id = a.session!.layout(0)!.items[0]!.element.nodeId;
+    a.setSelection({ kind: 'shapes', nodeIds: [id] });
+    const at = { ...xfrmOf(a) };
+    expect(a.exec({ type: 'nudge', dx: 9525, dy: 0 }).ok).toBe(true);
+    expect(a.exec({ type: 'nudge', dx: 0, dy: 9525 }).ok).toBe(true);
+    expect(a.exec({ type: 'nudge', dx: -9525, dy: -9525 }).ok).toBe(true);
+    expect(xfrmOf(a)).toMatchObject({ x: at.x, y: at.y });
+    expect(xfrmOf(b)).toMatchObject({ x: at.x, y: at.y });
+    // The next undo reverts the drag: the nudges left no step.
+    expect(a.exec({ type: 'undo' }).ok).toBe(true);
+    expect(xfrmOf(a)).toMatchObject({ x: IN, y: IN });
+    expect(xfrmOf(b)).toMatchObject({ x: IN, y: IN });
+    expect(a.snapshot().canUndo).toBe(false);
+    expect(fingerprint(a)).toBe(fingerprint(b));
+    // Redo puts the drag back, where the nudges left the shape.
+    expect(a.exec({ type: 'redo' }).ok).toBe(true);
+    expect(xfrmOf(a)).toMatchObject({ x: at.x, y: at.y });
+    expect(xfrmOf(b)).toMatchObject({ x: at.x, y: at.y });
+    expect(fingerprint(a)).toBe(fingerprint(b));
+    done();
+  });
+});
+
+describe('joinedWrites', () => {
+  test('keeps the value before the first step and the value after the second, per key', () => {
+    const map = new Y.Doc().getMap('attrs') as Y.Map<unknown>;
+    const first: AttributeWrite[] = [[map, 'x', '0', '5']];
+    const then: AttributeWrite[] = [
+      [map, 'x', '5', '5'],
+      [map, 'y', '1', '1'],
+    ];
+    expect(joinedWrites(first, then)).toEqual([
+      [map, 'x', '0', '5'],
+      [map, 'y', '1', '1'],
+    ]);
+    // The first step's list stays as it was.
+    expect(first).toEqual([[map, 'x', '0', '5']]);
   });
 });

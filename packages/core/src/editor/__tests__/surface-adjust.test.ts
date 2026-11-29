@@ -9,10 +9,12 @@ import { apply, presetHandles, type LayoutItem } from '../../layout/index.ts';
 import { createPptxEditor, type PptxEditorInstance } from '../index.ts';
 import {
   adjustAt,
+  adjustBack,
   adjustDragLive,
   adjustHandleElements,
   startAdjustDrag,
 } from '../surface-adjust.ts';
+import { serializeXmlPart, xmlPartOf } from '../../store/index.ts';
 import { itemById } from '../surface.ts';
 
 const shape = (id: number, name: string, prst: string): string =>
@@ -108,5 +110,75 @@ describe('adjust drag', () => {
     expect(startAdjustDrag(item(e, 'Arrow'), 5, 'g1')).toBeNull();
     expect(startAdjustDrag(item(e, 'Box'), 0, 'g1')).toBeNull();
     expect(startAdjustDrag(undefined, 0, 'g1')).toBeNull();
+  });
+});
+
+describe('an adjust drag back where it started', () => {
+  /** The editor on a surface in the DOM, with pointer events at slide points. */
+  async function attached() {
+    const g = globalThis as { ResizeObserver?: unknown };
+    g.ResizeObserver ??= (win as unknown as { ResizeObserver: unknown }).ResizeObserver;
+    const doc = win.document as unknown as Document;
+    const e = await open();
+    const host = doc.createElement('div') as unknown as HTMLElement;
+    doc.body.append(host as unknown as Node);
+    e.attach(host);
+    e.setZoom(1);
+    const stage = host.querySelector('.pptx-surface__stage') as HTMLElement;
+    stage.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 1280, bottom: 720, width: 1280, height: 720 }) as DOMRect;
+    const px = (emu: number) => (emu / e.session!.layout(0)!.slide.width) * 1280;
+    const pointer = (type: string, target: EventTarget, p: { x: number; y: number }) =>
+      target.dispatchEvent(
+        new win.MouseEvent(type, {
+          clientX: px(p.x),
+          clientY: px(p.y),
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          bubbles: true,
+          cancelable: true,
+        }) as unknown as Event
+      );
+    const xml = () =>
+      serializeXmlPart(xmlPartOf(e.session!.store.package, e.session!.info.slides[0].partName)!);
+    const diamond = (i: number) => host.querySelector(`[data-adjust-handle="${i}"]`)!;
+    return { e, doc, pointer, xml, diamond };
+  }
+
+  test('adjustBack: the last move put the values back', async () => {
+    const e = await open();
+    const it = item(e, 'Arrow');
+    const drag = startAdjustDrag(it, 1, 'g1')!;
+    const at = handleAt(it, 1);
+    expect(adjustBack(drag)).toBe(true);
+    adjustAt(drag, { x: at.x - 457_200, y: at.y });
+    expect(adjustBack(drag)).toBe(false);
+    adjustAt(drag, at);
+    expect(adjustBack(drag)).toBe(true);
+  });
+
+  test('a drag out and back leaves the file as it was and no undo step', async () => {
+    const { e, doc, pointer, xml, diamond } = await attached();
+    const at = handleAt(item(e, 'Arrow'), 1);
+    const before = xml();
+    pointer('pointerdown', diamond(1), at);
+    pointer('pointermove', doc, { x: at.x - 457_200, y: at.y });
+    // Each move writes: the head grew.
+    expect(xml()).not.toBe(before);
+    pointer('pointermove', doc, at);
+    pointer('pointerup', doc, at);
+    expect(xml()).toBe(before);
+    expect(e.snapshot().canUndo).toBe(false);
+    // Out, back, and out again: one undo step, back to the file as it was.
+    pointer('pointerdown', diamond(1), at);
+    pointer('pointermove', doc, { x: at.x - 457_200, y: at.y });
+    pointer('pointermove', doc, at);
+    pointer('pointermove', doc, { x: at.x - 228_600, y: at.y });
+    pointer('pointerup', doc, { x: at.x - 228_600, y: at.y });
+    expect(xml()).not.toBe(before);
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect(xml()).toBe(before);
+    expect(e.snapshot().canUndo).toBe(false);
+    e.destroy();
   });
 });

@@ -32,6 +32,8 @@ const HANDLE_POS: Record<Exclude<CropHandle, 'move'>, readonly [number, number]>
   w: [0, 0.5],
 };
 
+/** EMU per CSS pixel at 100 % zoom: a crop step needs a move of 2 of them. */
+const EMU_PER_PX = 9_525;
 /** The smallest part of the image a crop handle leaves visible. */
 const MIN_VISIBLE = 0.01;
 /** The smallest visible part a crop can have (`cropImage`, Format Picture), for the image box. */
@@ -48,6 +50,8 @@ export interface CropDrag {
   readonly imgW: number;
   readonly imgH: number;
   readonly gesture: string;
+  /** A step wrote a crop that is not the start crop: a move back to the start writes too. */
+  wrote: boolean;
 }
 
 type Picture = Extract<LayoutItem, { kind: 'picture' }>;
@@ -186,7 +190,16 @@ export function startCropDrag(
   const crop = cropOfItem(item);
   if (!crop || item.kind !== 'picture') return null;
   const img = imageBox(item, crop);
-  return { handle, inverse: invert(item.matrix), start, crop, imgW: img.w, imgH: img.h, gesture };
+  return {
+    handle,
+    inverse: invert(item.matrix),
+    start,
+    crop,
+    imgW: img.w,
+    imgH: img.h,
+    gesture,
+    wrote: false,
+  };
 }
 
 /** A `rect` crop from fractions, in the percent the command takes. */
@@ -210,6 +223,36 @@ function moveLimit(d: number, near: number, far: number): number {
   const lo = Math.max(near - 1 + MIN_CROP_VISIBLE, -MAX_PAD - far);
   const hi = Math.min(1 - far - MIN_CROP_VISIBLE, near + MAX_PAD);
   return lo > hi ? 0 : Math.max(lo, Math.min(hi, d));
+}
+
+/**
+ * Whether the crop at `p` is the crop the drag started with, in the unit that `cropImage`
+ * writes: 1/1000 percent in the `l`, `t`, `r`, and `b` attributes of `a:srcRect`
+ * (`CT_RelativeRect`, `ST_Percentage`; ECMA-376 Part 1, 20.1.8.55 and 20.1.10.40).
+ */
+export function cropBack(drag: CropDrag, p: { x: number; y: number }): boolean {
+  const c = cropAt(drag, p);
+  if (c.kind !== 'rect') return false;
+  const same = (pct: number, fraction: number) =>
+    Math.round(pct * 1000) === Math.round(fraction * 100_000);
+  const { l, t, r, b } = drag.crop;
+  return same(c.left, l) && same(c.top, t) && same(c.right, r) && same(c.bottom, b);
+}
+
+/**
+ * The step of a crop drag for the pointer at slide point `p`, or null when it writes nothing.
+ * A move of 2 px or more crops. A move back to the start crop (`back`) puts the crop back, also
+ * within 2 px of the press, so the drag leaves no undo step.
+ */
+export function cropStep(
+  drag: CropDrag,
+  p: { x: number; y: number }
+): { crop: ImageCrop; back: boolean } | null {
+  const back = cropBack(drag, p);
+  const far = Math.abs(p.x - drag.start.x) + Math.abs(p.y - drag.start.y) >= 2 * EMU_PER_PX;
+  if (!(back ? drag.wrote : far)) return null;
+  drag.wrote = !back;
+  return { crop: cropAt(drag, p), back };
 }
 
 /** The crop for the pointer at slide point `p`. */

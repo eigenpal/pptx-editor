@@ -17,6 +17,7 @@ import { pasteShapes } from './clipboard.ts';
 import type { DocumentSession } from './document-session.ts';
 import {
   fileXfrm,
+  unchangedTransform,
   groupShapes,
   refitGroup,
   shapesOf,
@@ -252,21 +253,8 @@ function refuseUnchanged(
   items: readonly TransformItem[]
 ): void {
   const layout = ctx.session.layout(ctx.slide)?.items ?? [];
-  const turn = (deg: number): number =>
-    ((Math.round(deg * 60_000) % 21_600_000) + 21_600_000) % 21_600_000;
-  const same = items.every((t) => {
-    const old = fileXfrm(batch, part, t.nodeId, layout);
-    return (
-      Math.round(old.x) === Math.round(t.x) &&
-      Math.round(old.y) === Math.round(t.y) &&
-      Math.round(old.cx) === Math.round(t.cx) &&
-      Math.round(old.cy) === Math.round(t.cy) &&
-      turn(old.rot) === turn(t.rot) &&
-      (t.flipH === undefined || t.flipH === old.flipH) &&
-      (t.flipV === undefined || t.flipV === old.flipV)
-    );
-  });
-  if (same) throw new CommandRefusal('disabled.noArrangeChange');
+  if (items.every((t) => unchangedTransform(batch, part, t, layout)))
+    throw new CommandRefusal('disabled.noArrangeChange');
 }
 
 /** Write transforms, re-fit autofit text, and refit the groups around them. */
@@ -274,16 +262,27 @@ function writeTransforms(
   batch: OpBatch,
   ctx: CommandContext,
   part: string,
-  items: readonly TransformItem[]
+  all: readonly TransformItem[]
 ): void {
   const layout = ctx.session.layout(ctx.slide)?.items ?? [];
   const start = batch.pkg;
+  // A box the file holds writes nothing and moves no glued connector: a drag released where it
+  // started is no edit. A table that the drag changed (`gestureBase`) scales again from there.
+  const rescale = ctx.gestureBase !== undefined && ctx.gestureBase !== start;
+  const tbl = (t: TransformItem) => rescale && !!tblOf(batch.element(part, t.nodeId));
+  const items = all.filter((t) => !unchangedTransform(batch, part, t, layout) || tbl(t));
   const resized = items.filter((t) => {
     const old = fileXfrm(batch, part, t.nodeId, layout);
     return Math.abs(old.cx - t.cx) > 1 || Math.abs(old.cy - t.cy) > 1;
   });
   const [sized, fit] = [new Set(resized), [] as string[]];
-  placeShapes(batch, part, items, layout);
+  placeShapes(
+    batch,
+    part,
+    items,
+    layout,
+    all.map((t) => t.nodeId)
+  );
   // A move keeps the text layout; a resize re-fits autofit text. A table scales its columns
   // and rows from the drag's start (`gestureBase`), also on a move that comes back to the
   // frame's box, so one box gives one table whatever path the pointer took; the frame then

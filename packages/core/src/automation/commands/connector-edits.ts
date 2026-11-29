@@ -103,6 +103,31 @@ function writeEnd(
   });
 }
 
+/**
+ * Whether the adjust values `values` draw the preset as its `a:avLst` does now: each value the
+ * preset takes is the same, from a guide (`a:gd`, `fmla="val n"`) or the preset's default
+ * (`CT_GeomGuideList`, `CT_GeomGuide`; ECMA-376 Part 1, 20.1.9.5 and 20.1.9.11). A guide
+ * with another formula, or a name the preset does not take, counts as a change.
+ */
+function sameAdjustments(
+  geom: Element,
+  preset: string,
+  values: Readonly<Record<string, number>>
+): boolean {
+  const own = new Map<string, number>();
+  for (const g of elements(child(geom, 'a:avLst'))) {
+    const v = /^val (-?\d+)$/.exec(attr(g, 'fmla') ?? '');
+    const name = attr(g, 'name');
+    if (!v || !name || own.has(name)) return false;
+    own.set(name, Number(v[1]));
+  }
+  const shown = (adjust: ReadonlyMap<string, number>) =>
+    new Map((presetAdjustments(preset, 0, 0, adjust) ?? []).map((a) => [a.name, a.value]));
+  const [now, next] = [shown(own), shown(new Map(Object.entries(values)))];
+  if ([...own.keys()].some((name) => !now.has(name))) return false;
+  return [...now].every(([name, v]) => next.get(name) === v);
+}
+
 /** Write a connector's preset and adjust values, when they change. */
 function writeGeometry(batch: OpBatch, part: string, cxn: Element, route: ConnectorRoute): void {
   if (route.preset === undefined && route.adjust === undefined) return;
@@ -121,10 +146,7 @@ function writeGeometry(batch: OpBatch, part: string, cxn: Element, route: Connec
     .filter((n) => Object.hasOwn(values, n))
     .map((n) => `<a:gd name="${n}" fmla="val ${values[n]}"/>`)
     .join('');
-  const now = elements(child(geom, 'a:avLst'))
-    .map((g) => `<a:gd name="${attr(g, 'name')}" fmla="${attr(g, 'fmla')}"/>`)
-    .join('');
-  if (attr(geom, 'prst') === preset && now === gds) return;
+  if (attr(geom, 'prst') === preset && sameAdjustments(geom, preset, values)) return;
   const index = spPr.children.indexOf(geom);
   batch.push({ op: 'removeNode', part, node: geom.id });
   batch.insert({
@@ -153,15 +175,18 @@ export function writeConnectorRoute(
 /**
  * After the transforms `items` are written: write their connector routes, let go the ends of
  * moved connectors whose shapes stay, and route the connectors glued to the moved shapes.
- * `layout` is the slide's layout before the transforms.
+ * `layout` is the slide's layout before the transforms. `placed` names the shapes the edit
+ * places (`placeShapes`).
  */
 export function writeConnectors(
   batch: OpBatch,
   part: string,
   items: readonly TransformItem[],
-  layout: readonly LayoutItem[]
+  layout: readonly LayoutItem[],
+  placed: readonly string[] = items.map((t) => t.nodeId)
 ): void {
-  const moved = new Set(items.map((t) => t.nodeId));
+  // A connector end keeps its glue to a shape placed with it, also one that kept its box.
+  const moved = new Set(placed);
   let targets: Map<string, LayoutItem> | undefined;
   for (const t of items) {
     if (t.connector) {
@@ -187,14 +212,16 @@ export function writeConnectors(
 
 /**
  * Write transforms (`setTransforms`), then the connectors they move or reroute
- * (`writeConnectors`).
+ * (`writeConnectors`). `placed` names every shape the edit places, also one whose box stays
+ * and so is not in `items`: a connector placed with it keeps its glue to it.
  */
 export function placeShapes(
   batch: OpBatch,
   part: string,
   items: readonly TransformItem[],
-  layout: readonly LayoutItem[]
+  layout: readonly LayoutItem[],
+  placed: readonly string[] = items.map((t) => t.nodeId)
 ): void {
   setTransforms(batch, part, items, layout);
-  writeConnectors(batch, part, items, layout);
+  writeConnectors(batch, part, items, layout, placed);
 }

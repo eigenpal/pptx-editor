@@ -162,6 +162,42 @@ describe('gluing a connector end', () => {
     });
   }
 
+  test('an end released where it started writes nothing and leaves no undo step', async () => {
+    const free = connector({
+      id: 4,
+      prst: 'straightConnector1',
+      x: 3 * IN,
+      y: 5 * IN,
+      cx: 2 * IN,
+      cy: IN,
+    });
+    const glued = connector({
+      id: 5,
+      prst: 'bentConnector3',
+      x: 3 * IN,
+      y: 2.5 * IN,
+      cx: 3 * IN,
+      cy: IN,
+      st: [2, 3],
+      end: [3, 1],
+    });
+    const e = await open(deck(free + glued));
+    const xml = slideXml(e);
+    let changes = 0;
+    e.session!.store.subscribe(() => void (changes += 1));
+    // A free end back on its own point, and a glued end back on its own site.
+    for (const [name, which] of [
+      ['C4', 'end'],
+      ['C4', 'start'],
+      ['C5', 'end'],
+      ['C5', 'start'],
+    ] as const)
+      dragEnd(e, name, which, endsOf(e, name)[which]);
+    expect(slideXml(e)).toBe(xml);
+    expect(changes).toBe(0);
+    expect(e.snapshot().canUndo).toBe(false);
+  });
+
   test('an end dragged away from every site lets go', async () => {
     const e = await open(
       deck(

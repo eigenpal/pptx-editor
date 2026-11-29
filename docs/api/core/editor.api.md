@@ -1095,6 +1095,7 @@ export interface CollaborationLocalTransaction {
     readonly ops?: readonly PptxOp[];
     readonly origin: 'user' | 'undo' | 'redo';
     readonly parts: readonly string[];
+    readonly returned?: boolean;
     readonly toRevision: number;
 }
 

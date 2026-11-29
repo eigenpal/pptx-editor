@@ -37,7 +37,7 @@ import { bindSurfaceInput, type SurfaceInputHost } from './surface-input.ts';
 import { CompositionLayer, placeInput, type CompositionLayerHost } from './surface-composition.ts';
 import { bindPresses, menuCaret, selectForContextMenu } from './surface-context-menu.ts';
 import { guideElements } from './surface-guides.ts';
-import { cropAt, cropOverlay, onCropImage, startCropDrag } from './surface-crop.ts';
+import { cropOverlay, cropStep, onCropImage, startCropDrag } from './surface-crop.ts';
 import type { CropDrag, CropHandle } from './surface-crop.ts';
 import { withHalos } from './surface-halo.ts';
 import { hitItem, inMultiple, inText, multiSelectBase, onBorder } from './surface-hit.ts';
@@ -54,6 +54,7 @@ import { isApplePlatform } from './platform.ts';
 import { boxOutline, commonOutline, handleElements, memberOutline } from './surface-handles.ts';
 import {
   adjustAt,
+  adjustBack,
   adjustDragLive,
   adjustHandleElements,
   startAdjustDrag,
@@ -109,10 +110,10 @@ export interface SurfaceHost extends SurfaceInputHost, CanvasNameHost, Compositi
   pointerUp?(): void;
   /** The picture in crop mode, or null (`crop-mode.ts`). */
   cropping?(): string | null;
-  /** One step of a crop drag; one gesture merges into one undo step. */
-  crop?(crop: ImageCrop, gesture: string): void;
-  /** One step of an adjust handle drag (`setAdjustments`); one gesture is one undo step. */
-  adjust?(values: Readonly<Record<string, number>>, gesture: string): void;
+  /** One step of a crop drag; one gesture is one undo step, none when it comes `back`. */
+  crop?(crop: ImageCrop, gesture: string, back?: boolean): void;
+  /** One step of an adjust handle drag (`setAdjustments`), as `crop` is of a crop drag. */
+  adjust?(values: Readonly<Record<string, number>>, gesture: string, back?: boolean): void;
   /** Whether an element's aspect ratio is locked: every resize handle keeps the ratio. */
   aspectLocked?(nodeId: string): boolean;
   /** Whether an element's rotation is locked (`noRot`): the selection shows no rotation handle. */
@@ -846,13 +847,13 @@ export class SlideSurface {
       if (!adjustDragLive(a, this.editor.selection(), layout))
         return void (this.#adjustDrag = null);
       const values = adjustAt(a, p);
-      if (values) this.editor.adjust?.(values, a.gesture);
+      if (values) this.editor.adjust?.(values, a.gesture, adjustBack(a));
       return;
     }
     const c = this.#cropDrag;
     if (c) {
-      if (Math.abs(p.x - c.start.x) + Math.abs(p.y - c.start.y) >= 2 * EMU_PER_PX)
-        this.editor.crop?.(cropAt(c, p), c.gesture);
+      const step = cropStep(c, p);
+      if (step) this.editor.crop?.(step.crop, c.gesture, step.back);
       return;
     }
     // A preview, not an edit: the release writes the boxes (surface-drag.ts).

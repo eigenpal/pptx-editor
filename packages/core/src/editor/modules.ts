@@ -171,6 +171,11 @@ export interface CollaborationLocalTransaction {
   readonly label?: string;
   /** True when the store merged this edit into the previous history entry (typing a word). */
   readonly merged?: boolean;
+  /**
+   * True when this edit put a gesture back where it started: the store dropped the gesture's
+   * history entry (`StoreChange.returned`), and a session that owns undo drops its step too.
+   */
+  readonly returned?: boolean;
 }
 
 /** The outcome of applying a peer's ops. @public */
@@ -422,6 +427,7 @@ export function collaborationPort(store: PptxDocumentStore): CollaborationDocume
           ...(change.ops ? { ops: change.ops } : {}),
           ...(change.label ? { label: change.label } : {}),
           ...(change.merged ? { merged: true } : {}),
+          ...(change.returned ? { returned: true } : {}),
         });
       });
     },

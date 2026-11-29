@@ -68,6 +68,8 @@ export interface AdjustDrag {
   readonly gesture: string;
   /** The values the last move wrote, so a move that changes nothing writes nothing. */
   last: string;
+  /** The values the shape showed when the drag started, in the form of `last`. */
+  readonly first: string;
 }
 
 /** A drag of handle `index` of `item`, or null when it has no such handle. */
@@ -93,8 +95,12 @@ export function startAdjustDrag(
     ...g,
     gesture,
     last,
+    first: last,
   };
 }
+
+/** Whether the last move of the drag put the values back where the drag started. */
+export const adjustBack = (d: AdjustDrag): boolean => d.last === d.first;
 
 /**
  * Whether a drag can go on: its shape is still the one selected shape, on the slide shown, with

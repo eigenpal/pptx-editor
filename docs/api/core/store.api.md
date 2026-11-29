@@ -640,6 +640,7 @@ export class PptxDocumentStore {
     replaceParts(parts: readonly PackagePart[], removed?: readonly string[], options?: {
         readonly label?: string;
     }): TransactResult;
+    returnToGroupStart(group: HistoryGroup): boolean;
     get revision(): number;
     selectionForRedo(): unknown;
     selectionForUndo(): unknown;
@@ -871,6 +872,7 @@ export interface StoreChange {
     // (undocumented)
     readonly origin: 'undo' | 'redo' | 'load' | TransactOrigin;
     readonly parts: readonly string[];
+    readonly returned?: boolean;
     // (undocumented)
     readonly toRevision: number;
 }
