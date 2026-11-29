@@ -141,6 +141,20 @@ The renderer SHALL draw `dbl`, `thickThin`, `thinThick`, and `tri` lines as sepa
 - **WHEN** a rectangle has `<a:ln w="38100" cmpd="dbl">`
 - **THEN** two lines of 1/3 of the width draw with a gap of 1/3 of the width between them
 
+### Requirement: Inset lines
+
+The editor and the PDF export SHALL draw a line with `algn="in"` (ECMA-376 Part 1, 20.1.2.2.24 ln; 20.1.10.39 ST_PenAlignment) inside a closed path, from the same plan (`layout/line-strokes.ts`, `insetStroke`). On a path that is not closed, the line SHALL draw at its width, half a width to the right of the path's direction, with the line ends of a line twice as wide. A dashed inset line SHALL draw at its own width on the path moved half a width inward. A picture's border SHALL draw outside the picture for every `algn`.
+
+#### Scenario: Inset rectangle outline
+
+- **WHEN** a rectangle has `<a:ln w="228600" algn="in">`
+- **THEN** the 18 pt line lies inside the rectangle, its outer edge on the rectangle's edge
+
+#### Scenario: Inset line on an open path
+
+- **WHEN** an arc has `<a:ln w="152400" algn="in">`
+- **THEN** the 12 pt line lies 6 pt to the right of the arc's direction, and a line end on it has the size of a line end of a 24 pt line
+
 ### Requirement: Line ends and dashes
 
 The editor and the PDF export SHALL draw dashes and line ends from the same geometry (`layout/line-strokes.ts`), as the `line-ends-dashes` reference PDF shows them. A line end SHALL scale with the line width, but never with less than 2 pt.

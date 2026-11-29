@@ -130,13 +130,25 @@ function lineEndUnit(line: ResolvedLine, scale = 1): number {
 }
 
 /**
+ * The outline whose width sizes and places the line ends of `line`. An inset line
+ * (`a:ln/@algn="in"`) on an open path draws centered, but its line ends are those of a line
+ * twice as wide, as the `line-alignment` reference PDF shows (slide 3).
+ */
+function endsLine(line: ResolvedLine): ResolvedLine {
+  return line.align === 'in'
+    ? { ...line, width: 2 * (line.width > 0 ? line.width : HAIRLINE_WIDTH) }
+    : line;
+}
+
+/**
  * How far from its end point, in any direction, a line end of this outline can paint, in the
  * shape's local units: the farthest point of the head or the tail, with an arrow's stroke. A
  * head on a line shorter than itself reaches past the other end of the line, so this bounds the
  * ends of every line, short or long.
  * @internal
  */
-export function lineEndReach(line: ResolvedLine, scale = 1): number {
+export function lineEndReach(given: ResolvedLine, scale = 1): number {
+  const line = endsLine(given);
   const unit = lineEndUnit(line, scale);
   const width = strokeWidth(line, scale);
   let reach = 0;
@@ -186,6 +198,12 @@ export interface StrokePlan {
   readonly caps: readonly (readonly PathCommand[])[];
   /** How far into its dash pattern the stroke starts (SVG `stroke-dashoffset`, PDF dash phase). */
   readonly dashPhase?: number;
+  /**
+   * The stroke lies inside the path (`insetStroke`): draw it twice as wide and keep only the
+   * inside of the path. A dashed line draws centered on the path moved half a width inward
+   * instead (`insetDashLine`), as the `line-alignment` reference PDF shows.
+   */
+  readonly inset?: true;
 }
 
 /**
@@ -195,6 +213,22 @@ export interface StrokePlan {
  */
 export function isOpenPath(commands: readonly PathCommand[]): boolean {
   return commands.length >= 2 && !commands.some((c) => c.op === 'Z');
+}
+
+/**
+ * Whether an outline of `line` on `commands` lies inside the path: an inset line (`a:ln/@algn="in"`,
+ * ECMA-376 Part 1, 20.1.2.2.24 ln; 20.1.10.39 ST_PenAlignment, "the pen is aligned on the inside
+ * of the edge of the path") on a path whose every subpath that draws is closed. An open path has
+ * no inside, so its stroke stays centered; its line ends are those of a line twice as wide
+ * (`endsLine`).
+ * @internal
+ */
+export function insetStroke(commands: readonly PathCommand[], line: ResolvedLine): boolean {
+  if (line.align !== 'in') return false;
+  // A path that does not end with a close reads as open to the paint (a trailing lone move).
+  if (commands[commands.length - 1]?.op !== 'Z') return false;
+  const parts = subpathCommands(commands).filter((part) => part.some((c) => c.op !== 'M'));
+  return parts.length > 0 && parts.every((part) => part[part.length - 1]?.op === 'Z');
 }
 
 interface Pt {
@@ -502,7 +536,7 @@ function capPath(point: Pt, dir: Pt, width: number): PathCommand[] {
 /**
  * Plan the stroke of one path of a shape whose group scales by `scale`: shorten an open path
  * under its line ends, shape the ends, and add the square caps of a dashed line. A closed path
- * keeps its commands and gets neither.
+ * keeps its commands and gets neither. A closed path with an inset line is marked `inset`.
  * @internal
  */
 export function planStroke(
@@ -513,10 +547,13 @@ export function planStroke(
   const head = drawsEnd(line.head) ? line.head : undefined;
   const tail = drawsEnd(line.tail) ? line.tail : undefined;
   const plain = { commands, ends: [], caps: [] };
+  if (insetStroke(commands, line))
+    return { ...(closedDashStart(commands, line, scale) ?? plain), inset: true };
   if (!isOpenPath(commands)) return closedDashStart(commands, line, scale) ?? plain;
   if (!head && !tail && !capsAtEndsOnly(line)) return plain;
   const width = strokeWidth(line, scale);
-  const unit = lineEndUnit(line, scale);
+  const unit = lineEndUnit(endsLine(line), scale);
+  const endWidth = strokeWidth(endsLine(line), scale);
   // A lone move draws nothing, so the ends go on the first and last subpaths that draw.
   const subpaths = subpathsOf(commands).filter((s) => s.segs.length);
   if (!subpaths.length) return plain;
@@ -526,7 +563,7 @@ export function planStroke(
   let changed = false;
   if (head) {
     const back = reversed(first);
-    const placed = placeEnd(back, head, unit, width);
+    const placed = placeEnd(back, head, unit, endWidth);
     if (placed.path !== back) {
       first = reversed(placed.path);
       changed = true;
@@ -537,7 +574,7 @@ export function planStroke(
   if (tail) {
     // A head can take all of a short line; the tail then still points along the line itself.
     const emptied = !parts[lastIndex].segs.length;
-    const placed = placeEnd(emptied ? subpaths[lastIndex] : parts[lastIndex], tail, unit, width);
+    const placed = placeEnd(emptied ? subpaths[lastIndex] : parts[lastIndex], tail, unit, endWidth);
     if (!emptied) {
       changed ||= placed.path !== parts[lastIndex];
       parts[lastIndex] = placed.path;
@@ -732,6 +769,13 @@ export type PictureBorder =
   | { readonly kind: 'grown'; readonly paths: readonly StrokePlan[]; readonly clip: boolean }
   | { readonly kind: 'doubled'; readonly paths: readonly (readonly PathCommand[])[] };
 
+/** `line` drawn centered on its path, whatever its `algn`. */
+function centered(line: ResolvedLine): ResolvedLine {
+  if (!line.align) return line;
+  const { align: _, ...rest } = line;
+  return rest;
+}
+
 /**
  * The border of a picture with the `w` × `h` box, the geometry `paths`, and the outline `line`,
  * in a group that scales by `scale`. `rect` is true for a rectangle (`a:prstGeom prst="rect"`).
@@ -760,7 +804,8 @@ export function pictureBorder(
   };
   return {
     kind: 'grown',
-    paths: paths.map((commands) => planStroke(commands.map(grow), line, scale)),
+    // The border lies outside the picture whatever its `algn`: the grown path draws centered.
+    paths: paths.map((commands) => planStroke(commands.map(grow), centered(line), scale)),
     clip: !rect,
   };
 }

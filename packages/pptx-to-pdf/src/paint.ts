@@ -58,6 +58,7 @@ import {
 import {
   compoundPlan,
   groupTextCovers,
+  insetStrokePath,
   MAX_OVERLAY_PATHS,
   threeDFaceItem,
   unturnedFillFrame,
@@ -408,17 +409,27 @@ async function drawGeometry(
     // An open path stops short under its line ends, a dashed one can get square caps, and a
     // closed one can start its dashes at its closing segment, as in the SVG paint
     // (`core/layout`, `planStroke`).
-    const plan = planStroke(path.commands, line, groupScale);
+    // An inset line on an open path, or dashed, strokes the path moved half a width, as in the
+    // SVG paint (`insetStrokePath`).
+    const moved = insetStrokePath(path.commands, line, width);
+    const plan = planStroke(moved?.commands ?? path.commands, moved?.line ?? line, groupScale);
     const commands = plan.commands;
-    const bands = compoundOf(line, width, commands);
+    const doubled = !!plan.inset;
+    const bands = compoundOf(line, width, commands, doubled);
     const color = strokeStyle(line, p, scope, groupScale, !!bands);
     if (color) {
       p.alpha(1, color.a);
+      if (doubled) {
+        // An inset line (`insetStroke`): twice as wide, its outer half clipped off outside the
+        // path (even-odd, as the fill), as in the SVG paint.
+        tracePath(path.commands, p);
+        p.push(clipEvenOdd(), endPath(), setLineWidth(2 * width));
+      }
       const dashes = plan.dashPhase ? dashArray(line, width) : undefined;
       if (dashes) p.push(setDashPattern(dashes, plan.dashPhase!));
       if (bands?.kind === 'offset')
         drawBands(bands.bands, line.join === 'miter' ? line.miterLimit : 4, p);
-      else if (bands) drawMaskedBands(bands, line, width, commands, w, h, p);
+      else if (bands) drawMaskedBands(bands, line, width, commands, w, h, plan.dashPhase ?? 0, p);
       else {
         tracePath(commands, p);
         p.push(stroke());
@@ -453,13 +464,23 @@ function bandsShapeGradient(item: Drawable, fill: ResolvedFill, p: PageOps): boo
 function compoundOf(
   line: ResolvedLine,
   width: number,
-  commands: readonly PathCommand[]
+  commands: readonly PathCommand[],
+  inset: boolean
 ): CompoundPlan | null {
   if (line.compound === 'sng') return null;
   const join = line.join === 'miter' ? 'miter' : line.join === 'bevel' ? 'bevel' : 'round';
   const closed = commands[commands.length - 1]?.op === 'Z';
   const dashed = !!dashArray(line, width);
-  return compoundPlan(line.compound, width, closed, dashed, join, miterLimitOf(line), commands);
+  return compoundPlan(
+    line.compound,
+    width,
+    closed,
+    dashed,
+    join,
+    miterLimitOf(line),
+    commands,
+    inset
+  );
 }
 
 /** The miter limit of a line as the SVG paint writes it: 4 when the join is not a miter. */
@@ -479,6 +500,7 @@ function drawMaskedBands(
   given: readonly PathCommand[],
   w: number,
   h: number,
+  phase: number,
   p: PageOps
 ): void {
   const commands = plan.commands ?? given;
@@ -500,7 +522,8 @@ function drawMaskedBands(
         setLineJoin(join),
         PDFOperator.of(PDFOperatorNames.SetLineMiterLimit, [PDFNumber.of(miterLimitOf(line))])
       );
-      if (dashes) p.push(setDashPattern(dashes, 0));
+      // The painted stroke's dashes, from its phase, as the SVG paint's mask strokes.
+      if (dashes) p.push(setDashPattern(dashes, phase));
       // Widest first, so each black stroke cuts only its own band.
       for (const band of [...bands].sort((x, y) => y.b - x.b)) {
         p.push(setStrokingGrayscaleColor(1), setLineWidth(2 * band.b));
@@ -535,10 +558,11 @@ function drawMaskedBands(
   }
   if (plan.outer.length) painted(plan.outer, true);
   if (plan.inner.length) {
-    // The inside of the path, nonzero, as the SVG paint's mask of the filled path.
+    // The inside of the path, as the SVG paint's mask of the filled path: nonzero, or even-odd
+    // for an inset line, as the shape's fill.
     p.push(pushGraphicsState());
     tracePath(commands, p);
-    p.push(clipNonZero(), endPath());
+    p.push(plan.inset ? clipEvenOdd() : clipNonZero(), endPath());
     painted(plan.inner, false);
     p.push(popGraphicsState());
   }

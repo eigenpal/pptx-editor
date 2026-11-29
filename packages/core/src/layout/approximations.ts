@@ -58,7 +58,7 @@ export const APPROXIMATIONS: readonly Approximation[] = Object.freeze([
   { id: 'picture-recolor', title: 'Picture recolor', perSlide: true },
   { id: 'picture-border-dots', title: 'Dashes on picture borders', perSlide: true },
   { id: 'emf-wmf', title: 'EMF and WMF pictures', perSlide: false },
-  { id: 'inset-lines', title: 'Inset lines', perSlide: false },
+  { id: 'inset-lines', title: 'Inset lines', perSlide: true },
   { id: 'hyperlink-text', title: 'Hyperlink text', perSlide: true },
   { id: 'dash-complexity', title: 'Dash complexity', perSlide: true },
   { id: 'closed-curve-dashes', title: 'Dashes on closed curves', perSlide: true },
@@ -310,6 +310,10 @@ class Collector {
           unturned(outline?.fill.type === 'group' ? this.group : outline?.fill)
         )
           this.add('fill-rotation');
+        // `a:ln/@algn="in"` (ECMA-376 Part 1, 20.1.2.2.24 ln) on a shape or a picture: see
+        // `insetStroke`.
+        if (item.element.line?.align === 'in' && item.element.line.fill.type !== 'none')
+          this.add('inset-lines');
         for (const p of item.geometry.paths) {
           if (p.fill !== 'norm' && p.fill !== 'none') this.add('path-fill-modes');
           const outline = item.element.line;

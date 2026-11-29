@@ -6,9 +6,11 @@
 // reference PDF. On an open path the outer side is the left of the path's direction (measured on
 // a `thickThin` line), as on a clockwise closed path. The specification does not give the band
 // fractions. They are measured on `fixtures/fills-lines.pdf`, slide 2, which draws every band as
-// a filled outline.
+// a filled outline. An inset line (`a:ln/@algn="in"`, ECMA-376 Part 1, 20.1.2.2.24 ln) on a
+// closed path draws all its bands inside the path, its outer band on the path (`insetBands`).
 
-import type { PathCommand } from '../layout/index.ts';
+import { dashArray, insetStroke, isOpenPath, type PathCommand } from '../layout/index.ts';
+import type { ResolvedLine } from '../cascade/index.ts';
 import { svg, num, type Defs } from './svg.ts';
 
 /**
@@ -63,6 +65,20 @@ export function compoundBands(
   return { outer, inner };
 }
 
+/**
+ * The drawn bands of an inset compound line of `width` (`a:ln/@algn="in"`), as distances from
+ * the path into the shape: the outer band of `COMPOUND_BANDS` lies on the path.
+ */
+function insetBands(cmpd: string, width: number): Band[] {
+  const out: Band[] = [];
+  let p = 0;
+  COMPOUND_BANDS[cmpd].forEach((f, i) => {
+    if (i % 2 === 0) out.push({ a: p * width, b: (p + f) * width });
+    p += f;
+  });
+  return out;
+}
+
 /** Mask content for bands: widest first, so each black stroke cuts only its own band. */
 function bandStrokes(
   doc: Document,
@@ -78,6 +94,8 @@ function bandStrokes(
     'stroke-linecap': stroke['stroke-linecap'],
     'stroke-miterlimit': stroke['stroke-miterlimit'],
     'stroke-dasharray': stroke['stroke-dasharray'],
+    // The bands cut the painted dashes: they start where the painted stroke starts its pattern.
+    'stroke-dashoffset': stroke['stroke-dashoffset'],
   };
   for (const band of [...bands].sort((x, y) => y.b - x.b)) {
     out.push(svg(doc, 'path', { ...common, stroke: '#ffffff', 'stroke-width': num(2 * band.b) }));
@@ -325,6 +343,61 @@ export function compoundBandLines(
   return out;
 }
 
+/**
+ * The center line of an inset line of `width` on `commands` (`insetStroke`): the path moved
+ * `width / 2` inward, or to the right of an open path's direction, as path commands. A centered stroke of `width` on it covers the inset
+ * line's band. Null past `MAX_OFFSET_POINTS` or `MAX_OFFSET_BAND_POINTS`.
+ * @internal
+ */
+export function insetCenterLine(
+  commands: readonly PathCommand[],
+  width: number,
+  join: string,
+  miterLimit: number
+): PathCommand[] | null {
+  const lines = polylines(commands);
+  if (!lines || !(width > 0)) return null;
+  // The outer side of a closed path is to the left of a clockwise path (`compoundBandLines`).
+  // An open path has no winding: it moves to the right of its direction.
+  const k = (windingArea(lines) < 0 ? 1 : -1) * (width / 2);
+  const out: PathCommand[] = [];
+  const budget = { left: MAX_OFFSET_BAND_POINTS };
+  for (const line of lines) {
+    const moved = offsetLine(line, k, join, miterLimit, budget);
+    if (!moved) return null;
+    moved.points.forEach((q, i) => out.push({ op: i ? 'L' : 'M', x: q.x, y: q.y }));
+    if (moved.closed) out.push({ op: 'Z' });
+  }
+  return out;
+}
+
+/**
+ * The path and line that an inset line (`a:ln/@algn="in"`) strokes at its own `width`, as the
+ * `line-alignment` reference PDF draws them: the path moved half a width to the inside
+ * (`insetCenterLine`), which on an open path is the right of its direction. An open path keeps
+ * `line`, so its line ends are those of a line twice as wide (`planStroke`). A dashed single
+ * line on a closed path draws centered on the moved path, from its inner corner. Null for a
+ * centered line, a solid or compound line on a closed path (drawn twice as wide and masked), or
+ * past the offset limits.
+ * @internal
+ */
+export function insetStrokePath(
+  commands: readonly PathCommand[],
+  line: ResolvedLine,
+  width: number
+): { readonly commands: PathCommand[]; readonly line: ResolvedLine } | null {
+  if (line.align !== 'in') return null;
+  const open = isOpenPath(commands);
+  if (!open && (!insetStroke(commands, line) || line.compound !== 'sng' || !dashArray(line, width)))
+    return null;
+  const join = line.join === 'miter' ? 'miter' : line.join === 'bevel' ? 'bevel' : 'round';
+  const moved = insetCenterLine(commands, width, join, line.join === 'miter' ? line.miterLimit : 4);
+  if (!moved) return null;
+  if (open) return { commands: moved, line };
+  const { align: _, ...centered } = line;
+  return { commands: moved, line: centered };
+}
+
 /** The bands of a compound line as offset strokes (`compoundBandLines`), as SVG paths. */
 function offsetBands(
   doc: Document,
@@ -400,6 +473,11 @@ export type CompoundPlan =
       readonly commands?: readonly PathCommand[];
       readonly outer: readonly Band[];
       readonly inner: readonly Band[];
+      /**
+       * An inset line (`insetStroke`): every band is in `inner`, measured from the path, and the
+       * line's own stroke is twice as wide, so it reaches the innermost band.
+       */
+      readonly inset?: true;
     };
 
 /**
@@ -417,9 +495,22 @@ export function compoundPlan(
   dashed: boolean,
   join: string,
   miterLimit: number,
-  commands?: readonly PathCommand[]
+  commands?: readonly PathCommand[],
+  inset = false
 ): CompoundPlan | null {
   if (!(width > 0) || !Object.hasOwn(COMPOUND_BANDS, cmpd)) return null;
+  if (inset && closed) {
+    // An inset line's outer side is the path itself: its bands run from there inward.
+    const moved = dashed && commands ? closingFirstCommands(commands) : undefined;
+    return {
+      kind: 'masked',
+      closed,
+      commands: moved,
+      outer: [],
+      inner: insetBands(cmpd, width),
+      inset: true,
+    };
+  }
   const offset =
     commands && (!dashed || (!closed && isAsymmetric(cmpd)))
       ? compoundBandLines(commands, cmpd, width, join, miterLimit)
@@ -449,9 +540,12 @@ export function compoundStroke(
   stroke: Record<string, string | undefined>,
   w: number,
   h: number,
-  commands?: readonly PathCommand[]
+  commands?: readonly PathCommand[],
+  inset = false
 ): SVGElement | null {
-  const width = Number(stroke['stroke-width']);
+  // An inset stroke comes twice as wide (`insetStroke`); the bands are of the line's width.
+  const drawn = Number(stroke['stroke-width']);
+  const width = inset ? drawn / 2 : drawn;
   const closed = /z\s*$/i.test(given);
   if (!Number.isFinite(width) || width <= 0 || stroke.stroke === 'none') return null;
   if (!Object.hasOwn(COMPOUND_BANDS, cmpd)) return null;
@@ -459,7 +553,7 @@ export function compoundStroke(
   const dashed = !!stroke['stroke-dasharray'] && stroke['stroke-dasharray'] !== 'none';
   const join = stroke['stroke-linejoin'] ?? 'miter';
   const limit = Number(stroke['stroke-miterlimit']) || 4;
-  const plan = compoundPlan(cmpd, width, closed, dashed, join, limit, commands);
+  const plan = compoundPlan(cmpd, width, closed, dashed, join, limit, commands, inset);
   if (!plan) return null;
   if (plan.kind === 'offset')
     return svg(doc, 'g', { 'data-compound': cmpd }, offsetBands(doc, plan.bands, stroke, limit));
@@ -476,7 +570,7 @@ export function compoundStroke(
       d,
       fill: 'none',
       ...stroke,
-      'stroke-width': num(width),
+      'stroke-width': num(plan.inset ? 2 * width : width),
       mask: maskUrl,
     });
   const out = svg(doc, 'g', { 'data-compound': cmpd });
@@ -501,7 +595,15 @@ export function compoundStroke(
   if (plan.inner.length) {
     // Keep the inside of the path with a mask, not a clipPath: Chromium can misplace a clipPath
     // edge in EMU coordinates under a translation (design D7 of `fill-fidelity`).
-    const inside = mask([svg(doc, 'path', { d, fill: '#ffffff', stroke: 'none' })]);
+    const inside = mask([
+      svg(doc, 'path', {
+        d,
+        fill: '#ffffff',
+        // An inset line keeps the inside that the shape's fill paints (even-odd).
+        'fill-rule': plan.inset ? 'evenodd' : undefined,
+        stroke: 'none',
+      }),
+    ]);
     out.appendChild(
       svg(doc, 'g', { mask: inside }, [painted(mask(bandStrokes(doc, d, plan.inner, stroke)))])
     );

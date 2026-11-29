@@ -16,6 +16,7 @@ import {
   hasCharacters,
   pictureBorder,
   planStroke,
+  strokeWidth,
   type GeometryPath,
   type StrokePlan,
   type LayoutItem,
@@ -42,6 +43,7 @@ import {
   pictureRect,
   pictureUrl,
   slideSpaceFill,
+  insetStrokeAttrs,
   strokeAttrs,
   pathBounds,
   tileArea,
@@ -52,7 +54,7 @@ import {
   type Paint,
   type PaintContext,
 } from './paint-fill.ts';
-import { compoundStroke } from './compound-lines.ts';
+import { compoundStroke, insetStrokePath } from './compound-lines.ts';
 import { paintTable } from './paint-table.ts';
 import { paintText, type Shows } from './paint-text.ts';
 import { paintBudgets } from './paint-budgets.ts';
@@ -229,15 +231,17 @@ function isolated(doc: Document, children: readonly SVGElement[]): SVGElement {
 }
 
 /**
- * A mask that keeps a picture inside its geometry (design D7 of `fill-fidelity`). Chromium can
- * misplace a `clipPath` edge in EMU coordinates under a translation; a mask clips correctly.
+ * A mask that keeps a picture, or an inset line, inside its geometry (design D7 of
+ * `fill-fidelity`). Chromium can misplace a `clipPath` edge in EMU coordinates under a
+ * translation; a mask clips correctly.
  */
 function geometryMask(
   defs: Defs,
   paths: readonly GeometryPath[],
   d: string,
   w: number,
-  h: number
+  h: number,
+  rule?: 'evenodd'
 ): string {
   const { x0, y0, x1, y1 } = pathBounds(paths, w, h);
   const id = defs.id('clip');
@@ -253,7 +257,7 @@ function geometryMask(
         width: num(x1 - x0 + 2),
         height: num(y1 - y0 + 2),
       },
-      [svg(defs.doc, 'path', { d, fill: '#ffffff' })]
+      [svg(defs.doc, 'path', { d, fill: '#ffffff', 'fill-rule': rule })]
     )
   );
   return `url(#${id})`;
@@ -499,17 +503,20 @@ function paintGeometry(
   const lostPicture = el.fill.type === 'picture' && !pictureUrl(ctx, el.fill);
   for (const path of item.geometry.paths) {
     // Line ends and square dash caps belong to open, stroked paths only.
-    const plan =
-      path.stroke && line && stroke.stroke !== 'none'
-        ? planStroke(path.commands, line, groupScale)
-        : undefined;
+    const drawn = path.stroke && line && stroke.stroke !== 'none' ? line : undefined;
+    // An inset line on an open path, or dashed, strokes the path moved half a width.
+    const moved = drawn && insetStrokePath(path.commands, drawn, strokeWidth(drawn, groupScale));
+    const plan = drawn
+      ? planStroke(moved?.commands ?? path.commands, moved?.line ?? drawn, groupScale)
+      : undefined;
     // The fill takes the whole path; only the stroke stops short under a line end.
     const d = pathData(path);
     if (!d) continue;
-    const strokeD =
-      plan && plan.commands !== path.commands ? pathData({ ...path, commands: plan.commands }) : d;
+    const commands = plan?.commands ?? path.commands;
+    const strokeD = commands !== path.commands ? pathData({ ...path, commands }) : d;
     const extras = plan ? strokeExtras(doc, plan, stroke) : [];
-    const pathStroke = withDashPhase(stroke, plan);
+    const inset = !!plan?.inset;
+    const pathStroke = withDashPhase(inset ? insetStrokeAttrs(stroke) : stroke, plan);
     // A tiled picture draws as images inside the path (`tiledPictureContent`); the stroke follows.
     const content =
       path.fill === 'none' || lostPicture
@@ -549,14 +556,16 @@ function paintGeometry(
             pathStroke,
             w,
             h,
-            plan?.commands ?? path.commands
+            plan?.commands ?? path.commands,
+            inset
           )
         : null;
     const own = overlay ? { paint: 'none', opacity: 1 } : fill;
     const filled = own.paint !== 'none';
-    if (compound || (strokeD !== d && filled) || (slideFill && filled)) {
-      // The fill and the stroke draw apart: the bands of a compound line, a stroke that stops
-      // short under a line end, or a fill in slide space. Line ends stay on the center line.
+    if (compound || inset || (strokeD !== d && filled) || (slideFill && filled)) {
+      // The fill and the stroke draw apart: the bands of a compound line, an inset line, a
+      // stroke that stops short under a line end, or a fill in slide space. Line ends stay on
+      // the center line.
       if (filled)
         out.push(
           fillElement(path, d, {
@@ -567,7 +576,10 @@ function paintGeometry(
           })
         );
       if (compound) out.push(compound);
-      else if (path.stroke) out.push(svg(doc, 'path', { d: strokeD, fill: 'none', ...pathStroke }));
+      // An inset line: a mask hides the outer half of the doubled stroke.
+      const mask = inset ? geometryMask(ctx.defs, [path], d, w, h, 'evenodd') : undefined;
+      if (!compound && path.stroke)
+        out.push(svg(doc, 'path', { d: strokeD, fill: 'none', ...pathStroke, mask }));
       out.push(...extras);
       continue;
     }

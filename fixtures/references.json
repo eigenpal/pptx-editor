@@ -280,6 +280,15 @@
         540
       ]
     },
+    "line-alignment": {
+      "deck": "c31621aed63bdb60fd0b9fb15dee13bb2e21eeff9e121b475fdaaf63693dc1ba",
+      "pdf": "d82d14e4e5c0b139b037d7a20b915ed0f7a285c832b40d9e4d9af0ab1b06c6ee",
+      "pages": 5,
+      "pageSizePt": [
+        960,
+        540
+      ]
+    },
     "line-ends-dashes": {
       "deck": "00bc1d248ff0c943aac2d7f0733918ac15f85b18866fa104bc9425e6190f2f90",
       "pdf": "37c53a21dc703a10785958400a788ddc02b55e4b4a17b681dce126d52dab8954",
