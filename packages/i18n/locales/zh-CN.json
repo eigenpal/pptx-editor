@@ -818,6 +818,7 @@
     "cropLocked": "此图片已锁定，无法裁剪",
     "sizeLocked": "此图片已锁定，无法调整大小",
     "rotationLocked": "此图片已锁定，无法旋转",
+    "shapeRotationLocked": "所选形状已锁定，无法旋转",
     "shapeLocked": "此图片已锁定，无法更改形状",
     "cropFillMode": "此图片在其框中平铺或内嵌，因此无法裁剪",
     "selectionChanged": "图片加载前所选内容已更改，因此未做任何更改",

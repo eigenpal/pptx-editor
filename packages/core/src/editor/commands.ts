@@ -61,9 +61,11 @@ import {
   flipped,
   parentFrame,
   renameShape,
+  refuseLockedTurns,
   rotated,
   setLockAspectRatio,
   setShapesVisible,
+  turnableItems,
 } from '../automation/commands/arrange-commands.ts';
 import { deleteSlides, duplicateSlides, moveSlides } from '../automation/commands/slide-multi.ts';
 import { applyHeaderFooter } from '../automation/commands/header-footer.ts';
@@ -687,13 +689,12 @@ export function compile(
       );
       return { batch, effect: { label: 'alignObjects' } };
     }
-    case 'setTransform': {
-      writeTransforms(batch, ctx, slidePart(ctx), [command]);
-      return { batch, effect: { label: 'transform' } };
-    }
+    case 'setTransform':
     case 'setTransforms': {
-      if (!command.items.length) throw new CommandRefusal('disabled.noSelection');
-      writeTransforms(batch, ctx, slidePart(ctx), command.items);
+      const items = command.type === 'setTransform' ? [command] : command.items;
+      if (!items.length) throw new CommandRefusal('disabled.noSelection');
+      refuseLockedTurns(batch, slidePart(ctx), items, ctx.session.layout(ctx.slide)?.items ?? []);
+      writeTransforms(batch, ctx, slidePart(ctx), items);
       return { batch, effect: { label: 'transform' } };
     }
     case 'nudge': {
@@ -921,9 +922,8 @@ export function compile(
     case 'rotateObjects': {
       const ids = selectedIds(ctx.selection);
       if (!ids.length) throw new CommandRefusal('disabled.noSelection');
-      // Tables do not flip or turn.
-      const items = selectedItems(ctx, ids).filter((item) => item.kind !== 'frame');
-      if (!items.length) throw new CommandRefusal('disabled.unsupportedElement');
+      // Frames do not flip or turn; a `noRot` lock or a table refuses a turn (turnableItems).
+      const items = turnableItems(batch, slidePart(ctx), selectedItems(ctx, ids), command.type);
       const out = items.map((item): TransformItem => {
         const box = boxOf(item);
         const x = item.element.xfrm;

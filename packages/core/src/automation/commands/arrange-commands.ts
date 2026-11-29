@@ -6,6 +6,9 @@ import { attr, child, elements, NS, type Element } from '../../store/index.ts';
 import type { ObjectAxis } from '../../contracts/neutral.ts';
 import { CommandRefusal, type OpBatch } from './op-batch.ts';
 import { parentOf } from './package-edits.ts';
+import { fileXfrm } from './group-commands.ts';
+import type { LayoutItem } from '../../layout/index.ts';
+import type { TransformItem } from '../../contracts/neutral.ts';
 
 /** One box in its parent's space. */
 interface Box {
@@ -163,6 +166,49 @@ export function rotationLocked(el: Element | undefined): boolean {
   const v = el ? locksOf(el).locks : undefined;
   const a = v?.attrs.find((x) => x.ns === '' && x.local === 'noRot')?.value;
   return a === '1' || a === 'true';
+}
+
+/**
+ * The selected items that Flip and Rotate Right 90° or Rotate Left 90° act on. Graphic frames
+ * do not flip or turn: they are skipped. A turn refuses the whole selection when it holds a
+ * table or an element with `noRot` locks (`rotationLocked`), as the canvas shows no rotation
+ * handle for that selection. A flip is kept: the locks have no flip attribute (20.1.2.2.34
+ * spLocks `CT_ShapeLocking` and its siblings).
+ */
+export function turnableItems<
+  T extends { kind: string; table?: unknown; element: { nodeId: string } },
+>(batch: OpBatch, part: string, items: readonly T[], type: 'flipObjects' | 'rotateObjects'): T[] {
+  if (type === 'rotateObjects') {
+    if (items.some((i) => i.kind === 'frame' && i.table))
+      throw new CommandRefusal('disabled.unsupportedElement');
+    if (items.some((i) => rotationLocked(batch.element(part, i.element.nodeId))))
+      throw new CommandRefusal('disabled.shapeRotationLocked');
+  }
+  const out = items.filter((item) => item.kind !== 'frame');
+  if (!out.length) throw new CommandRefusal('disabled.unsupportedElement');
+  return out;
+}
+
+/**
+ * Refuse transforms that change the rotation of an element with `noRot` locks
+ * (`rotationLocked`), as the Format panel's Rotation field would. A move or a resize keeps the
+ * rotation and passes. A connector reroute (an item with `connector`) passes too: an elbow or
+ * curved connector stores its route direction in `rot`, so its new `rot` is not a turn. Turns are compared in whole 60,000ths of a degree, modulo 360°, as
+ * `a:xfrm/@rot` stores them (20.1.7.6 xfrm `CT_Transform2D`, 20.1.10.3 `ST_Angle`).
+ */
+export function refuseLockedTurns(
+  batch: OpBatch,
+  part: string,
+  items: readonly TransformItem[],
+  layout: readonly LayoutItem[]
+): void {
+  const turn = (deg: number): number =>
+    ((Math.round(deg * 60_000) % 21_600_000) + 21_600_000) % 21_600_000;
+  for (const t of items) {
+    if (t.connector || !rotationLocked(batch.element(part, t.nodeId))) continue;
+    if (turn(fileXfrm(batch, part, t.nodeId, layout).rot) !== turn(t.rot))
+      throw new CommandRefusal('disabled.shapeRotationLocked');
+  }
 }
 
 /**

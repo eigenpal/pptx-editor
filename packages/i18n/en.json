@@ -818,6 +818,7 @@
     "cropLocked": "This picture is locked against cropping",
     "sizeLocked": "This picture is locked against resizing",
     "rotationLocked": "This picture is locked against rotation",
+    "shapeRotationLocked": "A selected shape is locked against rotation",
     "shapeLocked": "This picture is locked against a change of shape",
     "cropFillMode": "This picture is tiled or inset in its frame, so it cannot be cropped",
     "selectionChanged": "The selection changed before the picture loaded, so nothing was changed",

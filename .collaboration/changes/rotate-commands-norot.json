@@ -1,0 +1,12 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "rotateObjects now refuses a selection that holds a table or an element with noRot locks, and setTransform and setTransforms refuse a rotation change of such an element, before they write anything. A refused command writes no operation, and an accepted command writes the same transforms as before. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/editor/__tests__/rotate-locks.test.ts",
+    "packages/pro/src/__tests__/yjs-shape-commands.test.ts",
+    "packages/pro/src/__tests__/yjs-shape-drag.test.ts"
+  ]
+}

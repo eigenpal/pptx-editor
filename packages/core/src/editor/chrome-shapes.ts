@@ -315,7 +315,9 @@ export const SHAPE_FORMAT_PROBES: Partial<Record<ChromeSlotId, unknown>> = {
   // A preset, not `none`: removing an effect a shape lacks is a no-op refusal.
   'shape.effects': 'shadow.outerBottomRight',
   'shape.textEffects': 'transform.textArchUp',
-  'arrange.rotate': 'right90',
+  // A flip, not a turn: a selection with a `noRot` lock can still flip, so the menu stays on
+  // and its Rotate rows are off with the reason (`turnableItems`).
+  'arrange.rotate': 'flipHorizontal',
 };
 
 /**
