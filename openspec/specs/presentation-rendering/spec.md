@@ -92,7 +92,7 @@ In `eaVert` text bodies, East Asian characters SHALL be drawn upright while the 
 
 ### Requirement: Text overflow
 
-The renderer SHALL apply `a:bodyPr@vertOverflow` (`ST_TextVertOverflowType`, ECMA-376 Part 1, 20.1.10.84) and `@horzOverflow` (`ST_TextHorzOverflowType`, 20.1.10.69), with placeholder inheritance, and `a:tcPr@horzOverflow` of a table cell. `clip` SHALL cut the text paint at the edges of the text frame on that axis. `ellipsis` SHALL paint only the lines inside the text area, at their anchored places, and SHALL end the last of them with U+2026. A line too full for the ellipsis SHALL lose characters from its end. Autofit shrink SHALL apply before the overflow. The SVG paint and the PDF export SHALL draw the same lines and the same clip. The shape being edited SHALL paint all its lines, so the caret, the selection, and find matches stay in view.
+The renderer SHALL apply `a:bodyPr@vertOverflow` (`ST_TextVertOverflowType`, ECMA-376 Part 1, 20.1.10.84) and `@horzOverflow` (`ST_TextHorzOverflowType`, 20.1.10.69), with placeholder inheritance, and `a:tcPr@horzOverflow` of a table cell. `clip` SHALL cut the text paint at the edges of the text frame on that axis. `ellipsis` SHALL paint only the lines inside the text area, at their anchored places, and SHALL end the last of them with U+2026. A line too full for the ellipsis SHALL lose characters from its end. Autofit shrink SHALL apply before the overflow. The SVG paint and the PDF export SHALL draw the same lines and the same clip. The shape whose text is selected (an edit, or a find match also in viewing mode) SHALL paint all its lines, so the caret, the selection, and find matches stay in view. Text that does not paint SHALL take no press and follow no link.
 
 #### Scenario: Clipped text
 

@@ -65,6 +65,7 @@ export interface BodyProps {
     readonly autofit: Autofit;
     // (undocumented)
     readonly bIns: number;
+    readonly horzOverflow?: 'clip';
     // (undocumented)
     readonly lIns: number;
     // (undocumented)
@@ -83,6 +84,7 @@ export interface BodyProps {
     readonly upright: boolean;
     // (undocumented)
     readonly vert: string;
+    readonly vertOverflow?: 'clip' | 'ellipsis';
     readonly warp?: TextWarp;
     // (undocumented)
     readonly wrap: 'square' | 'none';

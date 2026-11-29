@@ -116,11 +116,7 @@ export function createSurfaceHost(base: SurfaceHostBase, s: SurfaceHostState): S
     compositionView: (preview) =>
       compositionView({ ...s, layout: base.layout, armed: () => s.arm.current()?.pkg }, preview),
     paintLayout: (l) =>
-      edited(
-        s.prompts.paint(s.session(), l, s.selection(), s.viewing()) ?? l,
-        s.selection(),
-        s.viewing()
-      ),
+      edited(s.prompts.paint(s.session(), l, s.selection(), s.viewing()) ?? l, s.selection()),
     selection: () => s.selection(),
     readOnly: () => s.viewing(),
     imageUrl: (p, id) => s.session()?.imageUrl(p, id),

@@ -11,6 +11,10 @@ import { readPptx, type PptxPackage } from '../../store/index.ts';
 import { resolveSlide } from '../../cascade/index.ts';
 import { paintSlide } from '../../output/index.ts';
 import { editedOverflowPaint } from '../../editor/edited-overflow.ts';
+import { onGlyph } from '../../editor/surface-hit.ts';
+import { textAnchorPlace } from '../../editor/comment-highlights.ts';
+import { textFrameMatrix } from '../../editor/surface-geometry.ts';
+import { apply } from '../index.ts';
 import {
   createFixedMeasurer,
   layoutSlide,
@@ -423,6 +427,68 @@ describe('text overflow: edge cases', () => {
   });
 });
 
+describe('text overflow: hit test, links, and comment markers', () => {
+  const layout = slideLayout(deck, 0);
+  const item = flat(layout.items).find((it) => it.element.drawingId === '8')!;
+  if (item.kind !== 'shape' || !item.text) throw new Error('no text');
+  const text = item.text;
+  const hidden = text.lines.at(-1)!;
+  const m = textFrameMatrix(item)!;
+  const onLine = (l: Line) => {
+    const run = l.runs.find((r) => r.kind === 'text')!;
+    return apply(m, (run.x[0] + run.x[run.x.length - 1]) / 2, l.top + l.height / 2);
+  };
+
+  test('a press on a hidden line misses the shape, unless the shape is being edited', () => {
+    expect(paintedLines(text)).not.toContain(hidden);
+    expect(onGlyph(item, onLine(hidden))).toBe(false);
+    expect(onGlyph(item, onLine(hidden), item.element.nodeId)).toBe(true);
+    expect(onGlyph(item, onLine(text.lines[0]))).toBe(true);
+  });
+
+  test('a press on clipped text outside the frame misses the shape', () => {
+    const clipped = flat(layout.items).find((it) => it.element.drawingId === '5')!;
+    if (clipped.kind !== 'shape' || !clipped.text) throw new Error('no text');
+    const cm = textFrameMatrix(clipped)!;
+    const out = clipped.text.lines.find((l) => l.top > clipped.text!.box.height)!;
+    const run = out.runs.find((r) => r.kind === 'text')!;
+    const p = apply(cm, run.x[0] + 1000, out.top + out.height / 2);
+    expect(onGlyph(clipped, p)).toBe(false);
+  });
+
+  test('the ellipsis carries no link', () => {
+    const linked = oneShape(
+      ' vertOverflow="ellipsis"',
+      [1, 2, 3, 4]
+        .map((i) => para(run(`Row ${i}`, 'sz="2000"', '<a:hlinkClick r:id="rId9"/>')))
+        .join(''),
+      0.4
+    );
+    const mark = paintedLines(linked)[0].runs.find((r) => r.text === OVERFLOW_ELLIPSIS)!;
+    expect(mark.props.hyperlink).toBeUndefined();
+  });
+
+  test('a comment marker on hidden text stands at the last line that paints', () => {
+    const anchor = {
+      kind: 'text',
+      nodeId: item.element.nodeId,
+      start: { paragraph: 5, offset: 0 },
+      end: { paragraph: 5, offset: 3 },
+    } as const;
+    const place = textAnchorPlace(layout, anchor as never)!;
+    const last = paintedLines(text).at(-1)!;
+    expect(place.y).toBeCloseTo(apply(m, 0, last.top).y, 0);
+  });
+
+  test('a full right-to-left line keeps the ellipsis inside its column', () => {
+    const word = '\u05d0\u05d1\u05d2\u05d3 ';
+    const he = para(langRun(word.repeat(30), 'he-IL'), '<a:pPr rtl="1" algn="r"/>');
+    const t = oneShape(' vertOverflow="ellipsis"', he, 0.4);
+    const mark = paintedLines(t)[0].runs.find((r) => r.text === OVERFLOW_ELLIPSIS)!;
+    expect(mark.x[0]).toBeGreaterThanOrEqual(91_440 - 1);
+  });
+});
+
 describe('text overflow: paint and editing', () => {
   const svgOf = (layout: SlideLayout): SVGSVGElement =>
     paintSlide(doc, layout, { images: () => undefined, idPrefix: 't' });
@@ -452,22 +518,22 @@ describe('text overflow: paint and editing', () => {
     const paint = editedOverflowPaint();
     const shape8 = flat(layout.items).find((it) => it.element.drawingId === '8')!;
     const none = { kind: 'none' } as const;
-    expect(paint(layout, none, false)).toBe(layout);
+    expect(paint(layout, none)).toBe(layout);
     const editing = {
       kind: 'text',
       nodeId: shape8.element.nodeId,
       anchor: { paragraph: 0, offset: 0 },
       focus: { paragraph: 0, offset: 0 },
     } as const;
-    const out = paint(layout, editing, false);
+    const out = paint(layout, editing);
     expect(out).not.toBe(layout);
     // The same layout and selection give the same object, so the painter keeps its nodes.
-    expect(paint(layout, editing, false)).toBe(out);
+    expect(paint(layout, editing)).toBe(out);
     expect(textOf(out, 8).overflow).toBeUndefined();
     expect(textOf(out, 9).overflow).toBeDefined();
     expect(texts(svgOf(out)).join('|')).toContain('ELt line 6 text');
-    // Viewing mode edits nothing: the shape stays cut.
-    expect(paint(layout, editing, true)).toBe(layout);
+    // A viewer's text selection (a find match) shows all lines too.
+    expect(paint(layout, editing)).toBe(out);
   });
 
   test('a diagram node being edited paints all its lines', () => {

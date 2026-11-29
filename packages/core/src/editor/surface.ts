@@ -509,10 +509,10 @@ export class SlideSurface {
   /** The editable element under a slide point in a scope (`surface-hit.ts`). */
   #hit(p: { x: number; y: number }, scope?: string): string | undefined {
     const layout = this.editor.layout();
-    const zoom = this.editor.zoom();
+    const [zoom, sel] = [this.editor.zoom(), this.editor.selection()];
     // Just outside the selected table, its grid edge comes first: a near miss never takes a
     // shape behind it.
-    return this.#table.edgeAt(layout, p, true) ?? hitItem(layout, p, zoom, scope);
+    return this.#table.edgeAt(layout, p, true) ?? hitItem(layout, p, zoom, scope, sel);
   }
 
   /** Start dragging the selected items (or a handle of their box). */
@@ -732,13 +732,13 @@ export class SlideSurface {
   }
 
   #inText(item: LayoutItem, p: { x: number; y: number }): boolean {
-    return inText(item, p, this.editor.zoom());
+    return inText(item, p, this.editor.zoom(), this.editor.selection());
   }
 
   /** The border band moves a shape; a table's band is outside its grid, so a cell takes a press. */
   #onBorder(item: LayoutItem, p: { x: number; y: number }): boolean {
     if (this.#table.onLine(item, p) || this.#table.inGrid(item, p)) return false;
-    return onBorder(item, p, this.editor.zoom());
+    return onBorder(item, p, this.editor.zoom(), this.editor.selection());
   }
 
   /** The pointer shows what a click does: a text cursor over text, a move cursor on shapes. */

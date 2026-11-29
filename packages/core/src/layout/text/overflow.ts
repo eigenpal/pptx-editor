@@ -10,7 +10,7 @@ import type { ResolvedFace, TextMeasurer } from './measurer.ts';
 import type { GlyphRun, Line, TextLayout } from './text-layout.ts';
 
 const EMU_PER_PT = 12_700;
-/** The ellipsis that marks hidden text: U+2026 HORIZONTAL ELLIPSIS. */
+/** The ellipsis that marks hidden text: U+2026 HORIZONTAL ELLIPSIS. @internal */
 export const OVERFLOW_ELLIPSIS = '…';
 /** A line fits when it is inside the text area within this tolerance (EMU, 0.01 pt). */
 const FIT_TOLERANCE = 127;
@@ -44,11 +44,13 @@ export function textOverflow(
   columnWidth: number,
   measurer: TextMeasurer
 ): TextOverflow | undefined {
-  // The right edge of a line's column. An unwrapped line has none: the ellipsis follows it.
-  const rightOf = (line: Line): number =>
-    body.wrap === 'square'
-      ? body.lIns + placeColumn(line.column, columnWidth, body.spcCol) + columnWidth
-      : Infinity;
+  // The left and right edges of a line's column. An unwrapped line has none: the ellipsis
+  // follows it.
+  const columnOf = (line: Line): Column => {
+    if (body.wrap !== 'square') return [-Infinity, Infinity];
+    const left = body.lIns + placeColumn(line.column, columnWidth, body.spcCol);
+    return [left, left + columnWidth];
+  };
   const clipX = body.horzOverflow === 'clip';
   const clipY = body.vertOverflow === 'clip';
   // Mirrored vertical text (`columnLines`) places its lines from the other side of the frame.
@@ -56,11 +58,14 @@ export function textOverflow(
   const [top, bottom] = mirrored ? [body.bIns, body.tIns] : [body.tIns, body.bIns];
   const painted =
     body.vertOverflow === 'ellipsis'
-      ? ellipsize(lines, top, frameHeight - bottom, rightOf, measurer)
+      ? ellipsize(lines, top, frameHeight - bottom, columnOf, measurer)
       : undefined;
   if (!clipX && !clipY && !painted) return undefined;
   return { clipX, clipY, ...(painted ? { painted } : {}) };
 }
+
+/** The left and right edges of a column, EMU from the frame's left. */
+type Column = readonly [left: number, right: number];
 
 /** Whether a unit is a space that a line end trims (a space, a tab, or a line break). */
 const trims = (ch: string): boolean => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\v';
@@ -83,7 +88,7 @@ function ellipsize(
   lines: readonly Line[],
   top: number,
   bottom: number,
-  rightOf: (line: Line) => number,
+  columnOf: (line: Line) => Column,
   measurer: TextMeasurer
 ): Line[] | undefined {
   const fits = (l: Line): boolean =>
@@ -93,7 +98,10 @@ function ellipsize(
   if (shown.length === 0 && lines.length > 0) shown.push(lines[0]);
   let last = shown.length - 1;
   while (last >= 0 && !showsText(shown[last])) last -= 1;
-  if (last >= 0) shown[last] = withEllipsis(shown[last], rightOf(shown[last]), measurer);
+  if (last >= 0) {
+    const [left, right] = columnOf(shown[last]);
+    shown[last] = withEllipsis(shown[last], left, right, measurer);
+  }
   return shown;
 }
 
@@ -102,9 +110,9 @@ function ellipsize(
  * the line. When the ellipsis does not fit before `right`, the line loses characters from its
  * end until it fits. A line in visual order (`Line.bidi`) keeps its characters and takes the
  * ellipsis at its visual end: the right end in a left-to-right paragraph, the left end in a
- * right-to-left one.
+ * right-to-left one, kept inside the column from `left` to `right`.
  */
-export function withEllipsis(line: Line, right: number, measurer: TextMeasurer): Line {
+function withEllipsis(line: Line, left: number, right: number, measurer: TextMeasurer): Line {
   const textRuns = line.runs.filter((r) => isText(r) && r.text.length > 0);
   const model = textRuns[textRuns.length - 1];
   if (!model) return line;
@@ -117,7 +125,10 @@ export function withEllipsis(line: Line, right: number, measurer: TextMeasurer):
     for (const r of textRuns)
       if (rtl ? r.x[0] < end.x[0] : r.x[r.x.length - 1] > end.x[end.x.length - 1]) end = r;
     const w = width(end);
-    const x = rtl ? end.x[0] - w : end.x[end.x.length - 1];
+    // The ellipsis stays inside the column, over the line's end when the line fills it.
+    const x = rtl
+      ? Math.max(end.x[0] - w, left)
+      : Math.min(end.x[end.x.length - 1], Math.max(left, right - w));
     return { ...line, runs: [...line.runs, ellipsisRun(end, x, w, line.end)] };
   }
   let runs = [...line.runs];
@@ -179,7 +190,7 @@ function cuttable(runs: readonly GlyphRun[], at: number): boolean {
 }
 
 /**
- * `runs` with the last unit of the run at `at` removed (with its trailing spaces). A shaped run
+ * `runs` with the last cluster of the run at `at` removed. A shaped run
  * (contextual glyphs) cannot lose one unit: it goes whole.
  */
 function cutLast(runs: readonly GlyphRun[], at: number): GlyphRun[] {
@@ -197,6 +208,8 @@ function cutLast(runs: readonly GlyphRun[], at: number): GlyphRun[] {
 
 /** The ellipsis as a run in the format of `model`, from `x` and `width` wide. */
 function ellipsisRun(model: GlyphRun, x: number, width: number, start: number): GlyphRun {
+  // The ellipsis is no link: a click on it follows none.
+  const { hyperlink: _link, hyperlinkAction: _action, ...props } = model.props;
   return {
     kind: 'text',
     text: OVERFLOW_ELLIPSIS,
@@ -204,7 +217,7 @@ function ellipsisRun(model: GlyphRun, x: number, width: number, start: number): 
     face: model.face,
     sizePt: model.sizePt,
     rise: model.rise,
-    props: model.props,
+    props,
     runIndex: model.runIndex,
     start,
   };
@@ -219,6 +232,7 @@ function ellipsisAdvance(face: ResolvedFace, sizePt: number, measurer: TextMeasu
 /**
  * The lines that paint: with an ellipsis, the lines that fit; with a vertical clip, the lines
  * that reach into the frame. Every line otherwise.
+ * @internal
  */
 export function paintedLines(layout: TextLayout): readonly Line[] {
   const o = layout.overflow;
@@ -233,6 +247,7 @@ export function paintedLines(layout: TextLayout): readonly Line[] {
  * The rectangle that text paint is cut to, in the text frame (EMU from the frame's top left,
  * before the frame's turn): the frame on each axis that clips, and beyond any slide on an axis
  * that does not. Undefined when nothing clips.
+ * @internal
  */
 export function textClip(
   layout: TextLayout
@@ -251,6 +266,7 @@ export function textClip(
 /**
  * `layout` as paint draws it: its painted lines (`paintedLines`) in place of all its lines.
  * Its `overflow` stays, for the clip (`textClip`).
+ * @internal
  */
 export function paintedLayout(layout: TextLayout): TextLayout {
   if (!layout.overflow?.painted && !layout.overflow?.clipY) return layout;

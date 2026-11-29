@@ -3,7 +3,14 @@
 // press there places the caret). Slide EMU throughout. Moved out of `surface.ts` (the
 // 1000-line cap).
 
-import { apply, invert, type LayoutItem, type SlideLayout } from '../layout/index.ts';
+import {
+  apply,
+  invert,
+  paintedLines,
+  textClip,
+  type LayoutItem,
+  type SlideLayout,
+} from '../layout/index.ts';
 import { textFrameMatrix } from './surface-geometry.ts';
 import { isLineItem, scopeItems } from '../automation/commands/placement.ts';
 import { placeholderTakesText } from '../cascade/placeholders.ts';
@@ -55,8 +62,10 @@ export function hitItem(
   layout: SlideLayout | undefined,
   p: Point,
   zoom: number,
-  scope?: string
+  scope?: string,
+  sel?: EditorSelection
 ): string | undefined {
+  const editing = sel && editedText(sel);
   if (!layout) return undefined;
   const tolerance = (6 * EMU_PER_PX) / zoom;
   const items = scopeItems(layout.items, scope);
@@ -74,15 +83,20 @@ export function hitItem(
     const ty = cy < tolerance ? tolerance : 0;
     if (local.x >= -tx && local.x <= cx + tx && local.y >= -ty && local.y <= cy + ty)
       return item.element.nodeId;
-    if (onText(item, p)) return item.element.nodeId;
+    if (onText(item, p, editing)) return item.element.nodeId;
   }
   return undefined;
 }
 
 /** Whether a slide point is on laid-out text of an item or of a descendant of a group. */
-function onText(item: LayoutItem, p: Point): boolean {
-  if (item.kind === 'group') return item.children.some((child) => onText(child, p));
-  return onGlyph(item, p);
+function onText(item: LayoutItem, p: Point, editing?: string): boolean {
+  if (item.kind === 'group') return item.children.some((child) => onText(child, p, editing));
+  return onGlyph(item, p, editing);
+}
+
+/** The shape whose text `sel` edits: it paints, and takes presses on, all its lines. @internal */
+export function editedText(sel: EditorSelection): string | undefined {
+  return sel.kind === 'text' && !sel.cell ? sel.nodeId : undefined;
 }
 
 /** The border band width: 8 screen pixels, in slide EMU. */
@@ -91,14 +105,23 @@ const bandOf = (zoom: number): number => (8 * EMU_PER_PX) / zoom;
 /**
  * Whether a slide point is on laid-out text of a shape: inside a line box, between the line's
  * first and last caret stops. A press there edits the text, even inside the border band of a
- * text box with no inset. @internal
+ * text box with no inset. Text that the overflow hides or clips (`a:bodyPr@vertOverflow`,
+ * `@horzOverflow`) takes no press, except in the shape `editing`, which shows all its lines
+ * (`edited-overflow.ts`). @internal
  */
-export function onGlyph(item: LayoutItem, p: Point): boolean {
+export function onGlyph(item: LayoutItem, p: Point, editing?: string): boolean {
   if (item.kind !== 'shape' || !item.text) return false;
   const m = textFrameMatrix(item);
   if (!m) return false;
   const q = apply(invert(m), p.x, p.y);
-  return item.text.lines.some((line) => {
+  const all = item.element.nodeId === editing;
+  const clip = all ? undefined : textClip(item.text);
+  if (
+    clip &&
+    (q.x < clip.x || q.x > clip.x + clip.width || q.y < clip.y || q.y > clip.y + clip.height)
+  )
+    return false;
+  return (all ? item.text.lines : paintedLines(item.text)).some((line) => {
     if (line.end <= line.start || q.y < line.top || q.y > line.top + line.height) return false;
     let lo = Infinity;
     let hi = -Infinity;
@@ -116,7 +139,7 @@ export function onGlyph(item: LayoutItem, p: Point): boolean {
  * text placeholder) and the point is on a glyph, or inside its box away from the border band where
  * a drag moves the shape. @internal
  */
-export function inText(item: LayoutItem, p: Point, zoom: number): boolean {
+export function inText(item: LayoutItem, p: Point, zoom: number, sel?: EditorSelection): boolean {
   if (item.kind !== 'shape' || !item.text) return false;
   const el = item.element;
   const hasRuns = el.text?.paragraphs.some((para) => para.runs.length > 0);
@@ -124,7 +147,7 @@ export function inText(item: LayoutItem, p: Point, zoom: number): boolean {
   // it shows a text prompt. An empty text box does too. Another empty shape does not, so a
   // press anywhere in it moves it.
   if (!hasRuns && !el.textBox && !placeholderTakesText(el.placeholder?.type)) return false;
-  if (onGlyph(item, p)) return true;
+  if (onGlyph(item, p, sel && editedText(sel))) return true;
   const band = bandOf(zoom);
   const local = apply(invert(item.matrix), p.x, p.y);
   const { cx, cy } = item.element.xfrm;
@@ -135,14 +158,14 @@ export function inText(item: LayoutItem, p: Point, zoom: number): boolean {
  * Whether a slide point is on a shape's border band, inside or just outside its box. A point on
  * laid-out text is not: the text takes the press. @internal
  */
-export function onBorder(item: LayoutItem, p: Point, zoom: number): boolean {
+export function onBorder(item: LayoutItem, p: Point, zoom: number, sel?: EditorSelection): boolean {
   const band = bandOf(zoom);
   const local = apply(invert(item.matrix), p.x, p.y);
   const { cx, cy } = item.element.xfrm;
   const inOuter =
     local.x >= -band && local.x <= cx + band && local.y >= -band && local.y <= cy + band;
   const inInner = local.x > band && local.x < cx - band && local.y > band && local.y < cy - band;
-  return inOuter && !inInner && !onGlyph(item, p);
+  return inOuter && !inInner && !onGlyph(item, p, sel && editedText(sel));
 }
 
 /**

@@ -6,6 +6,7 @@
 
 import type { EditorSelection } from '../contracts/index.ts';
 import type { LayoutItem, SlideLayout } from '../layout/index.ts';
+import { editedText } from './surface-hit.ts';
 
 /** Whether `item` is the shape whose text is edited: by its id, or by its diagram node. */
 type Edited = (item: LayoutItem) => boolean;
@@ -48,14 +49,13 @@ function uncut(
  */
 export function editedOverflowPaint(): (
   layout: SlideLayout,
-  selection: EditorSelection,
-  readOnly: boolean
+  selection: EditorSelection
 ) => SlideLayout {
   let last: { layout: SlideLayout; editing: string | null; out: SlideLayout } | null = null;
-  return (layout, selection, readOnly) => {
+  return (layout, selection) => {
     // A table cell's clip stays: its lines are all there, and the caret stays in the cell.
-    const editing =
-      !readOnly && selection.kind === 'text' && !selection.cell ? selection.nodeId : null;
+    // A viewer's text selection (a find match, a link) shows all lines too.
+    const editing = editedText(selection) ?? null;
     const diagramNode = editing && selection.kind === 'text' ? selection.diagramNode : undefined;
     const key = editing && diagramNode ? `${editing}\u0000${diagramNode}` : editing;
     if (last && last.layout === layout && last.editing === key) return last.out;

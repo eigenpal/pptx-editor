@@ -17,7 +17,7 @@
 // slide paint, thumbnails, the slide show, exports, and saved files never show it.
 
 import type { CommentThread, EditorSelection } from '../contracts/index.ts';
-import type { LayoutItem, SlideLayout } from '../layout/index.ts';
+import { paintedLines, type LayoutItem, type SlideLayout } from '../layout/index.ts';
 import { SVG_NS } from '../output/index.ts';
 import { findItem } from '../automation/commands/placement.ts';
 import { comparePoints } from '../automation/commands/text-model.ts';
@@ -181,11 +181,18 @@ export function textAnchorPlace(
   const m = textFrameMatrix(item);
   if (!m) return undefined;
   const { start, end } = anchor;
-  const line = item.text.lines.find(
+  const found = item.text.lines.find(
     (l) =>
       (l.paragraph === start.paragraph && start.offset < Math.max(l.end, l.start + 1)) ||
       l.paragraph > start.paragraph
   );
+  // Text that the overflow hides (`a:bodyPr@vertOverflow="ellipsis"`) has no place of its own:
+  // the marker stands at the last line that paints.
+  const painted = paintedLines(item.text);
+  const line =
+    found && painted !== item.text.lines && !painted.some((l) => l.top === found.top)
+      ? painted[painted.length - 1]
+      : found;
   if (!line) return undefined;
   const to = line.paragraph === end.paragraph ? Math.min(end.offset, line.end) : line.end;
   let x = line.caretX[0] ?? 0;
