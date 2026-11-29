@@ -475,6 +475,9 @@ export function includeCopiedTyping(room: Room, ranges: { insertions: IdSet }): 
     if (!item.countable || !isNodeText(room, item.parent)) return;
     for (let j = 0; j < item.length && remaining-- > 0; j += 1) {
       const id = Y.createID(item.id.client, item.id.clock + j);
+      // Yjs merges a client's adjacent items, so one item can also hold the characters of an
+      // older step (a word typed before this one): read only the characters this step inserted.
+      if (!Y.isDeleted(ranges.insertions, id)) continue;
       if (Y.compareIDs(rootOf(room.doc, id, memo), id)) roots.add(idKey(id.client, id.clock));
     }
   });

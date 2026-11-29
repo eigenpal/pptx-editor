@@ -177,6 +177,51 @@ describe('collaboration-owned undo', () => {
     expect(a.editor.exec({ type: 'undo' }).ok).toBe(false);
   });
 
+  test('two adjacent typing bursts undo apart and keep concurrent peer typing in the paragraph', async () => {
+    const { a, b, sync } = await pair();
+    const at = (e: PptxEditorInstance, offset: number) => {
+      const anchor = { paragraph: 0, offset };
+      e.setSelection({ kind: 'text', nodeId: shapes(e)[0].id, anchor, focus: anchor });
+    };
+    at(a.editor, 5);
+    expect(a.editor.exec({ type: 'setAlign', align: 'ctr' }).ok).toBe(true);
+    sync.pause();
+    for (const ch of ' big') expect(a.editor.input('text', ch).ok).toBe(true);
+    // A command that changes nothing ends the burst and writes nothing: the second burst's
+    // characters follow the first one's in one Yjs item.
+    expect(a.editor.exec({ type: 'setAlign', align: 'ctr' }).ok).toBe(true);
+    for (const ch of ' world') expect(a.editor.input('text', ch).ok).toBe(true);
+    at(b.editor, 0);
+    for (const ch of 'Hi ') expect(b.editor.input('text', ch).ok).toBe(true);
+    sync.flush();
+    expect(texts(b.editor)[0]).toBe('Hi Hello big world');
+    // Each undo reads only its own burst, and the text that B typed stays.
+    expect(a.editor.exec({ type: 'undo' }).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('Hi Hello big');
+    expect(a.editor.exec({ type: 'undo' }).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('Hi Hello');
+    while (a.editor.exec({ type: 'redo' }).ok);
+    expect(texts(b.editor)[0]).toBe('Hi Hello big world');
+    expect(fingerprint(a.editor)).toBe(fingerprint(b.editor));
+  });
+
+  test("a peer's edit before the caret does not split the typing burst", async () => {
+    const { a, b } = await pair();
+    const at = (e: PptxEditorInstance, offset: number) => {
+      const anchor = { paragraph: 0, offset };
+      e.setSelection({ kind: 'text', nodeId: shapes(e)[0].id, anchor, focus: anchor });
+    };
+    at(a.editor, 5);
+    for (const ch of ' ab') expect(a.editor.input('text', ch).ok).toBe(true);
+    at(b.editor, 0);
+    expect(b.editor.input('text', 'X').ok).toBe(true);
+    for (const ch of 'cd') expect(a.editor.input('text', ch).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('XHello abcd');
+    expect(a.editor.exec({ type: 'undo' }).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('XHello');
+    expect(fingerprint(a.editor)).toBe(fingerprint(b.editor));
+  });
+
   test("a peer's edit in the middle of a gesture does not split the gesture's undo step", async () => {
     const { a, b } = await pair();
     const drag = Symbol('drag');

@@ -257,6 +257,8 @@ describe('an undo that names a removed paragraph again keeps the text a peer typ
       ok(a.input('paragraph'));
       ok(c.exec({ type: 'undo' }));
       ok(c.exec({ type: 'redo' }));
+      // A selection of nothing ends the burst: the second Enter is a step of its own.
+      a.setSelection({ kind: 'none' });
       selectIn(a, 1, 0);
       ok(a.input('paragraph'));
       sync.flush();

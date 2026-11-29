@@ -65,7 +65,7 @@ describe('typing burst', () => {
     expect(e.snapshot().selection).toEqual(caret(id, 5));
   });
 
-  test('a caret move or a paragraph break between characters starts a new step', async () => {
+  test('typing at another place starts a new step; a paragraph break joins the burst', async () => {
     const e = await open();
     const id = byName(e, 'T').id;
     e.setSelection(caret(id, 0));
@@ -76,8 +76,134 @@ describe('typing burst', () => {
     expect(text(e)).toBe('acb');
     expect(e.input('paragraph').ok).toBe(true);
     e.input('text', 'd');
-    expect(undoAll(e)).toBe(4);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['ab', '']);
+  });
+
+  test('a sentence with pauses, words, and a line break is one step', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'Hello world') e.input('text', ch);
+    expect(e.input('lineBreak').ok).toBe(true);
+    for (const ch of 'long line') e.input('text', ch);
+    expect(undoAll(e)).toBe(1);
     expect(text(e)).toBe('');
+    expect(e.exec({ type: 'redo' }).ok).toBe(true);
+    expect(e.snapshot().selection).toEqual(caret(id, 21));
+  });
+
+  test('a caret that moves away and comes back continues the burst', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection(caret(id, 0));
+    e.setSelection(caret(id, 2));
+    for (const ch of 'cd') e.input('text', ch);
+    expect(text(e)).toBe('abcd');
+    expect(undoAll(e)).toBe(1);
+  });
+
+  test('a caret that comes back on the other side of a mixed-direction place continues', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection(caret(id, 1));
+    const back = { paragraph: 0, offset: 2, affinity: 'upstream' as const };
+    e.setSelection({ kind: 'text', nodeId: id, anchor: back, focus: back });
+    for (const ch of 'cd') e.input('text', ch);
+    expect(text(e)).toBe('abcd');
+    expect(undoAll(e)).toBe(1);
+  });
+
+  test('a selection of the shape alone keeps the burst; another selection ends it', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection({ kind: 'shapes', nodeIds: [id] });
+    e.setSelection(caret(id, 2));
+    for (const ch of 'cd') e.input('text', ch);
+    e.setSelection({ kind: 'none' });
+    e.setSelection(caret(id, 4));
+    for (const ch of 'ef') e.input('text', ch);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['abcd', '']);
+  });
+
+  test('text selected in another shape ends the burst, also with no edit there', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    const other = byName(e, 'B').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection(caret(other, 0));
+    e.setSelection(caret(id, 2));
+    for (const ch of 'cd') e.input('text', ch);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['ab', '']);
+  });
+
+  test('an undo that ends an armed format also ends the burst', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab ') e.input('text', ch);
+    expect(e.exec({ type: 'toggleBold' }).ok).toBe(true);
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    for (const ch of 'cd') e.input('text', ch);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['ab ', '']);
+  });
+
+  test('a run of deletes is one step, apart from the typing before and after it', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'abcdef') e.input('text', ch);
+    for (let i = 0; i < 3; i += 1) expect(e.input('deleteBackward').ok).toBe(true);
+    for (const ch of 'xy') e.input('text', ch);
+    e.setSelection(caret(id, 0));
+    for (let i = 0; i < 2; i += 1) expect(e.input('deleteForward').ok).toBe(true);
+    expect(text(e)).toBe('cxy');
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['abcxy', 'abc', 'abcdef', '']);
+  });
+
+  test('text typed over a range is one step with the replace', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'Start word') e.input('text', ch);
+    e.setSelection({
+      kind: 'text',
+      nodeId: id,
+      anchor: { paragraph: 0, offset: 6 },
+      focus: { paragraph: 0, offset: 10 },
+    });
+    for (const ch of 'xyz') e.input('text', ch);
+    expect(text(e)).toBe('Start xyz');
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect(text(e)).toBe('Start word');
+    expect(undoAll(e)).toBe(1);
+  });
+
+  test('a format armed at the caret does not end the burst', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab ') e.input('text', ch);
+    expect(e.exec({ type: 'toggleBold' }).ok).toBe(true);
+    for (const ch of 'cd') e.input('text', ch);
+    expect(text(e)).toBe('ab cd');
+    expect(undoAll(e)).toBe(1);
   });
 });
 

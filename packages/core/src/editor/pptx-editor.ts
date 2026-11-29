@@ -62,7 +62,6 @@ import { typeDiagram } from './diagram-commands.ts';
 import { selectAllOf } from './shape-keys.ts';
 import { clampZoom } from './zoom.ts';
 import { snapTextSelection, type TextInputKind } from './text-input.ts';
-import { comparePoints } from '../automation/commands/text-model.ts';
 import { CaretArm, armedCaretOf, caretSelection } from './caret-arm.ts';
 import { fontFamilyOf } from '../automation/commands/font-format.ts';
 import { createHostFonts, openOptionsOf } from './host-fonts.ts';
@@ -402,7 +401,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
       surface?.interrupt(); // A drag, and an IME composition, end first.
       const undo = command.type === 'undo';
       // An armed format is the last step, as in DOCX Editor: the first undo ends it alone.
-      if (undo && arm.current()) return (arm.clear(), emit(), { ok: true });
+      if (undo && arm.current()) return (arm.clear(), groups.boundary(), emit(), { ok: true });
       arm.clear();
       // With collaboration history, undo reverts only this replica's changes, in the room.
       const pkgBefore = session.store.package;
@@ -457,7 +456,8 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     if (batch.armedCaret) {
       if (!arm.add(command)) return refuse('errors.unsupported', 'caret');
       if (family) void ensureFamilies([family]);
-      return ((lastRejection = null), groups.boundary(), emit(), { ok: true });
+      // A format armed at the caret does not end the typing burst: the text typed next joins it.
+      return ((lastRejection = null), groups.endNudges(), emit(), { ok: true });
     }
     // Consecutive nudges of one selection are one undo step, unless the host names a group.
     const nudge = command.type === 'nudge';
@@ -529,16 +529,14 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
       if (e instanceof CommandRefusal) return refuse(e.reason, e.detail);
       throw e;
     }
-    // Typed text is one burst, one undo step; text typed over a range starts a new burst that
-    // holds the replace, so one undo removes both. A break or a delete is a step of its own.
-    const burst = kind === 'text' && !list;
-    if (!burst || comparePoints(sel.anchor, sel.focus) !== 0) groups.boundary();
+    // One burst of typing, or one run of deletes, is one undo step (`groups.textEdit`).
+    const historyGroup = groups.textEdit(kind, sel, at, !!was || list);
     const caret: EditorSelection = { ...sel, anchor: at, focus: at };
     // The entry's `selectionBefore`: an undo returns this object, so the arm finds its commands.
     const mark = { part, selection: was ?? sel };
     const r = commit(
       armed ? [...armed.ops, ...batch.ops] : batch.ops,
-      { label: 'typing', ...(burst ? { historyGroup: groups.typing(sel.nodeId) } : {}) },
+      { label: 'typing', ...(historyGroup ? { historyGroup } : {}) },
       mark,
       { part, selection: caret }
     );
@@ -566,7 +564,6 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     surface: () => surface,
     fitZoom: () => instance.setZoom('fit'),
     cancelTools: () => (painter.cancel() || cropper.cancel() ? (emit(), true) : false),
-    boundary: () => groups.boundary(),
     // Backspace right after AutoCorrect started a list gives the typed marker back (undo).
     autoListed: () => autoListed?.sel === selection && autoListed.rev === session?.store.revision,
   });
@@ -599,7 +596,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     if (JSON.stringify(next) === JSON.stringify(selection)) return;
     selection = next;
     lastRejection = null;
-    groups.boundary(); // Ends typing and nudges; a host handle's step stays open (no write).
+    groups.selected(next); // Ends nudges, and a text run unless the text stays selected.
     emit();
   };
 
@@ -645,6 +642,9 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     select(all);
   };
 
+  /** A text edit that is one undo step of its own, with no typing burst: a paste or a cut. */
+  const textAlone = (kind: TextInputKind, data?: string) =>
+    groups.alone(() => textInput(kind, data));
   const clipboard = createClipboardHost({
     session: () => session,
     slide: () => slide,
@@ -652,9 +652,9 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     layout,
     readOnly: () => mode === 'view',
     emit,
-    deleteText: () => void textInput('deleteBackward'),
+    deleteText: () => void textAlone('deleteBackward'),
     cutShapes: () => removal.cut(() => exec({ type: 'delete' })),
-    insertText: (text) => void textInput('text', text),
+    insertText: (text) => void textAlone('text', text),
     refuse: (reason) => void refuse(reason),
     exec: (command) => void exec(command),
     selectedSlides: () => slideSel.indices(session?.info.slides ?? [], slide),
@@ -769,8 +769,10 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         slide = at >= 0 ? at : master.kept(opened.store.package, views.presentationView, slide);
         if (at < 0) slideSel.reset(partAt(slide));
         arm.follow(() => {
+          const was = selection;
           selection = presence.followRemote(opened.store.package, partAt(slide), selection);
           selection = validSelection(layout(), selection);
+          groups.followed(was, selection); // The typing burst moves with the caret.
         });
         emit();
       });
@@ -900,6 +902,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         warmCopy: clipboard.warm,
         cropping,
         textInput,
+        pasteText: (text) => void textAlone('text', text),
         shortcut,
         run: (command, options) => afterInsertCommand(instance, command, exec(command, options)),
         beginHistoryGroup: () => groups.begin(),

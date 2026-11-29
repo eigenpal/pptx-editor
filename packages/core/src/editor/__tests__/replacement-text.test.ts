@@ -125,20 +125,19 @@ describe('a system replacement (insertReplacementText)', () => {
     e.destroy();
   });
 
-  test('a replacement during a typing burst is one undo step after the typed text', async () => {
+  test('a replacement during a typing burst is one undo step between two bursts', async () => {
     const { e, type, replace } = await open(para(''));
     caret(e, 0, 0);
     type('I lik teh');
     replace(6, 9, 'the');
     type(' cat');
     expect(texts(e)).toEqual(['I lik the cat']);
-    // The replacement and the typing after it are one step; the burst before it is another.
-    e.exec({ type: 'undo' });
-    expect(texts(e)).toEqual(['I lik teh']);
-    e.exec({ type: 'undo' });
-    expect(texts(e)).toEqual(['']);
-    e.exec({ type: 'redo' });
-    e.exec({ type: 'redo' });
+    // The typing before the replacement, the replacement, and the typing after it are three
+    // steps, as for a correction made while typing.
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(texts(e)[0]!);
+    expect(steps).toEqual(['I lik the', 'I lik teh', '']);
+    while (e.exec({ type: 'redo' }).ok);
     expect(texts(e)).toEqual(['I lik the cat']);
     e.destroy();
   });

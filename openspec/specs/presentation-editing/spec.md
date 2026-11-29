@@ -30,8 +30,19 @@ Each user action SHALL be one history entry, and typing SHALL group by intent.
 
 #### Scenario: Undo typing
 
-- **WHEN** a user types a word and presses undo
-- **THEN** the whole word is removed in one step
+- **WHEN** a user types text at a caret and presses undo
+- **THEN** all text typed since the caret went to another place is removed in one step
+- **AND** a pause, a line break, or a caret that moves away and comes back does not split the step
+
+#### Scenario: Undo a run of deletes
+
+- **WHEN** a user types text, presses Backspace several times, and types again
+- **THEN** one undo removes the text typed after the deletes, the next undo restores the deleted text, and the next undo removes the text typed before
+
+#### Scenario: Undo typing over a selection
+
+- **WHEN** a user types over selected text and presses undo
+- **THEN** the typed text is removed and the selected text comes back in one step
 
 #### Scenario: Undo text copied by a peer
 
