@@ -299,6 +299,17 @@ async function drawGeometry(
   const { cx: w, cy: h } = el.xfrm;
   const paths = item.geometry.paths;
   if (item.kind === 'picture') {
+    // The shape fill (ECMA-376 Part 1, 19.3.1.44 spPr) fills the geometry under the image, as
+    // in the SVG paint.
+    const shapeFill = item.element.shapeFill;
+    if (shapeFill && shapeFill.type !== 'none') {
+      const banded = bandsShapeGradient(item, ownFill(shapeFill, scope).fill, p);
+      for (const path of paths) {
+        if (path.fill === 'none') continue;
+        const trace = (): void => tracePath(path.commands, p);
+        await paintFill(shapeFill, w, h, trace, p, scope, 'pictures', path.fill, banded);
+      }
+    }
     const own = ownFill(el.fill, scope);
     if (own.fill.type === 'picture') {
       // The picture shows inside its geometry (nonzero, as the SVG clip path).

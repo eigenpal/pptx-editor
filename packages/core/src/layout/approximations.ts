@@ -54,7 +54,6 @@ export const APPROXIMATIONS: readonly Approximation[] = Object.freeze([
   { id: 'fill-rotation', title: 'Fill rotation', perSlide: true },
   { id: 'gradient-text', title: 'Gradient text', perSlide: true },
   { id: 'tiled-pictures', title: 'Tiled pictures', perSlide: true },
-  { id: 'picture-shape-fill', title: 'Picture shape fill', perSlide: false },
   { id: 'picture-luminance', title: 'Picture brightness and contrast', perSlide: false },
   { id: 'picture-recolor', title: 'Picture recolor', perSlide: true },
   { id: 'picture-border-dots', title: 'Dashes on picture borders', perSlide: true },
@@ -291,6 +290,8 @@ class Collector {
         const rotated = el.xfrm.rot % 360 !== 0;
         this.effects(item.element.effects, item.geometry.paths.length <= MAX_OVERLAY_PATHS);
         this.fill(item.element.fill, rotated, unscaled(item.matrix));
+        if (item.kind === 'picture')
+          this.fill(item.element.shapeFill, rotated, unscaled(item.matrix));
         const { geometry } = item.element;
         const rect = geometry.kind === 'preset' && geometry.preset === 'rect';
         this.line(item.element.line, item.kind === 'picture' && !rect);

@@ -38,6 +38,31 @@ function paint(blip: string, spPr = '', srcRect = '', prst = 'rect'): SVGSVGElem
   return paintSlide(doc, layout, { images: () => 'blob:test', idPrefix: 't' });
 }
 
+/** A picture turned by 30° with `spPr` fill `fill`. */
+function paintTurned(fill: string): SVGSVGElement {
+  const r = readPptx(
+    buildPptx({
+      slides: [
+        {
+          layout: 'blank',
+          rels: [['rIdImg', R_IMAGE, '../media/image1.png']],
+          shapes:
+            '<p:pic><p:nvPicPr><p:cNvPr id="2" name="P"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>' +
+            '<p:blipFill><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>' +
+            '<p:spPr><a:xfrm rot="1800000"><a:off x="914400" y="914400"/><a:ext cx="1828800" cy="914400"/></a:xfrm>' +
+            `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fill}</p:spPr></p:pic>`,
+        },
+      ],
+      media: [
+        { name: 'image1.png', bytes: new Uint8Array([137, 80, 78, 71]), contentType: 'image/png' },
+      ],
+    })
+  );
+  if (!r.ok) throw new Error('open failed');
+  const layout = layoutSlide(resolveSlide(r.pkg, 0)!, createFixedMeasurer());
+  return paintSlide(doc, layout, { images: () => 'blob:test', idPrefix: 't' });
+}
+
 describe('picture paint', () => {
   test('black and white thresholds at 25 %, 50 %, and 75 %, not in 10 % steps', () => {
     for (const thresh of [25_000, 50_000, 75_000]) {
@@ -97,6 +122,34 @@ describe('picture paint', () => {
     expect(outline.getAttribute('d')).toStartWith('M-19050 933450L-19050 -19050');
   });
 
+  // The shape fill of a picture: ECMA-376 Part 1, 19.3.1.37 pic (CT_Picture) and 19.3.1.44 spPr
+  // (CT_ShapeProperties).
+  test('the shape fill draws in the geometry before the image', () => {
+    const svg = paint('', '<a:solidFill><a:srgbClr val="4472C4"/></a:solidFill>');
+    const pic = svg.querySelector('[data-kind="picture"]')!;
+    const fill = [...pic.querySelectorAll('path')].find(
+      (p) => p.getAttribute('fill') === '#4472c4'
+    );
+    expect(fill).toBeDefined();
+    const image = pic.querySelector('image')!;
+    // DOCUMENT_POSITION_FOLLOWING: the image paints after (over) the fill.
+    expect(fill!.compareDocumentPosition(image) & 4).toBe(4);
+  });
+
+  test('a pattern shape fill of a turned picture draws in slide space, as a shape does', () => {
+    const turned = paintTurned(
+      '<a:pattFill prst="ltUpDiag"><a:fgClr><a:srgbClr val="000000"/></a:fgClr>' +
+        '<a:bgClr><a:srgbClr val="FFFFFF"/></a:bgClr></a:pattFill>'
+    );
+    const pic = turned.querySelector('[data-kind="picture"]')!;
+    const pattern = [...pic.querySelectorAll('path')].find((p) =>
+      p.getAttribute('fill')?.startsWith('url(')
+    )!;
+    // `slideSpaceFill` maps the path to slide space, so it is no longer the box from (0, 0).
+    expect(pattern.getAttribute('d')).not.toStartWith('M0 0');
+    expect(pattern.parentElement!.getAttribute('transform')).toBeTruthy();
+  });
+
   test('a picture draws its stored pixels: the browser ignores EXIF orientation', () => {
     // A JPEG's EXIF orientation does not count; a browser applies it to an
     // SVG `<image>` unless `image-orientation: none` is set.
@@ -107,7 +160,7 @@ describe('picture paint', () => {
 
 describe('a picture the paint cannot draw', () => {
   /** A slide with an ellipse whose picture fill names `rId`, and a picture of `rId`. */
-  function slide(rId: string): SVGSVGElement {
+  function slide(rId: string, picFill = ''): SVGSVGElement {
     const blipFill = `<a:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`;
     const box = '<a:xfrm><a:off x="914400" y="914400"/><a:ext cx="1828800" cy="914400"/></a:xfrm>';
     const r = readPptx(
@@ -120,7 +173,7 @@ describe('a picture the paint cannot draw', () => {
               `<p:spPr>${box}<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>${blipFill}</p:spPr></p:sp>` +
               '<p:pic><p:nvPicPr><p:cNvPr id="3" name="P"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>' +
               `${blipFill.replace(/a:blipFill/g, 'p:blipFill')}` +
-              `<p:spPr>${box}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`,
+              `<p:spPr>${box}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${picFill}</p:spPr></p:pic>`,
           },
         ],
       })
@@ -138,6 +191,13 @@ describe('a picture the paint cannot draw', () => {
     expect(shape.getAttribute('fill')).toBe('#e8e8e8');
     const picture = svg.querySelector('[data-kind="picture"] rect')!;
     expect(picture.getAttribute('fill')).toBe('#e8e8e8');
+  });
+
+  test('a picture with a shape fill shows the fill, not the placeholder, as the PDF export does', () => {
+    const svg = slide('rIdNone', '<a:solidFill><a:srgbClr val="4472C4"/></a:solidFill>');
+    const picture = svg.querySelector('[data-kind="picture"]')!;
+    expect(picture.querySelector('rect[fill="#e8e8e8"]')).toBeNull();
+    expect(picture.querySelector('path[fill="#4472c4"]')).not.toBeNull();
   });
 });
 
