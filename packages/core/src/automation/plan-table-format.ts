@@ -3,7 +3,9 @@
 // writes are the editor's own (`commands/table-format.ts`), so an outside edge also changes the
 // cell across it, as the editor's Borders menu does.
 
-import { child, intAttr } from '../store/index.ts';
+import { child, intAttr, specOf, type NodeSpec } from '../store/index.ts';
+import { colorElementOf, withOpacity } from './commands/color-alpha.ts';
+import { specFromXml } from './commands/shape-commands.ts';
 import type { TableStyleOption } from '../contracts/neutral.ts';
 import { DEFAULT_TABLE_STYLE_ID, tableStyleList } from '../cascade/table-styles.ts';
 import {
@@ -150,11 +152,31 @@ export function setTableCellBorder(
   // Check the color now: an invisible line still keeps no color, but a bad one is refused.
   const color = colorSpec(line.color ?? current?.color ?? '#000000', 'color', transparency);
   const fill = visible ? `<a:solidFill>${color}</a:solidFill>` : '<a:noFill/>';
+  // Without a new color, the cell's own line color keeps its element, theme link, and
+  // transforms; the transparency changes only its alpha (see color-alpha.ts).
+  const anchor = m.tcs[block.r0]![block.c0]!;
+  const own =
+    visible && line.color === undefined
+      ? colorElementOf(child(child(child(anchor, 'a:tcPr'), `a:${name}`), 'a:solidFill'))
+      : undefined;
+  const ownColor: NodeSpec | undefined = own
+    ? withOpacity(specOf(own), 1 - transparency)
+    : undefined;
   // CT_LineProperties children in schema order: fill, dash, join, head and tail ends.
-  const xml = (el: CellLine): string =>
-    `<a:${el} w="${toEmu(weight)}" cap="flat" cmpd="${compound}" algn="ctr">${fill}` +
-    `<a:prstDash val="${dash}"/><a:round/><a:headEnd type="none" w="med" len="med"/>` +
-    `<a:tailEnd type="none" w="med" len="med"/></a:${el}>`;
+  const xml = (el: CellLine): NodeSpec => {
+    const spec = specFromXml(
+      `<a:${el} w="${toEmu(weight)}" cap="flat" cmpd="${compound}" algn="ctr">${fill}` +
+        `<a:prstDash val="${dash}"/><a:round/><a:headEnd type="none" w="med" len="med"/>` +
+        `<a:tailEnd type="none" w="med" len="med"/></a:${el}>`
+    );
+    if (!ownColor) return spec;
+    return {
+      ...spec,
+      children: (spec.children ?? []).map((c) =>
+        'local' in c && c.local === 'solidFill' ? { ...c, children: [ownColor] } : c
+      ),
+    };
+  };
   edit(() => setCellEdge(ctx.batch, m, block, name, xml));
   return { kind: 'applied' };
 }

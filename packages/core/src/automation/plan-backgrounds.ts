@@ -33,6 +33,7 @@ import {
   type Element,
   type NodeSpec,
 } from '../store/index.ts';
+import { withOpacity } from './commands/color-alpha.ts';
 import { addRelationship } from './commands/package-edits.ts';
 import { specFromXml } from './commands/shape-commands.ts';
 import type { AutomationBackgroundWrite } from './operations.ts';
@@ -233,21 +234,6 @@ function ownFill(ctx: PlanContext, part: string, local: string): Element | undef
   return el?.local === local ? el : undefined;
 }
 
-/** A spec of a color element with its `a:alpha` set to `transparency` (0 removes it). */
-function withAlpha(color: Element, transparency: number): NodeSpec {
-  const spec = specOf(color);
-  const kept = (spec.children ?? []).filter(
-    (c) => !('local' in c) || c.ns !== NS.a || c.local !== 'alpha'
-  );
-  const alpha: NodeSpec = {
-    ns: NS.a,
-    local: 'alpha',
-    prefix: 'a',
-    attrs: [{ ns: '', local: 'val', value: String(Math.round((1 - transparency) * 100_000)) }],
-  };
-  return { ...spec, children: transparency === 0 ? kept : [...kept, alpha] };
-}
-
 /** The first color child of a fill element. */
 function colorElement(el: Element | undefined): Element | undefined {
   return elements(el).find((c) => c.ns === NS.a && c.local.endsWith('Clr'));
@@ -320,7 +306,7 @@ function setSolid(
   // An own solid color keeps its theme color and transforms; only its alpha changes.
   const own = colorElement(ownFill(ctx, owner.part, 'solidFill'));
   if (own) {
-    const color = withAlpha(own, transparency);
+    const color = withOpacity(specOf(own), 1 - transparency);
     return writeFill(ctx, owner.part, {
       ns: NS.a,
       local: 'solidFill',

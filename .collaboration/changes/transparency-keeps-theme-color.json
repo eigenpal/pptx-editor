@@ -1,0 +1,12 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "An automation transparency write now changes the a:alpha of the existing color element through the same setAttribute, removeNode, and insertNode operations as the format pane command, instead of a replacement fill. One a:alpha changes in place, so concurrent writes converge on one node. Shared schemas, room metadata, repair rules, and canonical interpretation remain unchanged.",
+  "tests": [
+    "packages/pro/src/__tests__/yjs-automation-transparency.test.ts",
+    "packages/pro/src/__tests__/yjs-format-detail.test.ts",
+    "packages/core/src/automation/__tests__/host-transparency-color.test.ts"
+  ]
+}

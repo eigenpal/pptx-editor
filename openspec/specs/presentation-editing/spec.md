@@ -475,6 +475,21 @@ The automation fill of a picture (`p:pic`, ECMA-376 Part 1, 19.3.1.37) SHALL be 
 - **THEN** the picture's own `p:spPr` gets `a:noFill`, and the fill reads `NoFill`
 - **AND** the layout and the other pictures on it keep their fills
 
+### Requirement: Transparency keeps the color
+
+A transparency write without a new color SHALL keep the color element (`a:schemeClr`, CT_SchemeColor, ECMA-376 Part 1, 20.1.2.3.29, and the other color elements), its theme link, and its other color transforms. The write SHALL change only the alpha transforms of the color: one `a:alpha` (20.1.2.3.1, CT_PositiveFixedPercentage) holds the opacity, and `a:alphaMod` (20.1.2.3.2) and `a:alphaOff` (20.1.2.3.3) are removed, so a read gives the written value. This SHALL apply to the format pane and to automation writes of a shape fill, a shape line, a table cell fill, a table cell border, and a slide background.
+
+#### Scenario: Set the transparency of a theme color fill
+
+- **WHEN** a script or the format pane sets the transparency of a shape fill in `accent2` with `a:lumMod`
+- **THEN** the fill stays `a:schemeClr val="accent2"` with its `a:lumMod`, and gets one `a:alpha`
+- **AND** the transparency reads back the written value after save and reopen
+
+#### Scenario: Replace alpha modulation
+
+- **WHEN** a script sets the transparency of a color with `a:alphaMod` and `a:alphaOff`
+- **THEN** one `a:alpha` replaces them, and the transparency reads the written value
+
 ### Requirement: Inspector draft targets
 
 Inspector drafts SHALL remain bound to their document, part, object, and property identities. Selection changes SHALL discard stale drafts. Invalid or unsupported edits SHALL provide a reason without changing the document.

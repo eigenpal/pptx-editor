@@ -23,7 +23,10 @@ import {
   type Element,
   type PptxPackage,
 } from '../packages/core/src/store/index.ts';
-import type { AutomationTransitionWrite } from '../packages/core/src/automation/index.ts';
+import type {
+  AutomationOperation,
+  AutomationTransitionWrite,
+} from '../packages/core/src/automation/index.ts';
 import {
   createBrowserAutomationHost,
   createPptxEditor,
@@ -340,6 +343,48 @@ async function edited(bytes: Uint8Array): Promise<PptxPackage | null> {
     editor.exec({ type: 'setRowHeight', height: 457_200 });
     editor.exec({ type: 'deleteColumn' });
   }
+  // The editing API's transparency writes on the fills and lines of every shape, and on the
+  // first cell of every table. Each keeps its color element (`a:schemeClr`, ECMA-376 Part 1,
+  // 20.1.2.3.29) and sets only its `a:alpha` (20.1.2.3.1). A shape without a solid fill or line
+  // refuses, which is not an error here.
+  const transparent = createBrowserAutomationHost(editor);
+  const cell = { row: 0, column: 0 };
+  const writes: AutomationOperation[] = [
+    { op: 'setFill', shape: { result: 1 }, fill: { kind: 'transparency', transparency: 0.35 } },
+    { op: 'setLine', shape: { result: 1 }, line: { transparency: 0.6 } },
+    {
+      op: 'setFill',
+      shape: { result: 1 },
+      cell,
+      fill: { kind: 'transparency', transparency: 0.4 },
+    },
+    {
+      op: 'setTableCellBorder',
+      shape: { result: 1 },
+      cell,
+      side: 'top',
+      line: { transparency: 0.5 },
+    },
+  ];
+  for (let slide = 0; slide < editor.snapshot().slides.length; slide += 1)
+    for (let index = 0; index < 200; index += 1) {
+      const found = transparent.execute({
+        operations: [
+          { op: 'getSlide', key: { index: slide } },
+          { op: 'getShape', container: { result: 0 }, key: { index }, orNull: true },
+        ],
+      });
+      const shape = found.results[1];
+      if (!found.ok || shape?.status !== 'ok' || shape.value.kind !== 'handle') break;
+      for (const write of writes)
+        transparent.execute({
+          operations: [
+            { op: 'getSlide', key: { index: slide } },
+            { op: 'getShape', container: { result: 0 }, key: { index } },
+            write,
+          ],
+        });
+    }
   // The editing API's `addPicture` (the `addShape` operation with a picture), with a box and alt
   // text set in the same batch.
   const added = createBrowserAutomationHost(editor).execute({
