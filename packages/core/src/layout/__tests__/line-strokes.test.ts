@@ -10,6 +10,7 @@ import {
   createFixedMeasurer,
   layoutSlide,
   dashArray,
+  insetStroke,
   lineEndReach,
   pictureBorder,
   unmeasuredDashStart,
@@ -217,6 +218,73 @@ describe('dashes', () => {
       { op: 'L', x: 100 * PT, y: 10 * PT },
     ];
     expect(planStroke(two, line({ dash: 'dot', cap: 'sq' })).caps.length).toBe(4);
+  });
+});
+
+// ECMA-376 Part 1, 20.1.2.2.24 ln (CT_LineProperties) `algn`, and 20.1.10.39 ST_PenAlignment:
+// `in` aligns the pen on the inside of the edge of the path.
+describe('inset lines', () => {
+  const inset = (o: Partial<ResolvedLine> = {}): ResolvedLine => line({ align: 'in', ...o });
+
+  test('a closed path insets its line; an open or partly open path keeps it centered', () => {
+    expect(insetStroke(SQUARE, inset())).toBe(true);
+    expect(insetStroke(SQUARE, line())).toBe(false);
+    expect(insetStroke(STRAIGHT, inset())).toBe(false);
+    // A closed subpath and an open one: the open part has no inside.
+    expect(insetStroke([...SQUARE, ...STRAIGHT], inset())).toBe(false);
+    // Two closed subpaths, such as a frame, and a lone move that draws nothing.
+    const frame = [...SQUARE, ...SQUARE.map((c) => (c.op === 'Z' ? c : { ...c, x: c.x / 2 }))];
+    expect(insetStroke(frame, inset())).toBe(true);
+    expect(insetStroke([{ op: 'M', x: 0, y: 0 }, ...SQUARE], inset())).toBe(true);
+    expect(insetStroke([{ op: 'M', x: 0, y: 0 }], inset())).toBe(false);
+  });
+
+  test('the plan marks a closed inset path and keeps its commands', () => {
+    const plan = planStroke(SQUARE, inset());
+    expect(plan.inset).toBe(true);
+    expect(plan.commands).toBe(SQUARE);
+    expect(planStroke(SQUARE, line()).inset).toBeUndefined();
+  });
+
+  test('an open inset path is drawn centered, with the line ends of a line twice as wide', () => {
+    // fixtures/line-alignment.pdf, slide 3: a 9 pt inset freeform has the heads of an 18 pt line.
+    for (const type of ['triangle', 'arrow', 'stealth', 'oval']) {
+      const l = inset({ width: 9 * PT, head: end(type), tail: end(type, 'lg', 'sm') });
+      const doubled = line({ width: 18 * PT, head: end(type), tail: end(type, 'lg', 'sm') });
+      const plan = planStroke(STRAIGHT, l);
+      expect(plan.inset).toBeUndefined();
+      expect(plan.ends).toEqual(planStroke(STRAIGHT, doubled).ends);
+      expect(plan.commands).toEqual(planStroke(STRAIGHT, doubled).commands);
+      // The ends of the doubled line, from an end point half a width off the path.
+      expect(lineEndReach(l)).toBe(lineEndReach(doubled) + 4.5 * PT);
+    }
+  });
+
+  test('an inset dash keeps the start of a centered dash on the same closed path', () => {
+    // The paint draws a dashed inset line on the path moved inward
+    // (`insetDashLine`), with the centered line's pattern and phase.
+    for (const cap of ['flat', 'sq', 'rnd'] as const) {
+      const l = inset({ dash: 'dash', cap });
+      const plan = planStroke(SQUARE, l);
+      const centered = planStroke(SQUARE, line({ dash: 'dash', cap }));
+      expect(plan.inset).toBe(true);
+      expect(plan.commands).toEqual(centered.commands);
+      expect(plan.dashPhase).toBe(centered.dashPhase);
+    }
+    expect(planStroke(SQUARE, inset({ dash: 'dash', cap: 'rnd' })).dashPhase).toBeCloseTo(6 * PT);
+  });
+
+  test('a trailing lone move makes the path read as open, as the paint reads it', () => {
+    expect(insetStroke([...SQUARE, { op: 'M', x: 0, y: 0 }], inset())).toBe(false);
+  });
+
+  test("a picture's border lies outside the picture, whatever its alignment", () => {
+    const border = pictureBorder([SQUARE], true, inset({ width: 2 * PT }), 20 * PT, 10 * PT);
+    expect(border).toEqual(
+      pictureBorder([SQUARE], true, line({ width: 2 * PT }), 20 * PT, 10 * PT)
+    );
+    if (border.kind !== 'grown') throw new Error('expected a grown border');
+    expect(border.paths[0].inset).toBeUndefined();
   });
 });
 

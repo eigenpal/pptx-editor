@@ -509,6 +509,7 @@ export interface ResolvedGroup extends ResolvedBase {
 
 // @public
 export interface ResolvedLine {
+    readonly align?: 'in';
     // (undocumented)
     readonly cap: 'flat' | 'rnd' | 'sq';
     // (undocumented)

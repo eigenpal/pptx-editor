@@ -746,3 +746,14 @@ export function strokeAttrs(
     'stroke-dasharray': dashes?.map(num).join(' '),
   };
 }
+
+/**
+ * The stroke attributes of an inset line (`insetStroke`): twice the line's width, with the
+ * line's own dashes. A mask keeps the half inside the path, as in the PDF export.
+ */
+export function insetStrokeAttrs(
+  stroke: Record<string, string | undefined>
+): Record<string, string | undefined> {
+  if (stroke.stroke === 'none') return stroke;
+  return { ...stroke, 'stroke-width': num(2 * Number(stroke['stroke-width'])) };
+}

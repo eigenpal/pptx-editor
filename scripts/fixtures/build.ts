@@ -27,6 +27,7 @@ import { pictureAdjustmentsDeck } from './picture-adjustments.ts';
 import { pictureShapeFillDeck } from './picture-shape-fill.ts';
 import { fillRotationDeck } from './fill-rotation.ts';
 import { closedDashesDeck } from './closed-dashes.ts';
+import { lineAlignmentDeck } from './line-alignment.ts';
 import { textWarpFixtures } from './text-warp.ts';
 import { equationFixtures } from './equations.ts';
 import { THREE_D_EFFECT_STYLES, threeDFixtures } from './three-d.ts';
@@ -882,6 +883,8 @@ writeFileSync(`${OUT}/picture-shape-fill.pptx`, buildPptx(pictureShapeFillDeck()
 writeFileSync(`${OUT}/fill-rotation.pptx`, buildPptx(fillRotationDeck()));
 // Dashed outlines with round and square caps on closed shapes other than a rectangle.
 writeFileSync(`${OUT}/closed-dashes.pptx`, buildPptx(closedDashesDeck()));
+// Inset and centered outlines (`a:ln/@algn`) on closed and open paths.
+writeFileSync(`${OUT}/line-alignment.pptx`, buildPptx(lineAlignmentDeck()));
 // East Asian faces from the theme script fonts, by each run's language.
 writeFileSync(`${OUT}/east-asian-theme-fonts.pptx`, buildPptx(eastAsianThemeFontsDeck()));
 // Custom kinsoku lists, and justified and distributed East Asian text.
@@ -899,4 +902,4 @@ writeFileSync(`${OUT}/diagram-editing.pptx`, buildPptx(diagramEditingDeck()));
 // Links, kept content, an SVG picture, and tab stops: the round-trip checks of the feature edits.
 const roundTrip = buildRoundTripDecks(image);
 for (const [name, bytes] of Object.entries(roundTrip)) writeFileSync(`${OUT}/${name}.pptx`, bytes);
-console.log(`${Object.keys(fixtures).length + 11 + Object.keys(roundTrip).length} fixtures written to ${OUT}/`);
+console.log(`${Object.keys(fixtures).length + 12 + Object.keys(roundTrip).length} fixtures written to ${OUT}/`);

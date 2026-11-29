@@ -446,7 +446,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Set line colors, widths, dashes, and arrowheads. Compound lines and dashes on curves are approximate. Excessively complex dash patterns display as solid lines but remain unchanged on save.',
+      'Set line colors, widths, dashes, and arrowheads. Inset lines draw inside closed shapes. Compound lines, inset lines, and dashes on curves are approximate. Excessively complex dash patterns display as solid lines but remain unchanged on save.',
   },
   {
     id: 'fills-lines.theme-colors',

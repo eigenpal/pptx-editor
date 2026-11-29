@@ -127,6 +127,7 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
       'fills-lines',
       'picture-adjustments',
       'closed-dashes',
+      'line-alignment',
     ],
     approximations: ['inset-lines', 'dash-complexity', 'closed-curve-dashes', 'compound-lines'],
   },

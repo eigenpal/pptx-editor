@@ -308,6 +308,26 @@ describe('approximations a slide uses', () => {
       expect(approximationsOf(dashed(prst))).not.toContain('closed-curve-dashes');
   });
 
+  test('an inset line reports its approximation; a centered one does not', () => {
+    // ECMA-376 Part 1, 20.1.2.2.24 ln, `algn` (20.1.10.39 ST_PenAlignment).
+    const outlined = (
+      algn: string,
+      fill = '<a:solidFill><a:srgbClr val="000000"/></a:solidFill>'
+    ) =>
+      shape({
+        id: 2,
+        x: IN,
+        y: IN,
+        cx: IN,
+        cy: IN,
+        line: `<a:ln w="38100" algn="${algn}">${fill}</a:ln>`,
+      });
+    expect(approximationsOf(outlined('in'))).toContain('inset-lines');
+    expect(approximationsOf(outlined('ctr'))).not.toContain('inset-lines');
+    // A line that does not draw approximates nothing.
+    expect(approximationsOf(outlined('in', '<a:noFill/>'))).not.toContain('inset-lines');
+  });
+
   test("a picture's shape fill reports its approximations, as a shape's fill does", () => {
     // ECMA-376 Part 1, 19.3.1.37 pic: the fill of `p:spPr` (19.3.1.44) shows under the image.
     const grad =

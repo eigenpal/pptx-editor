@@ -103,6 +103,12 @@ export interface ResolvedLine {
   readonly dash: string;
   readonly dashes?: readonly number[];
   readonly compound: string;
+  /**
+   * Where the stroke lies against the path (`a:ln/@algn`, ECMA-376 Part 1, 20.1.2.2.24 ln,
+   * CT_LineProperties; 20.1.10.39 ST_PenAlignment): `in` puts it on the inside of the edge. Absent
+   * for the default `ctr`, centered on the path.
+   */
+  readonly align?: 'in';
   readonly head?: LineEnd;
   readonly tail?: LineEnd;
 }
@@ -482,6 +488,8 @@ export function resolveLine(
     dash: custDash ? (dashes ? 'custom' : 'solid') : (attr(prstDash, 'val') ?? 'solid'),
     ...(dashes ? { dashes } : {}),
     compound: pick('cmpd') ?? 'sng',
+    // ST_PenAlignment (20.1.10.39): `ctr` or `in`; any other value keeps the centered default.
+    ...(pick('algn') === 'in' ? { align: 'in' as const } : {}),
     ...(head ? { head } : {}),
     ...(tail ? { tail } : {}),
   };

@@ -483,6 +483,9 @@ export const IDENTITY: Matrix;
 export function initializeHarfBuzz(): Promise<void>;
 
 // @internal
+export function insetStroke(commands: readonly PathCommand[], line: ResolvedLine): boolean;
+
+// @internal
 export function installDrawingRenderers(renderers: Partial<DrawingRenderers>): void;
 
 // @public
@@ -905,6 +908,7 @@ export interface StrokePlan {
     readonly commands: readonly PathCommand[];
     readonly dashPhase?: number;
     readonly ends: readonly LineEndShape[];
+    readonly inset?: true;
 }
 
 // @internal

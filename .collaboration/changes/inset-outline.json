@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The cascade reads a:ln/@algn into ResolvedLine.align, and the SVG paint and the PDF export draw inset lines inside closed paths. This changes resolved and painted lines only. The XML is kept as it is. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": ["packages/core/src/cascade/__tests__/line-alignment.test.ts"]
+}

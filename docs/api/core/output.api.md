@@ -75,10 +75,11 @@ export type CompoundPlan = {
     readonly commands?: readonly PathCommand[];
     readonly outer: readonly CompoundBand[];
     readonly inner: readonly CompoundBand[];
+    readonly inset?: true;
 };
 
 // @internal
-export function compoundPlan(cmpd: string, width: number, closed: boolean, dashed: boolean, join: string, miterLimit: number, commands?: readonly PathCommand[]): CompoundPlan | null;
+export function compoundPlan(cmpd: string, width: number, closed: boolean, dashed: boolean, join: string, miterLimit: number, commands?: readonly PathCommand[], inset?: boolean): CompoundPlan | null;
 
 // @internal
 export type CompoundPoint = {
@@ -158,6 +159,15 @@ export type ImageSizePort = (sourcePart: string, rId: string) => {
 
 // @public
 export type ImageUrlPort = (sourcePart: string, rId: string) => string | undefined;
+
+// @internal
+export function insetCenterLine(commands: readonly PathCommand[], width: number, join: string, miterLimit: number): PathCommand[] | null;
+
+// @internal
+export function insetStrokePath(commands: readonly PathCommand[], line: ResolvedLine, width: number): {
+    readonly commands: PathCommand[];
+    readonly line: ResolvedLine;
+} | null;
 
 // @internal
 export function keepInRasterRange(parts: readonly Element[]): Element[];

@@ -47,6 +47,8 @@ import {
   apply,
   ARROW_MITER_LIMIT,
   dashArray,
+  insetStroke,
+  isOpenPath,
   drawingRenderers,
   hasCharacters,
   invert,
@@ -63,6 +65,8 @@ import {
   blurSigma,
   effectBoxCorners,
   effectMatrix,
+  insetCenterLine,
+  insetStrokePath,
   threeDColor,
 } from '@pptx-editor.dev/core/output';
 import {
@@ -76,6 +80,7 @@ import {
 import { flatColor, ownFill, type FillScope } from './paint-fill.ts';
 import { fillTextOutlines } from './paint-text.ts';
 import { outerEdges } from './outer-edges.ts';
+import { blurLayers, layers, MIN_SIGMA, phi, rings } from './blur-layers.ts';
 import {
   clipEvenOdd,
   EMU_PER_PT,
@@ -91,14 +96,13 @@ import {
 
 export type Drawable = Extract<LayoutItem, { kind: 'shape' } | { kind: 'picture' }>;
 
+export { blurLayers, layers, MIN_SIGMA, phi, rings };
+
 /** A shape, picture, or group whose effects place copies of its content by its box. */
 type EffectHost = {
   readonly element: { readonly effects?: ResolvedEffects; readonly xfrm: Xfrm };
   readonly matrix: Matrix;
 };
-
-/** A blur below half a point is drawn as a hard edge: it is under one output pixel. */
-export const MIN_SIGMA = 6_350;
 
 /** A typical stem of a glyph, as a fraction of the font size: the width of a text silhouette. */
 const STEM_PER_EM = 0.1;
@@ -158,7 +162,14 @@ export function effectDiagnostics(item: Drawable, p: PageOps, scope: FillScope):
   // The editor shades from the edge of everything the shape paints; the writer starts at the
   // fill. They differ for an outline wider than one point, an unfilled outline, and paths that
   // overlap (the even-odd inverse makes them holes).
-  const wide = outlined && (el.line?.width ?? 0) > EMU_PER_PT;
+  // An inset line (`insetStroke`) on every filled path ends at the fill's edge.
+  const line = el.line;
+  const insetOnly =
+    !!line &&
+    item.kind === 'shape' &&
+    filled.length > 0 &&
+    filled.every((path) => insetStroke(path.commands, line));
+  const wide = outlined && (el.line?.width ?? 0) > EMU_PER_PT && !insetOnly;
   if (inner && ((outlined && (!fills || wide)) || filled.length > 1))
     p.diag.add(
       'effect.inner-shadow',
@@ -184,78 +195,6 @@ export function effectDiagnostics(item: Drawable, p: PageOps, scope: FillScope):
     reflectionBlurSigma(reflection.blur) >= MIN_SIGMA
   )
     p.diag.add('effect.reflection-blur', 'approximation', 'Reflections are drawn without blur.');
-}
-
-/** The standard normal distribution function (Abramowitz and Stegun 7.1.26 for erf). */
-export function phi(x: number): number {
-  const z = Math.abs(x) / Math.SQRT2;
-  const t = 1 / (1 + 0.3275911 * z);
-  const erf =
-    1 -
-    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
-      t *
-      Math.exp(-z * z);
-  return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
-}
-
-/** One point: a ring narrower than this is under one output pixel. */
-const MIN_RING = 12_700;
-/** At most this many rings, so a large blur stays a bounded number of layers. */
-const MAX_RINGS = 12;
-
-/** Ring widths from 0 to `extent`, about `step` apart, at least a point apart: at most 13 layers. */
-export function rings(extent: number, step: number): number[] {
-  const count = Math.max(1, Math.min(MAX_RINGS, Math.round(extent / Math.max(step, MIN_RING))));
-  return Array.from({ length: count + 1 }, (_, i) => (extent * i) / count);
-}
-
-/**
- * Layers that approximate an alpha profile across the silhouette edge. Layer `k` covers the
- * silhouette grown by `rings[k]` (the first ring is 0). Painted in order, the layers give the
- * alpha `profile(d)` at the middle of each band between rings, and `inside` within the edge.
- */
-export function layers(
-  rings: readonly number[],
-  inside: number,
-  profile: (d: number) => number
-): { grow: number; alpha: number }[] {
-  const n = rings.length;
-  // Wanted coverage of each band: band 0 is inside the edge, band j lies between rings j-1 and j.
-  const want = rings.map((r, j) =>
-    j === 0 ? inside : Math.max(0, Math.min(1, profile((rings[j - 1] + r) / 2)))
-  );
-  const alpha = new Array<number>(n).fill(0);
-  let outer = 0;
-  for (let j = n - 1; j >= 0; j -= 1) {
-    const covered = Math.max(want[j], outer);
-    alpha[j] = outer >= 1 ? 0 : 1 - (1 - covered) / (1 - outer);
-    outer = covered;
-  }
-  return rings.map((grow, j) => ({ grow, alpha: alpha[j] })).filter((l) => l.alpha > 0.002);
-}
-
-/**
- * The layers of a blurred silhouette with alpha `a`, Gaussian σ `sigma`, and part width `width`
- * (Infinity for a filled area). Outside the edge, the profile is the blurred band's; inside, the
- * level is the profile at half the shadow's `offset`, where the part that shows beside the shape
- * lies (the centre of a band).
- */
-export function blurLayers(
-  a: number,
-  sigma: number,
-  width: number,
-  offset: number
-): { grow: number; alpha: number }[] {
-  if (sigma < MIN_SIGMA) return [{ grow: 0, alpha: a }];
-  const wide = !Number.isFinite(width);
-  // Distance d outside the edge: a half-plane gives a(1 − Φ(d/σ)); a band of width W gives
-  // a(Φ((W + d)/σ) − Φ(d/σ)).
-  const profile = (d: number): number =>
-    wide ? a * (1 - phi(d / sigma)) : a * (phi((width + d) / sigma) - phi(d / sigma));
-  const inside = wide
-    ? a * phi(Math.min(offset, 4 * sigma) / (2 * sigma))
-    : a * (2 * phi(width / (2 * sigma)) - 1);
-  return layers(rings(2.5 * sigma, sigma / 4), inside, profile);
 }
 
 /** Path commands under a matrix: affine maps keep lines lines and Béziers Béziers. */
@@ -336,11 +275,14 @@ export async function silhouette(
       p.push(close);
     }
   };
-  // A stroke as the shape draws it (`planStroke`): an open path stops short under its line ends.
-  const planOf = (path: GeometryPath): StrokePlan | undefined =>
-    line && item.kind === 'shape'
-      ? planStroke(path.commands, line, matrixScale(item.matrix))
-      : undefined;
+  // A stroke as the shape draws it (`planStroke`): an open path stops short under its line ends,
+  // and an inset line on an open path, or dashed, moves half a width (`insetStrokePath`).
+  const planOf = (path: GeometryPath): StrokePlan | undefined => {
+    if (!line || item.kind !== 'shape') return undefined;
+    const scale = matrixScale(item.matrix);
+    const moved = insetStrokePath(path.commands, line, strokeWidth(line, scale));
+    return planStroke(moved?.commands ?? path.commands, moved?.line ?? line, scale);
+  };
   // The line ends cast their own shadow: filled heads as areas, open arrows as strokes.
   const endParts = async (plans: readonly (StrokePlan | undefined)[]): Promise<Part[]> => {
     const all = plans.flatMap((plan) => plan?.ends ?? []);
@@ -375,8 +317,11 @@ export async function silhouette(
   };
   const classes: PartClass[] = [];
   const filled = fills ? item.geometry.paths.filter((path) => path.fill !== 'none') : [];
-  const outlined = filled.filter((path) => path.stroke && line);
-  const bare = filled.filter((path) => !(path.stroke && line));
+  // An inset line (`insetStroke`) lies inside its path: a filled path casts its fill alone.
+  const inset = (path: GeometryPath): boolean =>
+    !!line && item.kind === 'shape' && path.stroke && insetStroke(path.commands, line);
+  const outlined = filled.filter((path) => path.stroke && line && !inset(path));
+  const bare = filled.filter((path) => !(path.stroke && line) || inset(path));
   const area: Part[] = [];
   if (outlined.length)
     area.push(
@@ -401,20 +346,22 @@ export async function silhouette(
     // round caps, as every part of the silhouette does, so each dash keeps its drawn length.
     const plans = lines.map(planOf);
     const dashes = dashArray({ ...line, cap: 'rnd' }, lineWidth);
+    const join = line.join === 'miter' ? 'miter' : line.join === 'bevel' ? 'bevel' : 'round';
+    // A solid inset line's band (`insetStroke`) is a stroke on the path moved half a width in.
+    const commandsOf = (path: GeometryPath, i: number): PathCommand[] => {
+      const under = pathUnder(plans[i]?.commands ?? path.commands, full);
+      const center = plans[i]?.inset && insetCenterLine(under, lineWidth, join, line.miterLimit);
+      return center || under;
+    };
     const strokes = (): void => {
       if (dashes) p.push(setDashPattern([...dashes], 0));
       lines.forEach((path, i) => {
-        tracePath(pathUnder(plans[i]?.commands ?? path.commands, full), p);
+        tracePath(commandsOf(path, i), p);
         p.push(stroke());
       });
     };
-    classes.push({
-      parts: [
-        { grown: await form(p, strokes), width: (g) => lineWidth + 2 * g },
-        ...(await endParts(plans)),
-      ],
-      bandWidth: lineWidth,
-    });
+    const parts: Part[] = [{ grown: await form(p, strokes), width: (g) => lineWidth + 2 * g }];
+    classes.push({ parts: [...parts, ...(await endParts(plans))], bandWidth: lineWidth });
   }
   if (!fills && item.kind === 'shape' && item.text && item.textMatrix && hasCharacters(item.text)) {
     const { text, textMatrix: t } = item;
@@ -746,10 +693,22 @@ export function softEdgeSilhouette(
   const filledPaths = fills ? paths.filter((path) => path.fill !== 'none') : [];
   const stroked = drawn ? paths.filter((path) => picture || path.stroke) : [];
   const width = drawn ? strokeWidth(line, groupScale) * matrixScale(m) * (picture ? 2 : 1) : 0;
+  // An inset line (`insetStroke`) lies inside its path: over a fill it adds nothing to the
+  // silhouette, and on an unfilled path its band is a stroke on the path moved inward.
+  const inset = (path: GeometryPath): boolean =>
+    !picture && !!line && insetStroke(path.commands, line);
+  const join = line?.join === 'miter' ? 'miter' : line?.join === 'bevel' ? 'bevel' : 'round';
+  const outline = (path: GeometryPath): PathCommand[] => {
+    // An inset line on an open path moves to the right of its direction, in its own space.
+    const moved = !picture && line && insetStrokePath(path.commands, line, width / matrixScale(m));
+    if (moved && isOpenPath(path.commands)) return pathUnder(moved.commands, m);
+    const under = pathUnder(path.commands, m);
+    return (inset(path) && insetCenterLine(under, width, join, line!.miterLimit)) || under;
+  };
   return {
     filled: filledPaths.map((path) => pathUnder(path.commands, m)),
-    rimmed: filledPaths.map((path) => stroked.includes(path)),
-    outlines: stroked.map((path) => pathUnder(path.commands, m)),
+    rimmed: filledPaths.map((path) => stroked.includes(path) && !inset(path)),
+    outlines: stroked.filter((path) => !(inset(path) && filledPaths.includes(path))).map(outline),
     width,
   };
 }

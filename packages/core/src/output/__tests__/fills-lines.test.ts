@@ -9,6 +9,7 @@ import {
   compoundBandLines,
   compoundBands,
   compoundPlan,
+  insetCenterLine,
   MAX_OFFSET_BAND_POINTS,
 } from '../compound-lines.ts';
 import { paintSlide } from '../index.ts';
@@ -317,5 +318,178 @@ describe('offset band limits', () => {
     const points = small.flatMap((b) => b.lines).reduce((n, l) => n + l.points.length, 0);
     expect(points).toBeGreaterThan(300);
     expect(points).toBeLessThanOrEqual(MAX_OFFSET_BAND_POINTS);
+  });
+});
+
+// ECMA-376 Part 1, 20.1.2.2.24 ln (CT_LineProperties) `algn`, 20.1.10.39 ST_PenAlignment: an
+// inset pen lies on the inside of the edge of the path. The PDF export draws the same strokes.
+describe('inset line paint', () => {
+  const W = 228_600;
+  const inset = (inner = '', attrs = ''): string =>
+    `<a:ln w="${W}" algn="in"${attrs}><a:solidFill><a:srgbClr val="1F3864"/></a:solidFill>${inner}</a:ln>`;
+  const box = (prst: string, line: string): string =>
+    shape({
+      id: 2,
+      x: 0,
+      y: 0,
+      cx: 914_400,
+      cy: 914_400,
+      prst,
+      fill: '<a:solidFill><a:srgbClr val="F2E3B8"/></a:solidFill>',
+      line,
+    });
+  const stroked = (root: Element): Element[] =>
+    [...root.querySelectorAll('path[stroke]')].filter(
+      (p) => p.getAttribute('stroke') !== 'none' && !p.closest('mask')
+    );
+
+  test('a closed path draws its fill, then a doubled stroke masked to the inside', () => {
+    for (const prst of ['rect', 'ellipse', 'star5']) {
+      const root = paintShapes(box(prst, inset('<a:miter lim="800000"/>')));
+      const [line] = stroked(root);
+      expect(Number(line.getAttribute('stroke-width'))).toBe(2 * W);
+      expect(line.getAttribute('fill')).toBe('none');
+      const mask = root.querySelector(`mask#${line.getAttribute('mask')!.slice(5, -1)}`)!;
+      const keep = mask.querySelector('path')!;
+      expect(keep.getAttribute('d')).toBe(line.getAttribute('d'));
+      expect(keep.getAttribute('fill-rule')).toBe('evenodd');
+      // The fill is its own path, under the stroke.
+      const fill = root.querySelector('path[fill="#f2e3b8"]')!;
+      expect(fill.getAttribute('stroke')).toBe('none');
+    }
+  });
+
+  test('a centered line keeps one path with its own width and no mask', () => {
+    const root = paintShapes(box('rect', inset().replace('algn="in"', 'algn="ctr"')));
+    const [line] = stroked(root);
+    expect(Number(line.getAttribute('stroke-width'))).toBe(W);
+    expect(line.hasAttribute('mask')).toBe(false);
+  });
+
+  test('an open path strokes at its width, moved half a width to the right', () => {
+    // fixtures/line-alignment.pdf, slide 3: an inset arc, line, and freeform keep their width and
+    // move half a width to the right of their direction.
+    const root = paintShapes(
+      shape({
+        id: 2,
+        x: 0,
+        y: 0,
+        cx: 914_400,
+        cy: 914_400,
+        prst: 'arc',
+        line: inset(),
+      })
+    );
+    const lines = stroked(root);
+    expect(Number(lines[0].getAttribute('stroke-width'))).toBe(W);
+    expect(lines[0].hasAttribute('mask')).toBe(false);
+    // The arc starts at the top center, heading right: its right is down.
+    const [x, y] = lines[0]
+      .getAttribute('d')!
+      .match(/-?[\d.]+/g)!
+      .map(Number);
+    // The curve is flattened, so the first chord's normal leans a little.
+    expect(Math.abs(x - 457_200)).toBeLessThan(0.05 * W);
+    expect(Math.abs(y - W / 2)).toBeLessThan(0.05 * W);
+  });
+
+  test('round-capped dots draw at their own width on the path moved half a width inward', () => {
+    for (const dash of ['sysDot', 'dash']) {
+      const root = paintShapes(box('rect', inset(`<a:prstDash val="${dash}"/>`, ' cap="rnd"')));
+      const [line] = stroked(root);
+      expect(Number(line.getAttribute('stroke-width'))).toBe(W);
+      expect(line.hasAttribute('mask')).toBe(false);
+      // The centered pattern: a dot is a dot one width wide, with a gap of one width.
+      const ctr = inset(`<a:prstDash val="${dash}"/>`, ' cap="rnd"').replace('"in"', '"ctr"');
+      const [centered] = stroked(paintShapes(box('rect', ctr)));
+      expect(line.getAttribute('stroke-dasharray')).toBe(centered.getAttribute('stroke-dasharray'));
+      // The rectangle moved W/2 inward: its corners at W/2 and 914400 - W/2.
+      const xs = line
+        .getAttribute('d')!
+        .match(/-?[\d.]+/g)!
+        .map(Number);
+      expect(Math.min(...xs)).toBeCloseTo(W / 2, 0);
+      expect(Math.max(...xs)).toBeCloseTo(914_400 - W / 2, 0);
+    }
+  });
+
+  test('a flat-capped dash also strokes the path moved inward, from its inner corner', () => {
+    // fixtures/line-alignment.pdf, slide 2: the dashes of an inset rectangle start at its inner
+    // top-left corner, at the line's width.
+    const root = paintShapes(box('rect', inset('<a:prstDash val="dash"/>')));
+    const [line] = stroked(root);
+    expect(Number(line.getAttribute('stroke-width'))).toBe(W);
+    expect(line.hasAttribute('mask')).toBe(false);
+    expect(line.getAttribute('stroke-dasharray')).toBe(`${4 * W} ${3 * W}`);
+    expect(line.getAttribute('d')).toMatch(new RegExp(`^M${W / 2} ${W / 2}L`));
+  });
+
+  test('the inset center line moves inward for both windings, for a hole, and in any units', () => {
+    const square = (x0: number, x1: number, cw: boolean): PathCommand[] => {
+      const pts = [
+        [x0, x0],
+        [x1, x0],
+        [x1, x1],
+        [x0, x1],
+      ];
+      if (!cw) pts.reverse();
+      return [
+        ...pts.map(([x, y], i) => ({ op: i ? ('L' as const) : ('M' as const), x, y })),
+        { op: 'Z' as const },
+      ];
+    };
+    const bounds = (c: PathCommand[]): number[] => {
+      const xs = c.flatMap((k) => (k.op === 'Z' ? [] : [k.x]));
+      return [Math.min(...xs), Math.max(...xs)];
+    };
+    for (const cw of [true, false]) {
+      expect(bounds(insetCenterLine(square(0, 100, cw), 10, 'miter', 8)!)).toEqual([5, 95]);
+      // The same square at a group's half scale: half the width moves it half as far.
+      expect(bounds(insetCenterLine(square(0, 50, cw), 5, 'miter', 8)!)).toEqual([2.5, 47.5]);
+    }
+    // A frame: the outer square clockwise, the hole counterclockwise. Both move into the ring.
+    const frame = insetCenterLine(
+      [...square(0, 100, true), ...square(30, 70, false)],
+      10,
+      'miter',
+      8
+    )!;
+    const split = frame.findIndex((c, i) => i > 0 && c.op === 'M');
+    expect(bounds(frame.slice(0, split))).toEqual([5, 95]);
+    expect(bounds(frame.slice(split))).toEqual([25, 75]);
+  });
+
+  test('a compound line draws every band inside the path, the outer band on the edge', () => {
+    const root = paintShapes(box('rect', inset('<a:miter lim="800000"/>', ' cmpd="dbl"')));
+    const group = root.querySelector('[data-compound="dbl"]')!;
+    const painted = group.querySelector('path[stroke-width]')!;
+    expect(Number(painted.getAttribute('stroke-width'))).toBe(2 * W);
+    // Two drawn bands, 0–W/3 and 2W/3–W from the path: white strokes 2W/3 and 2W wide, each
+    // less a black stroke 0 and 4W/3 wide.
+    const widths = [...root.querySelectorAll('mask path[stroke="#ffffff"]')].map((p) =>
+      Math.round(Number(p.getAttribute('stroke-width')))
+    );
+    expect(widths).toEqual([2 * W, Math.round((2 * W) / 3)]);
+    const cuts = [...root.querySelectorAll('mask path[stroke="#000000"]')].map((p) =>
+      Math.round(Number(p.getAttribute('stroke-width')))
+    );
+    expect(cuts).toEqual([Math.round((4 * W) / 3)]);
+    // No band lies outside the path.
+    expect(root.querySelector('mask path[fill="#000000"]')).toBeNull();
+  });
+
+  test('the band masks of a dashed compound line start their dashes with the painted stroke', () => {
+    const root = paintShapes(
+      box('rect', inset('<a:prstDash val="dash"/>', ' cmpd="dbl" cap="rnd"'))
+    );
+    const painted = root.querySelector('[data-compound="dbl"] path[stroke-dasharray]')!;
+    const offset = painted.getAttribute('stroke-dashoffset');
+    expect(offset).not.toBeNull();
+    const masks = [...root.querySelectorAll('mask path[stroke-dasharray]')];
+    expect(masks.length).toBeGreaterThan(0);
+    for (const m of masks) {
+      expect(m.getAttribute('stroke-dashoffset')).toBe(offset);
+      expect(m.getAttribute('stroke-dasharray')).toBe(painted.getAttribute('stroke-dasharray'));
+    }
   });
 });

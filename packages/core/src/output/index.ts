@@ -45,6 +45,8 @@ export { PATTERN_PIXEL, patternBitmap } from './preset-patterns.ts';
 export {
   compoundBandLines,
   compoundPlan,
+  insetCenterLine,
+  insetStrokePath,
   type Band as CompoundBand,
   type CompoundPlan,
   type CompoundBandLine,
