@@ -222,7 +222,6 @@ export const FIXTURE_KNOWN_GAPS: KnownGapList = {
     'vertical-east-asian': 0,
   },
   slides: {
-    'caps-scripts/1': ['baseline'],
     'chart-sizes/7': ['line-position'],
     'charts/6': ['line-position'],
     'equations/2': ['baseline', 'line-position'],
@@ -310,7 +309,6 @@ export const FIXTURE_EXPORT_KNOWN_GAPS: KnownGapList = {
     'vertical-east-asian': 0,
   },
   slides: {
-    'caps-scripts/1': ['baseline'],
     'chart-sizes/7': ['line-position'],
     'charts/6': ['line-position'],
     'equations/2': ['baseline', 'line-position'],

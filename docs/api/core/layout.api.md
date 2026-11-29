@@ -721,6 +721,17 @@ export function placeBaseline(emu: number): number;
 export function placeColumn(column: number, columnWidth: number, gap: number): number;
 
 // @internal
+export function placeSubscripts<R extends {
+    readonly rise: number;
+    readonly runIndex: number;
+    readonly props: {
+        readonly baseline: number;
+    };
+}>(runs: readonly R[], baseline: number, sources: readonly {
+    readonly kind: string;
+}[]): R[];
+
+// @internal
 export function planStroke(commands: readonly PathCommand[], line: ResolvedLine, scale?: number): StrokePlan;
 
 // @public
@@ -912,6 +923,12 @@ export function strokeWidth(line: ResolvedLine, scale?: number): number;
 
 // @public
 export function subscribeDrawingRenderers(listener: () => void): () => void;
+
+// @internal
+export const SUBSCRIPT_LIFT_PT = 1.14;
+
+// @internal
+export function subscriptRise(drop: number, baseline: number): number;
 
 // @internal
 export function symbolBulletText(char: string, font: string | null | undefined, isFamilyAvailable?: (family: string) => boolean): string;
