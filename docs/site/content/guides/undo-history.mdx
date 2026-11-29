@@ -15,12 +15,13 @@ Every edit the user makes is one undo step. Undo restores the slide and the sele
 | Backspace or Delete | One step for a run of the same key at the caret. Typing before and after the run are steps of their own. |
 | Pasting or dropping plain text, or cutting text | One step each |
 | A text replacement from the system, such as a spelling correction | One step |
-| Moving, resizing, rotating, or cropping with the pointer | One step for the whole drag, from press to release |
-| Dragging a table grid line | One step for the whole drag |
-| Arrow keys that nudge the selected shapes | One step for consecutive nudges of the same selection, also with key repeat. Another selection or another command starts a new step. |
+| Moving, resizing, rotating, or cropping with the pointer, or dragging an adjust handle or a connector end | One step for the whole drag, from press to release. A drag that ends where it started adds no step. |
+| Dragging a table grid line | One step for the whole drag. A drag back to its start adds no step. |
+| Dragging slides in the slide list | One step. A drop where the slides already are adds no step. |
+| Arrow keys that nudge the selected shapes | One step for consecutive nudges of the same selection, also with key repeat. Another selection or another command starts a new step. Nudges that come back to the start add no step. |
 | Any other command | One step |
 
-A command that has nothing to do adds no step. When the browser cancels a pointer drag (`pointercancel`), the drag ends where it is and keeps one step.
+A command that has nothing to do adds no step. A command that writes only the values that the deck holds already writes nothing: `subscribe` listeners and collaboration peers get no change. When the browser cancels a pointer drag (`pointercancel`), the drag ends where it is and keeps one step.
 
 While the pointer moves, a drag that moves, resizes, or rotates shapes shows a preview and does not change the deck. The release writes the drag as one edit, so `subscribe` listeners and collaboration peers see one change. Press Escape before the release, or move the focus out of the window, to cancel the drag. The deck then does not change. An undo, a redo, or a change to a dragged shape or to its group also cancels the drag. The change can come from a command or from a collaborator. A change to another shape keeps the drag. Crop drags and table grid line drags still change the deck at each pointer move, and Escape does not cancel them. Each of these drags is still one undo step.
 
@@ -51,6 +52,7 @@ These rules apply to a group:
 - Undo, redo, and a command with another group or with no group split the step. A later command with the same open group starts a new step.
 - A selection change, and a command that the editor refuses before it writes, do not split the step.
 - Redo restores the selection after the last command of the group.
+- Commands that put the deck back as it was before the group leave no step. An undo then reverts the edit before the group. To cancel your own gesture, write the start values again; do not run `undo`.
 - `group.state` is `'open'` until `end()`. `load()` and `destroy()` close every group.
 - `exec` and `can` refuse a closed group, a group from another editor, and any other value with `errors.unsupported`. The document does not change.
 

@@ -26,13 +26,19 @@ Edits SHALL re-lay out the affected slide with the autofit rules of its text bod
 
 ### Requirement: Undo and redo
 
-Each user action SHALL be one history entry, and typing SHALL group by intent.
+Each user action SHALL be one history entry, and typing SHALL group by intent. An action that changes nothing SHALL be no history entry: when every value that it writes is the stored value, it SHALL write nothing, and collaboration peers SHALL get no update. A gesture whose steps come back to its start SHALL be no history entry either. This SHALL apply to a resize, a rotation, an adjust handle, a crop handle, a connector end, a table grid line, a slide drop in a slide list, and a run of nudges, for one shape and for several.
 
 #### Scenario: Undo typing
 
 - **WHEN** a user types text at a caret and presses undo
 - **THEN** all text typed since the caret went to another place is removed in one step
 - **AND** a pause, a line break, or a caret that moves away and comes back does not split the step
+
+#### Scenario: A gesture that ends where it started
+
+- **WHEN** a user drags a resize, rotation, adjust, crop, or connector end handle, or a table grid line, away and back to its start, and releases the pointer
+- **THEN** the deck is as it was, and the next undo reverts the action before the drag
+- **AND** in a collaboration room, the next undo also reverts the action before the drag
 
 #### Scenario: Undo a run of deletes
 

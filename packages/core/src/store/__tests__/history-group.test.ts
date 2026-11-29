@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'bun:test';
 import { buildPptx, para, run, shape } from '../../../../../scripts/fixtures/builder.ts';
 import {
+  attr,
   find,
   PptxDocumentStore,
   readPptx,
@@ -214,5 +215,169 @@ describe('origins that record no history', () => {
     // Undo returns to the package the redo started from, with the projection in it.
     expect(s.undo().ok).toBe(true);
     expect(textNow(s)).toBe('p');
+  });
+});
+
+describe('edits that change nothing', () => {
+  /** Set the shape's `a:off/@x`. */
+  function setX(s: PptxDocumentStore, x: number, options: TransactOptions = {}) {
+    const off = find(xmlPartOf(s.package, SLIDE)!.root, 'a:off')!;
+    const op = {
+      op: 'setAttribute',
+      part: SLIDE,
+      node: off.id,
+      name: { ns: '', local: 'x' },
+      value: String(x),
+    } as const;
+    const r = s.transact([op], options);
+    expect(r.ok).toBe(true);
+    return r;
+  }
+
+  test('ops that write the stored values commit nothing: no revision, entry, or change', () => {
+    const s = store();
+    const before = s.package;
+    const changes: StoreChange[] = [];
+    s.subscribe((c) => changes.push(c));
+    setX(s, 0);
+    setX(s, 0, { historyGroup: Symbol('drag') });
+    expect(s.package).toBe(before);
+    expect(s.revision).toBe(0);
+    expect(changes).toEqual([]);
+    expect(s.canUndo).toBe(false);
+  });
+
+  test('a group back where it started drops its entry, says returned, and keeps redo', () => {
+    const s = store();
+    setX(s, 50);
+    expect(s.undo().ok).toBe(true);
+    expect(s.canRedo).toBe(true);
+    const changes: StoreChange[] = [];
+    s.subscribe((c) => changes.push(c));
+    const drag = Symbol('drag');
+    setX(s, 10, { historyGroup: drag });
+    expect(s.canRedo).toBe(false);
+    setX(s, 0, { historyGroup: drag });
+    expect(changes.map((c) => [c.merged ?? false, c.returned ?? false])).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+    expect(s.canUndo).toBe(false);
+    // The redo that the first frame cleared is back.
+    expect(s.canRedo).toBe(true);
+    // The gesture goes on: a later frame is a new entry, and its undo goes back to the start.
+    setX(s, 20, { historyGroup: drag });
+    expect(undoAll(s)).toBe(1);
+    expect(find(xmlPartOf(s.package, SLIDE)!.root, 'a:off')!.attrs[0].value).toBe('0');
+  });
+
+  test('returnToGroupStart restores the parts from before the group', () => {
+    const s = store();
+    const before = s.package;
+    const drag = Symbol('drag');
+    // No open group: nothing to return.
+    expect(s.returnToGroupStart(drag)).toBe(false);
+    type(s, 'a', { historyGroup: drag });
+    type(s, 'ab', { historyGroup: drag });
+    const changes: StoreChange[] = [];
+    s.subscribe((c) => changes.push(c));
+    expect(s.returnToGroupStart(Symbol('other'))).toBe(false);
+    expect(s.returnToGroupStart(drag)).toBe(true);
+    // The same tree; the id counter stays as high as the frames took it.
+    expect(xmlPartOf(s.package, SLIDE)!.root).toBe(xmlPartOf(before, SLIDE)!.root);
+    expect(xmlPartOf(s.package, SLIDE)!.nextId).toBeGreaterThan(xmlPartOf(before, SLIDE)!.nextId);
+    expect(changes).toMatchObject([
+      { origin: 'user', parts: [SLIDE], merged: true, returned: true },
+    ]);
+    expect(changes[0]!.ops).toBeUndefined();
+    expect(s.canUndo).toBe(false);
+    // A commit that changed the group's parts since its last frame (a peer's edit) keeps it.
+    type(s, 'a', { historyGroup: drag });
+    type(s, 'x', { recordsHistory: false });
+    expect(s.returnToGroupStart(drag)).toBe(false);
+    expect(textNow(s)).toBe('x');
+  });
+
+  test('returnToGroupStart after a remote commit: back past an echo, refused over a peer edit', () => {
+    const s = store();
+    const before = s.package;
+    const drag = Symbol('drag');
+    const off = () => find(xmlPartOf(s.package, SLIDE)!.root, 'a:off')!;
+    const y = (value: string) =>
+      ({
+        op: 'setAttribute',
+        part: SLIDE,
+        node: off().id,
+        name: { ns: '', local: 'y' },
+        value,
+      }) as const;
+    type(s, 'a', { historyGroup: drag });
+    // A remote commit that changes no content (a replica's echo) keeps the start in reach.
+    expect(s.transact([y('0')], { origin: 'remote' }).ok).toBe(true);
+    type(s, 'ab', { historyGroup: drag });
+    expect(s.returnToGroupStart(drag)).toBe(true);
+    expect(xmlPartOf(s.package, SLIDE)!.root).toBe(xmlPartOf(before, SLIDE)!.root);
+    // A peer's edit of the same part: the start would take it back, so the return refuses.
+    const again = Symbol('drag');
+    type(s, 'a', { historyGroup: again });
+    expect(s.transact([y('7')], { origin: 'remote' }).ok).toBe(true);
+    type(s, 'ab', { historyGroup: again });
+    expect(s.returnToGroupStart(again)).toBe(false);
+    expect(textNow(s)).toBe('ab');
+    // A frame back at the start text is no return either: the peer's edit is in the part.
+    const changes: StoreChange[] = [];
+    s.subscribe((c) => changes.push(c));
+    type(s, '', { historyGroup: again });
+    expect(changes.map((c) => c.returned ?? false)).toEqual([false]);
+    expect(attr(off(), 'y')).toBe('7');
+  });
+
+  test('a return restores only the gesture parts, and refuses over parts another commit changed', () => {
+    const PRES = '/ppt/presentation.xml';
+    const s = store();
+    const set = (part: string, local: string, value: string, options: TransactOptions) => {
+      const root = xmlPartOf(s.package, part)!.root;
+      const node = part === SLIDE ? find(root, 'a:off')! : root;
+      const op = {
+        op: 'setAttribute',
+        part,
+        node: node.id,
+        name: { ns: '', local },
+        value,
+      } as const;
+      expect(s.transact([op], options).ok).toBe(true);
+    };
+    const pres = (local: string) => attr(xmlPartOf(s.package, PRES)!.root, local);
+    // A peer edits another part, and a local commit with no entry another one: the return
+    // restores the slide only, and keeps both.
+    const a = Symbol('a');
+    set(SLIDE, 'x', '10', { historyGroup: a });
+    set(PRES, 'peer', '1', { origin: 'remote' });
+    set(PRES, 'view', '2', { origin: 'projection' });
+    set(SLIDE, 'x', '20', { historyGroup: a });
+    expect(s.returnToGroupStart(a)).toBe(true);
+    expect(attr(find(xmlPartOf(s.package, SLIDE)!.root, 'a:off'), 'x')).toBe('0');
+    expect([pres('peer'), pres('view')]).toEqual(['1', '2']);
+    // A gesture that wrote a part a peer then changed is not back, also when this frame does
+    // not write that part.
+    const b = Symbol('b');
+    set(SLIDE, 'x', '10', { historyGroup: b });
+    set(PRES, 'moved', '1', { historyGroup: b });
+    set(PRES, 'peer', '3', { origin: 'remote' });
+    const changes: StoreChange[] = [];
+    s.subscribe((c) => changes.push(c));
+    set(SLIDE, 'x', '0', { historyGroup: b });
+    expect(changes.map((c) => c.returned ?? false)).toEqual([false]);
+    expect(s.returnToGroupStart(b)).toBe(false);
+  });
+
+  test('a gesture back at its start gives back the entry its first frame pushed out', () => {
+    const s = store();
+    for (let i = 1; i <= 200; i += 1) setX(s, i);
+    const drag = Symbol('drag');
+    setX(s, 500, { historyGroup: drag });
+    setX(s, 200, { historyGroup: drag });
+    expect(undoAll(s)).toBe(200);
+    expect(find(xmlPartOf(s.package, SLIDE)!.root, 'a:off')!.attrs[0].value).toBe('0');
   });
 });

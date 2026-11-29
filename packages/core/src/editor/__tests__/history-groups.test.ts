@@ -245,6 +245,25 @@ describe('drag and nudges', () => {
   });
 });
 
+describe('nudges that come back', () => {
+  test('a nudge series that nets to zero leaves no undo step; one that goes on is one', async () => {
+    const e = await open();
+    const box = byName(e, 'B').id;
+    e.setSelection({ kind: 'shapes', nodeIds: [box] });
+    const x = offX(e);
+    const nudge = (dx: number) => expect(e.exec({ type: 'nudge', dx, dy: 0 }).ok).toBe(true);
+    nudge(9525);
+    nudge(-9525);
+    expect(offX(e)).toBe(x);
+    expect(e.snapshot().canUndo).toBe(false);
+    nudge(9525);
+    nudge(-9525);
+    nudge(-9525);
+    expect(undoAll(e)).toBe(1);
+    expect(offX(e)).toBe(x);
+  });
+});
+
 describe('host history group handles', () => {
   test('another handle, or none, closes the open step', async () => {
     const e = await open();

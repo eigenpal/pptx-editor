@@ -57,7 +57,10 @@ export function updateNode(
   return { partName: part.partName, root: replacement, nextId };
 }
 
-/** Set or remove an attribute, preserving attribute order. */
+/**
+ * Set or remove an attribute, preserving attribute order. The element itself comes back when
+ * the attribute already has `value`: an op that writes the stored value changes no part.
+ */
 export function withAttr(
   el: Element,
   name: { ns: string; local: string; prefix?: string },
@@ -68,6 +71,7 @@ export function withAttr(
     if (at < 0) return el;
     return { ...el, attrs: el.attrs.filter((_, i) => i !== at) };
   }
+  if (at >= 0 && el.attrs[at].value === value) return el;
   const next: Attr = {
     ns: name.ns,
     local: name.local,

@@ -90,8 +90,11 @@ export interface SurfaceHostState {
   };
   /** Publish the editor state. */
   emit(): void;
-  /** One drag step: the steps of one gesture are one undo step. */
-  gestureEdit(command: EditorCommand, gesture: string, base?: PptxPackage): void;
+  /**
+   * One drag step: the steps of one gesture are one undo step. `back`: the step puts the
+   * gesture back where it started, so the store restores the start and keeps no undo step.
+   */
+  gestureEdit(command: EditorCommand, gesture: string, base?: PptxPackage, back?: boolean): void;
   /** The comment threads that show markers on the slide. */
   readonly commentMarkers?: SurfaceHost['commentMarkers'];
 }
@@ -145,8 +148,10 @@ export function createSurfaceHost(base: SurfaceHostBase, s: SurfaceHostState): S
     // A copy drag: the copies and their boxes are one command, one undo step, and they become
     // the selection. A refusal says why, as Duplicate does.
     duplicate: (items) => base.run({ type: 'duplicate', items }),
-    crop: (crop, gesture) => s.gestureEdit({ type: 'cropImage', crop }, gesture),
-    adjust: (values, gesture) => s.gestureEdit({ type: 'setAdjustments', values }, gesture),
+    crop: (crop, gesture, back) =>
+      s.gestureEdit({ type: 'cropImage', crop }, gesture, undefined, back),
+    adjust: (values, gesture, back) =>
+      s.gestureEdit({ type: 'setAdjustments', values }, gesture, undefined, back),
     painting: () => s.painter.mode !== 'off',
     // A selection made with the pointer while the painter is on takes the copied format.
     pointerUp: () => void (s.painter.mode !== 'off' && base.run({ type: 'pasteFormat' })),

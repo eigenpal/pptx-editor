@@ -30,6 +30,7 @@ import {
   type PptxPackage,
 } from '../package/package.ts';
 import { carryFileTimings } from '../package/timing.ts';
+import type { Node } from '../package/tree.ts';
 import { isDeferredPending } from '../package/deferred-parts.ts';
 import { DerivedParts } from '../package/parts-map.ts';
 import { applyOps, type OpRejection, type PptxOp } from './ops.ts';
@@ -48,8 +49,9 @@ export interface StoreChange {
   readonly parts: readonly string[];
   readonly label?: string;
   /**
-   * The ops of a `user` or `remote` transaction, as committed. Undo and redo restore snapshots
-   * and carry none. A collaboration replica sends the `user` ops to its peers.
+   * The ops of a `user` or `remote` transaction, as committed. Undo, redo, and a gesture's
+   * return to its start (`returnToGroupStart`) restore snapshots and carry none. A
+   * collaboration replica sends the `user` ops to its peers.
    */
   readonly ops?: readonly PptxOp[];
   /**
@@ -59,6 +61,14 @@ export interface StoreChange {
    * that owns undo keeps it one step.
    */
   readonly merged?: boolean;
+  /**
+   * True when a frame of an open history group, or `returnToGroupStart`, put every part that
+   * the group changed back to its content before the group (a drag that returns to where it
+   * started). The store drops the group's entry, so undo skips the gesture; a collaboration
+   * session that owns undo drops its step too. A part that a peer changed during the gesture
+   * never counts as back. The gesture stays open: a later frame of it starts a new entry.
+   */
+  readonly returned?: boolean;
 }
 
 /** The outcome of a transaction. */
@@ -116,6 +126,17 @@ interface HistoryEntry {
    * and redo never copy it onto the entries they push.
    */
   readonly group?: HistoryGroup;
+  /** The redo stack that the first frame of the group cleared: it comes back with `returned`. */
+  readonly redo?: readonly HistoryEntry[];
+  /**
+   * The package before the group's first frame, when a remote commit came in between: `before`
+   * is then the package after that commit. A frame back at this content is `returned`.
+   */
+  readonly start?: PptxPackage;
+  /** The oldest entry that the group's first frame pushed out (`HISTORY_LIMIT`). */
+  readonly dropped?: HistoryEntry;
+  /** With `start`: every part the gesture wrote since its start, also before the remote commit. */
+  readonly own?: readonly string[];
 }
 
 /** The selection fields of an entry, without `undefined` values. */
@@ -156,6 +177,33 @@ function reportListenerError(error: unknown): void {
   else void Promise.reject(error);
 }
 
+/** Whether two XML nodes have the same content. Shared subtrees compare by reference. */
+function sameNode(a: Node, b: Node): boolean {
+  if (a === b) return true;
+  if (a.type === 'text' || b.type === 'text')
+    return a.type === 'text' && b.type === 'text' && a.id === b.id && a.value === b.value;
+  if (a.id !== b.id || a.local !== b.local || a.ns !== b.ns || a.prefix !== b.prefix) return false;
+  if (a.kind !== b.kind || a.attrs.length !== b.attrs.length) return false;
+  if (a.children.length !== b.children.length) return false;
+  if (JSON.stringify(a.nsDecls) !== JSON.stringify(b.nsDecls)) return false;
+  for (let i = 0; i < a.attrs.length; i += 1) {
+    const [x, y] = [a.attrs[i], b.attrs[i]];
+    if (x.ns !== y.ns || x.local !== y.local || x.prefix !== y.prefix || x.value !== y.value)
+      return false;
+  }
+  return a.children.every((c, i) => sameNode(c, b.children[i]));
+}
+
+/** Whether each part `names` has the same content in two packages (or is absent from both). */
+function sameContent(a: PptxPackage, b: PptxPackage, names: readonly string[]): boolean {
+  return names.every((name) => {
+    const [x, y] = [a.parts.get(name), b.parts.get(name)];
+    if (x === y) return true;
+    if (x?.kind !== 'xml' || y?.kind !== 'xml') return false;
+    return sameNode(x.xml.root, y.xml.root);
+  });
+}
+
 /** Part names whose part object differs between two packages. */
 export function changedParts(a: PptxPackage, b: PptxPackage): string[] {
   return changedPartNames(a, b, Infinity) ?? [];
@@ -177,6 +225,17 @@ export class PptxDocumentStore {
    * group reports `merged`, as it would have without the peer's edit.
    */
   #cutGroup: HistoryGroup | undefined;
+  /** The package before the first frame of `#cutGroup`. */
+  #cutStart: PptxPackage | undefined;
+  /** The parts that `#cutGroup` wrote before the remote commit. */
+  #cutParts: readonly string[] | undefined;
+  /**
+   * The parts whose content another commit changed while the open gesture ran: a peer's (a
+   * `remote` commit), or a local one with no history entry. A return never restores them.
+   */
+  readonly #peerParts = new Set<string>();
+  /** A local commit with no history entry ran during the open gesture: it cannot return. */
+  #unrecorded = false;
   readonly #onListenerError: (error: unknown, change: StoreChange) => void;
   readonly #paragraphText: ParagraphText | undefined;
   /** Why the store refuses every commit, once `block` ran. */
@@ -303,34 +362,63 @@ export class PptxDocumentStore {
       return { ok: false, rejection: { code: 'unsupported', detail: this.#blocked } };
     const before = this.#pkg;
     const parts = r.parts;
+    // Every op wrote the value the part already held (a drag released where it started): no
+    // revision, no history entry, and no change for collaboration to send.
+    if (parts.length === 0 && origin !== 'remote') return { ok: true, revision: this.#revision };
     if (origin === 'remote') {
+      this.#notePeer(before, r.pkg, parts);
       this.#clearForRemote();
       return this.#publish(r.pkg, 'remote', parts, options.label, ops);
     }
-    if (!records) return this.#publish(r.pkg, origin, parts, options.label, ops);
+    if (!records) {
+      this.#notePeer(before, r.pkg, parts);
+      // A collaboration session gives this commit its own step, between the gesture's frames.
+      if (origin === 'user' && this.#openGroup() !== undefined) this.#unrecorded = true;
+      return this.#publish(r.pkg, origin, parts, options.label, ops);
+    }
     const group = options.historyGroup;
     const top = this.#undo[this.#undo.length - 1];
     const extendsTop = group !== undefined && top?.group === group;
     // A remote commit emptied the stacks during this gesture: a new local entry, same gesture.
-    const merged = extendsTop || (group !== undefined && this.#cutGroup === group);
-    this.#cutGroup = undefined;
+    const cut = !extendsTop && group !== undefined && this.#cutGroup === group;
+    const merged = extendsTop || cut;
+    const cutStart = cut ? this.#cutStart : undefined;
+    const cutParts = cut ? (this.#cutParts ?? []) : [];
+    this.#cutGroup = this.#cutStart = this.#cutParts = undefined;
+    if (!merged) this.#forgetForeign();
+    const allParts = extendsTop && top ? [...new Set([...top.parts, ...parts])] : parts;
+    // Every part the gesture wrote since its start, also before a remote commit.
+    const own = [...new Set([...(extendsTop ? (top?.own ?? allParts) : cutParts), ...parts])];
+    // The gesture is back where it started: it leaves no undo step (`returned`). Each part it
+    // wrote must have its start content again, and no other commit may have changed one.
+    const start = extendsTop ? (top?.start ?? top?.before) : cutStart;
+    const foreign = this.#unrecorded || own.some((name) => this.#peerParts.has(name));
+    if (start && !foreign && sameContent(start, r.pkg, own)) {
+      if (extendsTop && top) this.#dropGroupEntry(top);
+      return this.#publish(r.pkg, origin, parts, options.label, ops, merged, true);
+    }
     if (extendsTop && top) {
       // Same gesture, still open: the entry keeps its `before` and `selectionBefore` (the
       // state before the FIRST frame) and takes this frame's package and selection as its end.
       this.#undo[this.#undo.length - 1] = {
         ...top,
         after: r.pkg,
-        parts: [...new Set([...top.parts, ...parts])],
+        parts: allParts,
         ...selections(top.selectionBefore, options.selectionAfter ?? top.selectionAfter),
+        ...(top.start ? { own } : {}),
       };
     } else {
+      const full = group !== undefined && this.#undo.length >= HISTORY_LIMIT;
+      const dropped = full ? this.#undo[0] : undefined;
       this.#undo.push({
         before,
         after: r.pkg,
         parts,
         ...(options.label ? { label: options.label } : {}),
         ...selections(options.selectionBefore, options.selectionAfter),
-        ...(group !== undefined ? { group } : {}),
+        ...(group !== undefined ? { group, redo: this.#redo } : {}),
+        ...(cutStart ? { start: cutStart, own } : {}),
+        ...(dropped ? { dropped } : {}),
       });
       if (this.#undo.length > HISTORY_LIMIT) this.#undo.shift();
     }
@@ -380,8 +468,16 @@ export class PptxDocumentStore {
     const before = this.#pkg;
     const after: PptxPackage = { parts: next.seal() };
     const changed = changedParts(before, after);
+    this.#notePeer(before, after, changed);
     this.#clearForRemote();
     return this.#publish(after, 'remote', changed, options.label);
+  }
+
+  /** Take the open group's entry `top` off the stack, and give back what its first frame took. */
+  #dropGroupEntry(top: HistoryEntry): void {
+    this.#undo.pop();
+    if (top.dropped) this.#undo.unshift(top.dropped);
+    this.#redo = [...(top.redo ?? [])];
   }
 
   /** The group a recorded transaction would continue: the top entry's, or one a peer cut. */
@@ -390,8 +486,33 @@ export class PptxDocumentStore {
     return top ? top.group : this.#cutGroup;
   }
 
+  /** A new gesture: no other commit ran during it yet. */
+  #forgetForeign(): void {
+    this.#peerParts.clear();
+    this.#unrecorded = false;
+  }
+
+  /** During a gesture, note the parts whose content another commit changed (`#peerParts`). */
+  #notePeer(before: PptxPackage, after: PptxPackage, parts: readonly string[]): void {
+    if (this.#openGroup() === undefined) return;
+    for (const name of parts) if (!sameContent(before, after, [name])) this.#peerParts.add(name);
+  }
+
   /** A peer's edit: no local undo can apply over it. An open gesture stays open. */
   #clearForRemote(): void {
+    const top = this.#undo[this.#undo.length - 1];
+    this.#cutStart =
+      top?.group !== undefined
+        ? (top.start ?? top.before)
+        : this.#cutGroup !== undefined
+          ? this.#cutStart
+          : undefined;
+    this.#cutParts =
+      top?.group !== undefined
+        ? (top.own ?? top.parts)
+        : this.#cutGroup !== undefined
+          ? this.#cutParts
+          : undefined;
     this.#cutGroup = this.#openGroup();
     this.#undo = [];
     this.#redo = [];
@@ -401,7 +522,49 @@ export class PptxDocumentStore {
   clearHistory(): void {
     this.#undo = [];
     this.#redo = [];
-    this.#cutGroup = undefined;
+    this.#cutGroup = this.#cutStart = this.#cutParts = undefined;
+    this.#forgetForeign();
+  }
+
+  /**
+   * Put an open gesture back where it started: the parts its frames changed get their content
+   * from before the group again, and its history entry goes (`StoreChange.returned`). For a
+   * gesture whose frames write on each pointer move (an adjust handle, a crop handle), when the
+   * pointer comes back to its start: undo then skips the gesture. A remote commit during the
+   * gesture does not stop it, as long as the commit changed no part content that the return
+   * would restore. Returns false, and changes nothing, when `group` is not the open group, a
+   * peer changed such a part, or another commit changed the group's parts since its last frame;
+   * the caller then writes its frame as usual.
+   */
+  returnToGroupStart(group: HistoryGroup): boolean {
+    if (this.#blocked !== null || this.#unrecorded) return false;
+    const top = this.#undo[this.#undo.length - 1];
+    const own = top?.group === group ? top : undefined;
+    const cut = !own && this.#cutGroup === group;
+    const start = own ? (own.start ?? own.before) : cut ? this.#cutStart : undefined;
+    if (!start) return false;
+    // With no remote commit in between, no commit may have changed the gesture's parts since.
+    const known = own && !own.start ? own : undefined;
+    if (known?.parts.some((name) => this.#pkg.parts.get(name) !== known.after.parts.get(name)))
+      return false;
+    const now = this.#pkg;
+    const wrote = own ? (own.own ?? own.parts) : (this.#cutParts ?? []);
+    const names = wrote.filter((name) => !sameContent(start, now, [name]));
+    // The start of a part that another commit changed would undo that commit.
+    if (names.length === 0 || wrote.some((name) => this.#peerParts.has(name))) return false;
+    const next = DerivedParts.from(now.parts);
+    for (const name of names) {
+      const was = start.parts.get(name);
+      if (was) next.set(name, was);
+      else next.delete(name);
+    }
+    const parts = changedParts(now, { parts: next.seal() });
+    // Ids that the frames minted stay taken, as after an undo (`#withIdFloor`).
+    this.#recordIds(now, parts);
+    const after = this.#withIdFloor({ parts: next }, parts);
+    if (own) this.#dropGroupEntry(own);
+    this.#publish(after, 'user', parts, own?.label, undefined, true, true);
+    return true;
   }
 
   /**
@@ -410,10 +573,11 @@ export class PptxDocumentStore {
    * boundary the store cannot see, such as a selection change.
    */
   closeHistoryGroup(): void {
-    this.#cutGroup = undefined;
+    this.#cutGroup = this.#cutStart = this.#cutParts = undefined;
+    this.#forgetForeign();
     const top = this.#undo[this.#undo.length - 1];
     if (top?.group === undefined) return;
-    const { group: _closed, ...rest } = top;
+    const { group: _closed, redo: _kept, start: _start, dropped: _out, own: _own, ...rest } = top;
     this.#undo[this.#undo.length - 1] = rest;
   }
 
@@ -446,7 +610,7 @@ export class PptxDocumentStore {
     if (!entry) return { ok: false };
     // Undo is a boundary: the entry now on top must not collect a gesture that resumes.
     this.closeHistoryGroup();
-    const { group: _closed, ...rest } = entry;
+    const { group: _closed, redo: _kept, start: _start, dropped: _out, own: _own, ...rest } = entry;
     // Redo returns to the package as it is now, so it keeps a history-free commit made since.
     const current = this.#pkg;
     this.#redo.push({ ...rest, after: current, parts: changedParts(entry.before, current) });
@@ -508,7 +672,8 @@ export class PptxDocumentStore {
     parts: readonly string[],
     label?: string,
     ops?: readonly PptxOp[],
-    merged = false
+    merged = false,
+    returned = false
   ): TransactResult {
     // Record the counters of the revision being left, then raise the restored one to them.
     this.#recordIds(this.#pkg, parts);
@@ -528,6 +693,7 @@ export class PptxDocumentStore {
       ...(label ? { label } : {}),
       ...(ops ? { ops } : {}),
       ...(merged ? { merged: true } : {}),
+      ...(returned ? { returned: true } : {}),
     });
     const revision = this.#revision;
     this.#deliver();

@@ -96,6 +96,7 @@ import {
   lostReferences,
   missingAttributes,
   unredoneAttributes,
+  joinedWrites,
   type AttributeWrite,
 } from './undo-repair.ts';
 
@@ -606,6 +607,25 @@ export function createYjsCollaborationSession(
             attachedMirror.writeChange(tx.before, tx.after, tx.parts, tx.label === 'changeCase'),
           LOCAL_ORIGIN
         );
+        // A gesture back where it started (`returned`) nets to nothing, so it is no step of its
+        // own: it joins the step before it, as a repair joins its step (`stepRepair`). That
+        // step's undo then also takes the gesture's writes, which put back what the step left.
+        // A step that only took the gesture's values back could not apply. With no step before
+        // it, the gesture's step goes. The next edit starts a new step.
+        if (tx.returned) {
+          const stack = undoManager.undoStack;
+          const gesture = stack.pop();
+          const below = stack[stack.length - 1];
+          if (gesture && below) {
+            below.insertions = Y.mergeDeleteSets([below.insertions, gesture.insertions]);
+            below.deletions = Y.mergeDeleteSets([below.deletions, gesture.deletions]);
+            const writes = (item: typeof below) =>
+              (item.meta.get('attrs') as AttributeWrite[] | undefined) ?? [];
+            below.meta.set('attrs', joinedWrites(writes(below), writes(gesture)));
+            rememberListings(room, below as typeof below & StepRanges);
+          }
+          undoManager.stopCapturing();
+        }
         // A node shown only for a peer's content leaves when this edit took that content.
         const again = attachedMirror.showingUnlisted(tx.parts);
         if (again.length > 0) applyRemote(again, false);

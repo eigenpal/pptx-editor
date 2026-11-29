@@ -74,6 +74,32 @@ export function fileXfrm(
   return { ...box, flipH: item.element.xfrm.flipH, flipV: item.element.xfrm.flipV };
 }
 
+/**
+ * Whether the transform `t` is the box the file holds now, in the units the file stores: whole
+ * EMU, and 1/60,000 of a degree (`a:off`, `a:ext`, `a:xfrm/@rot`; `CT_Transform2D`, ECMA-376
+ * Part 1, 20.1.7.6). A connector route counts as a change; its writer skips what is the same.
+ */
+export function unchangedTransform(
+  batch: OpBatch,
+  part: string,
+  t: TransformItem,
+  layout: readonly LayoutItem[]
+): boolean {
+  if (t.connector) return false;
+  const turn = (deg: number): number =>
+    ((Math.round(deg * 60_000) % 21_600_000) + 21_600_000) % 21_600_000;
+  const old = fileXfrm(batch, part, t.nodeId, layout);
+  return (
+    Math.round(old.x) === Math.round(t.x) &&
+    Math.round(old.y) === Math.round(t.y) &&
+    Math.round(old.cx) === Math.round(t.cx) &&
+    Math.round(old.cy) === Math.round(t.cy) &&
+    turn(old.rot) === turn(t.rot) &&
+    (t.flipH === undefined || t.flipH === old.flipH) &&
+    (t.flipV === undefined || t.flipV === old.flipV)
+  );
+}
+
 /** A group's child space: `chOff`/`chExt`, defaulting to its own box. */
 function childSpace(
   group: Element,

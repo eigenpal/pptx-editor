@@ -246,6 +246,42 @@ describe('table gestures: grid lines', () => {
     expect(widths(e)).toEqual(before);
   });
 
+  test('a column or row line drag that ends where it started leaves no undo step', async () => {
+    const e = await open();
+    const { g, commands } = gestures(e);
+    const id = frameId(e);
+    e.setSelection({ kind: 'shapes', nodeIds: [id] });
+    const xml = JSON.stringify(root(e));
+    const x = frameOf(e).table.columnX[1];
+    const y = rowMid(e, 1);
+    expect(g.down(layout(e), id, at(e, x, y), false)).toBe('grid');
+    expect(g.move(layout(e), at(e, x + IN / 2, y))).toBe(true);
+    expect(g.move(layout(e), at(e, x, y))).toBe(true);
+    g.up();
+    expect(commands).toHaveLength(2);
+    expect(widths(e)).toEqual([IN, IN, IN]);
+    expect(JSON.stringify(root(e))).toBe(xml);
+    // The drag wrote steps, but none is left to undo.
+    expect(e.snapshot().canUndo).toBe(false);
+    // A row line too.
+    const rowLine = frameOf(e).table.rowY[1];
+    const cx = frameOf(e).table.columnX[0] + IN / 2;
+    expect(g.down(layout(e), id, at(e, cx, rowLine), false)).toBe('grid');
+    expect(g.move(layout(e), at(e, cx, rowLine + IN / 2))).toBe(true);
+    expect(g.move(layout(e), at(e, cx, rowLine))).toBe(true);
+    g.up();
+    expect(e.snapshot().canUndo).toBe(false);
+    // A drag that ends somewhere else is one undo step, as before.
+    expect(g.down(layout(e), id, at(e, x, y), false)).toBe('grid');
+    expect(g.move(layout(e), at(e, x + IN / 2, y))).toBe(true);
+    expect(g.move(layout(e), at(e, x, y))).toBe(true);
+    expect(g.move(layout(e), at(e, x + IN / 4, y))).toBe(true);
+    g.up();
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect(widths(e)).toEqual([IN, IN, IN]);
+    expect(e.snapshot().canUndo).toBe(false);
+  });
+
   test('a column line of a right-to-left table resizes the grid columns it is drawn between', async () => {
     const e = await open(deck([IN, 2 * IN, 3 * IN], ' rtl="1"'));
     const { g, commands } = gestures(e);

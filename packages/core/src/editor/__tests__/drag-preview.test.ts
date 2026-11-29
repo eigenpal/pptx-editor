@@ -587,6 +587,26 @@ describe('a shape drag', () => {
     e.destroy();
   });
 
+  test('a resize or a turn released where it started writes nothing', async () => {
+    const { e, press, move, release, handle } = await attached(rotationDeck());
+    const changes: unknown[] = [];
+    e.session!.store.subscribe((c) => changes.push(c));
+    // One shape, and several: these turn about their common center.
+    for (const names of [['A'], ['A', 'F', 'K']])
+      for (const h of ['se', 'n', 'rot']) {
+        e.setSelection({ kind: 'shapes', nodeIds: names.map((n) => idOf(e, n)) });
+        const [x, y] = ['cx', 'cy'].map((a) => Number(handle(h).getAttribute(a)));
+        press(x!, y!, handle(h));
+        move(x! + IN, y! + IN);
+        move(x!, y!);
+        release(x!, y!);
+      }
+    // No commit: nothing to undo, and nothing for a collaboration session to send.
+    expect(changes).toEqual([]);
+    expect(e.snapshot().canUndo).toBe(false);
+    e.destroy();
+  });
+
   test('Escape during a rotation drag ends the rotate pointer', async () => {
     const { e, host, press, move, escape, handle } = await attached();
     const rotating = () => !!host.querySelector('.pptx-surface--rotating');

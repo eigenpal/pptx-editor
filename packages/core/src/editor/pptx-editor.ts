@@ -971,17 +971,17 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     },
   };
 
-  /** One drag step; the steps of one gesture are one undo step. A refusal says why. */
-  function gestureEdit(command: EditorCommand, gesture: string, gestureBase?: PptxPackage): void {
+  /** One drag step; the steps of one gesture are one undo step, none when one comes `back`. */
+  function gestureEdit(command: EditorCommand, gesture: string, base?: PptxPackage, back = false) {
     if (!session) return;
     const part = partAt(slide);
     const historyGroup = groups.drag(surface, gesture, session.store.package).token;
+    // The exact start, when no peer changed it; else the step writes its values as one more.
+    if (back && session.store.returnToGroupStart(historyGroup)) return void emit();
     const label = command.type === 'setTransforms' ? 'transform' : command.type;
     try {
-      const { ops } = compile(
-        { ...context(), ...(gestureBase ? { gestureBase } : {}) },
-        command
-      ).batch;
+      const ctx = { ...context(), ...(base ? { gestureBase: base } : {}) };
+      const { ops } = compile(ctx, command).batch;
       const mark = markFor(part);
       const r = commit(ops, { label, historyGroup }, mark, mark);
       if (!r.ok) return void refuse('errors.unsupported', commitRefusalDetail(r.rejection));

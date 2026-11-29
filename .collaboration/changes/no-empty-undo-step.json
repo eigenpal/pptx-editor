@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Ops that write the stored values now change no part, so they make no local commit and send peers nothing. A gesture whose steps come back to its start keeps no local undo step: the session merges that step into the step before it, so one undo reverts both, and the content nets to the start. Peers receive the same ordinary updates as before. Shared operations, room metadata, id allocation, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/pro/src/__tests__/yjs-shape-drag.test.ts",
+    "packages/core/src/store/__tests__/history-group.test.ts"
+  ]
+}

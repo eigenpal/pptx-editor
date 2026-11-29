@@ -99,6 +99,30 @@ function indexOf(into: AttributeWrite[]): Map<Y.Map<unknown>, Map<string, Attrib
   return index;
 }
 
+/**
+ * The attribute writes of two steps joined into one, `first` before `then`: per key, the value
+ * before `first` wrote it, and the value after `then`. A new list, with its own index.
+ */
+export function joinedWrites(
+  first: readonly AttributeWrite[],
+  then: readonly AttributeWrite[]
+): AttributeWrite[] {
+  const out = first.map((w): AttributeWrite => [...w]);
+  const index = indexOf(out);
+  for (const [map, key, before, after] of then) {
+    let byKey = index.get(map);
+    if (!byKey) index.set(map, (byKey = new Map()));
+    const known = byKey.get(key);
+    if (known) known[3] = after;
+    else {
+      const write: AttributeWrite = [map, key, before, after];
+      out.push(write);
+      byKey.set(key, write);
+    }
+  }
+  return out;
+}
+
 const live = (map: Y.Map<unknown>): boolean => map._item?.deleted !== true;
 
 /**

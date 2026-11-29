@@ -9,7 +9,14 @@ import {
   LAYOUT_SECTION_IDS,
 } from '../../../../../scripts/fixtures/slide-layouts.ts';
 import { readPptx } from '../../store/index.ts';
-import { createPptxEditor, type PptxEditorInstance } from '../index.ts';
+import {
+  createPptxEditor,
+  dragOverSlide,
+  dropSlideDrag,
+  groupSlideSections,
+  startSlideDrag,
+  type PptxEditorInstance,
+} from '../index.ts';
 import { deckSections } from '../../automation/commands/slide-sections.ts';
 
 const [OPENING, DETAILS] = LAYOUT_SECTION_IDS as [string, string];
@@ -113,6 +120,29 @@ describe('moves across a section header', () => {
     expect(e.exec({ type: 'moveSlide', from: 1, to: 1 }).ok).toBe(true);
     expect(e.exec({ type: 'moveSlides', indices: [4], to: 4 }).ok).toBe(true);
     expect(sections(e)).toEqual(before);
+    expect(e.snapshot().canUndo).toBe(false);
+  });
+
+  test('a rail drag dropped where the slides are adds no undo step', async () => {
+    const e = await open();
+    const before = ids(e);
+    const grouped = groupSlideSections(e.snapshot().sections ?? [], e.snapshot().slides.length);
+    const rect = { left: 0, top: 0, width: 100, height: 100 };
+    const top = { clientX: 50, clientY: 10 };
+    const bottom = { clientX: 50, clientY: 90 };
+    // Slide 4 dropped on itself, after slide 3, or before slide 5; slides 1 and 2 on slide 1.
+    for (const [moving, over, at] of [
+      [[4], 4, top],
+      [[4], 4, bottom],
+      [[4], 3, bottom],
+      [[4], 5, top],
+      [[1, 2], 1, top],
+      [[1, 2], 2, bottom],
+    ] as const) {
+      const drag = dragOverSlide(startSlideDrag(e, moving, moving[0]), over, 'y', rect, at);
+      dropSlideDrag(e, drag, grouped);
+    }
+    expect(ids(e)).toEqual(before);
     expect(e.snapshot().canUndo).toBe(false);
   });
 

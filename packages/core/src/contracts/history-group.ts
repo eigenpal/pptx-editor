@@ -11,6 +11,10 @@ declare const historyGroupBrand: unique symbol;
  * command with another handle (or none) close the step, so a later command with the handle
  * starts a new one. A selection change, and a command that the editor refuses before it
  * writes, leave the step open. Redo restores the selection after the last command of the step.
+ * Commands whose net effect is no change leave no step: when a command puts the content back
+ * as it was before the first command of the handle, the step goes, and an undo then reverts
+ * the edit before the handle. A host that cancels its gesture writes the start values again;
+ * it does not undo.
  *
  * @public
  */

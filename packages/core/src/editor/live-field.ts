@@ -134,8 +134,11 @@ export function createLiveField(host: () => LiveFieldHost, changed: () => void):
       const restore = original;
       const undo = written && group?.state === 'open';
       if (restore !== undefined && restore !== null && written) {
-        // Write the start value in the same step: one undo step with no net change.
-        if (host().write(restore, options(), true) !== null && undo)
+        // Write the start value in the same step: the edit nets to nothing and leaves no undo
+        // step. A refused write undoes the edit's step, unless the document shows the start
+        // value already: an edit typed back to its start has no step, and an undo would take
+        // an earlier one.
+        if (host().write(restore, options(), true) !== null && undo && host().value() !== restore)
           host().editor?.exec({ type: 'undo' });
       } else if (undo) host().editor?.exec({ type: 'undo' });
       end();
