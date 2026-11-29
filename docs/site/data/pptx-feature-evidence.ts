@@ -237,7 +237,7 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
   'review.document-refresh': { fixtures: ['slide-structure', 'text-runs'] },
   // --- Collaboration & automation ----------------------------------------
   'collaboration.realtime': { fixtures: ['text-runs', 'tables'] },
-  'collaboration.automation-api': { fixtures: ['text-runs'] },
+  'collaboration.automation-api': { fixtures: ['text-runs', 'picture-shape-fill'] },
   // --- Export & print ----------------------------------------------------
   'export.images': { fixtures: [] },
   'export.pdf': {

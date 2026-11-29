@@ -528,8 +528,12 @@ export function setTableCellFill(
   else if (fill.kind === 'solid')
     xml = `<a:solidFill>${colorSpec(fill.color, 'color', fill.transparency)}</a:solidFill>`;
   else if (fill.kind === 'transparency') {
+    // Only a solid fill takes a transparency; a gradient or a pattern also reads a color.
     const current = readTableCellFill(ctx, ref, cell);
-    const color = current.kind === 'fill' ? current.fill.foregroundColor : null;
+    const color =
+      current.kind === 'fill' && current.fill.type === 'solid'
+        ? current.fill.foregroundColor
+        : null;
     if (!color)
       throw new AutomationFailure('unsupported-content', 'the fill is not solid', 'transparency');
     xml = `<a:solidFill>${colorSpec(color, 'color', fill.transparency)}</a:solidFill>`;

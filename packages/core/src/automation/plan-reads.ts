@@ -504,11 +504,23 @@ function fileFill(el: Element): AutomationFillRead {
   return { type: 'noFill', foregroundColor: null, transparency: null };
 }
 
+/**
+ * The shape fill of a shape: the fill of its `p:spPr` (`p:grpSpPr` for a group), resolved with
+ * placeholder inheritance, or else the fill of its style (19.3.1.46 style). A picture (19.3.1.37 pic, CT_Picture) has two fills: the image in `p:blipFill`
+ * (19.3.1.4, CT_BlipFillProperties) and the shape fill in `p:spPr` (19.3.1.44,
+ * CT_ShapeProperties), under the image. This reads the shape fill, the fill that `setFill` writes,
+ * so a read after a write returns the written fill. The image is the picture itself, not a fill.
+ */
 export function readFill(ctx: PlanContext, ref: Parameters<typeof targetOf>[1]): AutomationValue {
   const at = shapeAt(ctx, ref);
   const resolved = resolvedShape(ctx, at);
-  const fill =
-    resolved && resolved.kind !== 'graphicFrame' ? fillRead(resolved.fill) : fileFill(at.el);
+  const fill = !resolved
+    ? fileFill(at.el)
+    : resolved.kind === 'picture'
+      ? fillRead(resolved.shapeFill ?? { type: 'none' })
+      : resolved.kind !== 'graphicFrame'
+        ? fillRead(resolved.fill)
+        : fileFill(at.el);
   return { kind: 'fill', fill };
 }
 

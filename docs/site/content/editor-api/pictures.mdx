@@ -71,6 +71,8 @@ await context.sync();
 
 The image stretches to the shape. Table cells refuse picture fills. This operation changes a fill. To add a picture shape, use `addPicture`. The API does not fetch an image URL for you.
 
+The fill of a picture shape is its shape fill, not its image. The shape fill shows behind the transparent areas of the image. It can come from the picture, its layout placeholder, or its shape style. `picture.fill` reads and writes that fill, and `picture.fill.clear()` keeps the image.
+
 ## Configure server rendering
 
 Follow [Draw pictures on a server](/docs/editor-api/runtime#draw-pictures-on-a-server) to supply a rasterizer. Its PNG output must have exactly the requested width and height. Use supplied font bytes only for that request and release temporary font registrations afterward.
