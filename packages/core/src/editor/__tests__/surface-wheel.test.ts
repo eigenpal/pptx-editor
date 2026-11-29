@@ -12,34 +12,52 @@ const wheel = (deltaY: number, timeStamp: number, more: Partial<WheelEvent> = {}
   ({ deltaY, deltaX: 0, deltaMode: 0, shiftKey: false, timeStamp, ...more }) as WheelEvent;
 
 describe('WheelPager', () => {
-  test('a mouse notch down turns to the next slide, and up to the previous one', () => {
+  test('each mouse notch turns one slide, down to the next and up to the previous', () => {
     const { turns, p } = pager();
     expect(p.wheel(wheel(100, 0))).toBe(true);
-    expect(p.wheel(wheel(-100, 1000))).toBe(true);
-    expect(turns).toEqual([1, -1]);
+    p.wheel(wheel(100, 150));
+    p.wheel(wheel(100, 300));
+    p.wheel(wheel(-100, 1000));
+    expect(turns).toEqual([1, 1, 1, -1]);
   });
 
-  test('one trackpad swipe turns one slide, through its inertia', () => {
+  test('a long trackpad swipe goes through several slides, one for each 100 px', () => {
     const { turns, p } = pager();
-    // Small deltas every 16 ms: the swipe, then a long coast.
-    for (let i = 0; i < 120; i++) p.wheel(wheel(i < 20 ? 8 : 2, i * 16));
+    // 500 px in small deltas every 16 ms.
+    for (let i = 0; i < 125; i++) p.wheel(wheel(4, i * 16));
+    expect(turns).toEqual([1, 1, 1, 1, 1]);
+  });
+
+  test('a fast spin or fling turns at most one slide in 100 ms, and does not bank', () => {
+    const { turns, p } = pager();
+    // Ten notches in 100 ms: the first turns, the rest fall in the pause after it.
+    for (let i = 0; i < 10; i++) p.wheel(wheel(100, i * 10));
     expect(turns).toEqual([1]);
-    // After a pause, the next swipe turns again.
-    for (let i = 0; i < 10; i++) p.wheel(wheel(-8, 3000 + i * 16));
-    expect(turns).toEqual([1, -1]);
+    // The next notch after the pause turns once more, not nine times.
+    p.wheel(wheel(100, 150));
+    expect(turns).toEqual([1, 1]);
   });
 
-  test('a small scroll does not turn', () => {
+  test('a scroll the other way starts the count again', () => {
     const { turns, p } = pager();
-    p.wheel(wheel(20, 0));
-    p.wheel(wheel(20, 1000));
+    p.wheel(wheel(90, 0));
+    p.wheel(wheel(-20, 16));
+    p.wheel(wheel(20, 32));
+    expect(turns).toEqual([]);
+  });
+
+  test('a small scroll does not turn, and a pause forgets it', () => {
+    const { turns, p } = pager();
+    p.wheel(wheel(60, 0));
+    p.wheel(wheel(60, 1000));
     expect(turns).toEqual([]);
   });
 
   test('line and page deltas count in pixels', () => {
     const { turns, p } = pager();
-    p.wheel(wheel(3, 0, { deltaMode: 1 }));
-    p.wheel(wheel(1, 1000, { deltaMode: 2 }));
+    p.wheel(wheel(3, 0, { deltaMode: 1 })); // 99 px: not yet.
+    p.wheel(wheel(1, 50, { deltaMode: 1 })); // 132 px: a turn.
+    p.wheel(wheel(1, 1000, { deltaMode: 2 })); // 100 px: a turn.
     expect(turns).toEqual([1, 1]);
   });
 

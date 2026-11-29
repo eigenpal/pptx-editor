@@ -115,7 +115,7 @@ Node ids are unique in one part only. A layout or master shape can have the node
 #### Scenario: The wheel turns slides on a canvas that cannot scroll
 
 - **WHEN** the slide canvas has no vertical scroll, as at the fit zoom, and the user turns the mouse wheel or swipes vertically on a trackpad without Ctrl or Cmd
-- **THEN** the editor shows the next slide for a scroll down and the previous slide for a scroll up, one slide for each gesture, and a canvas that scrolls keeps the wheel for its scroll
+- **THEN** the editor shows the next slide for a scroll down and the previous slide for a scroll up, one slide for each 100 px of scroll (one mouse notch), at most one slide in 100 ms, and a canvas that scrolls keeps the wheel for its scroll
 
 ### Requirement: Shape drags write once
 

@@ -1,32 +1,35 @@
 // The wheel turns the slide when the canvas cannot scroll down or up: at the fit zoom, and at
-// any zoom that shows the whole slide height, a vertical wheel or trackpad swipe goes to the
-// next or the previous slide, as the slide rail's arrow keys do. A zoom that makes the canvas
-// scroll gives the wheel back to the scroll.
+// any zoom that shows the whole slide height, a vertical wheel or trackpad swipe goes through
+// the slides, as the slide rail's arrow keys do. A zoom that makes the canvas scroll gives the
+// wheel back to the scroll.
 
 /** The pixels one wheel line and one wheel page stand for (`WheelEvent.deltaMode` 1 and 2). */
 const LINE_PX = 33;
 const PAGE_PX = 100;
 
-/** How far one gesture scrolls before the slide turns: half a mouse notch. */
-const TURN_PX = 50;
+/** The scroll that turns one slide: one mouse notch (`deltaY` 100). */
+const TURN_PX = 100;
 
 /**
- * A pause between wheel events this long (ms) ends a gesture. A trackpad keeps sending events
- * through its inertia, so one swipe turns one slide however long it coasts.
+ * The shortest time (ms) between two turns. A fast wheel spin or a trackpad fling turns about
+ * ten slides a second at most, so the user sees each slide go by.
  */
-const GESTURE_GAP_MS = 250;
+const TURN_GAP_MS = 100;
+
+/** A pause between wheel events this long (ms) starts the scroll count again. */
+const PAUSE_MS = 250;
 
 /**
- * Turn slides with the wheel on a canvas that has no vertical scroll. One gesture turns at most
- * one slide. @internal
+ * Turn slides with the wheel on a canvas that has no vertical scroll: one slide for each
+ * `TURN_PX` of scroll, so a long swipe goes through several slides. @internal
  */
 export class WheelPager {
-  /** The vertical scroll of this gesture, in pixels: down is positive. */
+  /** The vertical scroll not yet turned, in pixels: down is positive. */
   #sum = 0;
-  /** The time of the last wheel event of this gesture. */
+  /** The time of the last wheel event. */
   #last = -Infinity;
-  /** This gesture turned a slide already. */
-  #turned = false;
+  /** The time of the last turn. */
+  #turned = -Infinity;
   readonly #host: HTMLElement;
   readonly #turn: (step: 1 | -1) => void;
 
@@ -44,17 +47,17 @@ export class WheelPager {
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return false;
     const h = this.#host;
     if (h.scrollHeight - h.clientHeight > 1) return false;
-    if (e.timeStamp - this.#last > GESTURE_GAP_MS) {
-      this.#sum = 0;
-      this.#turned = false;
-    }
+    const delta = e.deltaY * (e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? PAGE_PX : 1);
+    // A pause, or a scroll the other way, starts the count again.
+    if (e.timeStamp - this.#last > PAUSE_MS || delta * this.#sum < 0) this.#sum = 0;
     this.#last = e.timeStamp;
-    if (this.#turned) return true;
-    const px = e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? PAGE_PX : 1;
-    this.#sum += e.deltaY * px;
-    if (Math.abs(this.#sum) >= TURN_PX) {
-      this.#turned = true;
-      this.#turn(this.#sum > 0 ? 1 : -1);
+    // Scroll in the pause after a turn does not bank: a fling ends when the user stops.
+    this.#sum = Math.max(-TURN_PX, Math.min(TURN_PX, this.#sum + delta));
+    if (Math.abs(this.#sum) >= TURN_PX && e.timeStamp - this.#turned >= TURN_GAP_MS) {
+      const step = this.#sum > 0 ? 1 : -1;
+      this.#sum = 0;
+      this.#turned = e.timeStamp;
+      this.#turn(step);
     }
     return true;
   }
