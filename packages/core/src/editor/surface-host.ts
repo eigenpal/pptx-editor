@@ -25,7 +25,7 @@ import type { DocumentSession } from './document-session.ts';
 import type { FormatPainter } from './format-painter.ts';
 import type { EditorHistoryGroups } from './history-groups.ts';
 import type { PlaceholderPrompts } from './placeholder-prompts.ts';
-import { aspectLockedIn } from './shape-list.ts';
+import { aspectLockedIn, rotationLockedIn } from './shape-list.ts';
 import { altTextAt } from './picture-state.ts';
 import type { SlideSurface, SurfaceHost } from './surface.ts';
 import type { ViewSettings } from './view-settings.ts';
@@ -152,6 +152,7 @@ export function createSurfaceHost(base: SurfaceHostBase, s: SurfaceHostState): S
     },
     smartGuides: () => s.views.smartGuides,
     aspectLocked: (id) => aspectLockedIn(s.session()?.store.package, s.part(), id),
+    rotationLocked: (id) => rotationLockedIn(s.session()?.store.package, s.part(), id),
     relayout: (item, xfrm) => {
       const session = s.session();
       return session ? relayoutItem(item, xfrm, session.measurer) : null;

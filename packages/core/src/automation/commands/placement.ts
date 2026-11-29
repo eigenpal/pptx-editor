@@ -177,6 +177,52 @@ export function rotationAfterDrag(
   return ((rot % 360) + 360) % 360;
 }
 
+/**
+ * The angle in degrees, clockwise on a y-down plane, that turns `from` toward `to` about
+ * `pivot`. `snap` (Shift) rounds it to 15° steps.
+ */
+export function turnAngle(
+  pivot: { x: number; y: number },
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  snap: boolean
+): number {
+  const a = Math.atan2(from.y - pivot.y, from.x - pivot.x);
+  const b = Math.atan2(to.y - pivot.y, to.x - pivot.x);
+  const delta = (b - a) * (180 / Math.PI);
+  return snap ? Math.round(delta / 15) * 15 : delta;
+}
+
+/**
+ * The box after a drag of a multiple selection's rotation handle from `from` to `to` (slide
+ * space): the selection turns about `pivot`, the center of its common bounds. The box center
+ * turns about the pivot, and the box rotation adds the same angle, both in the item's parent
+ * space, as `rotationAfterDrag` turns one shape. `snap` (Shift) rounds the angle of the turn to
+ * 15° steps, since each shape keeps its own rotation. `rot` is `a:xfrm/@rot` in degrees: ECMA-376
+ * Part 1, 20.1.7.6 xfrm (`CT_Transform2D`), whose 20.1.10.3 `ST_Angle` is clockwise toward the
+ * positive y axis, as the turn here. Flips are kept: the shape flips in its own box, before the
+ * rotation. Degrees in [0, 360).
+ */
+export function rotationAbout(
+  item: LayoutItem,
+  box: Box,
+  pivot: { x: number; y: number },
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  snap: boolean
+): Box {
+  const c = toParent(item, pivot.x, pivot.y);
+  const delta = turnAngle(c, toParent(item, from.x, from.y), toParent(item, to.x, to.y), snap);
+  const r = (delta * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(r), Math.sin(r)];
+  const mx = box.x + box.cx / 2 - c.x;
+  const my = box.y + box.cy / 2 - c.y;
+  const x = c.x + mx * cos - my * sin;
+  const y = c.y + mx * sin + my * cos;
+  const rot = (((box.rot + delta) % 360) + 360) % 360;
+  return { x: x - box.cx / 2, y: y - box.cy / 2, cx: box.cx, cy: box.cy, rot };
+}
+
 /** The id of the group that directly contains an item, if any. */
 export function parentGroupOf(items: readonly LayoutItem[], id: string): string | undefined {
   for (const item of items) {

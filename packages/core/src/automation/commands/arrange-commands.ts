@@ -153,6 +153,19 @@ export function aspectLocked(el: Element | undefined): boolean {
 }
 
 /**
+ * Whether an element's rotation is locked: `noRot` on its locks element (ECMA-376 Part 1,
+ * 20.1.2.2.34 spLocks `CT_ShapeLocking`, 20.1.2.2.31 picLocks `CT_PictureLocking`, 20.1.2.2.21
+ * grpSpLocks `CT_GroupLocking`, 20.1.2.2.11 cxnSpLocks `CT_ConnectorLocking`). The standard says
+ * the application "should not allow shape rotation changes", so the canvas shows no rotation
+ * handle for it.
+ */
+export function rotationLocked(el: Element | undefined): boolean {
+  const v = el ? locksOf(el).locks : undefined;
+  const a = v?.attrs.find((x) => x.ns === '' && x.local === 'noRot')?.value;
+  return a === '1' || a === 'true';
+}
+
+/**
  * An element and its copies in the other branches of the `mc:AlternateContent` it sits in.
  * The editor shows the copy of `alternateBranch` (`cascade/alternate-content.ts`); another
  * consumer can show another copy (ECMA-376 Part 3, Markup Compatibility), so a hide, a rename,

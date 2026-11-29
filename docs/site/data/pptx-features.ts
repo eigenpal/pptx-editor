@@ -388,7 +388,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Flip, rotate, or set exact object dimensions from the controls. Aspect locks preserve proportions when you resize one object. Resizing several objects ignores individual aspect locks.',
+      'Flip, rotate, or set exact object dimensions from the controls. Drag the rotation handle to rotate one object, or several objects about the center of their common box. Shift snaps to 15° steps. Objects with rotation locks show no rotation handle. Aspect locks preserve proportions when you resize one object. Resizing several objects ignores individual aspect locks.',
   },
   {
     id: 'shapes.selection-pane',
@@ -540,7 +540,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Crop with handles, preset shapes, aspect ratios, Fill, or Fit. Crop commands respect picture locks, but canvas handles can still resize and rotate locked pictures. Tiled or inset fills reject cropping, and JPEG orientation metadata is ignored.',
+      'Crop with handles, preset shapes, aspect ratios, Fill, or Fit. Crop commands respect picture locks. Canvas handles cannot rotate pictures with rotation locks, but they can still resize locked pictures. Tiled or inset fills reject cropping, and JPEG orientation metadata is ignored.',
     docsLink: '/docs/guides/images',
   },
   {

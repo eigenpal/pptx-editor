@@ -1,0 +1,12 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "A drag of the rotation handle of several shapes writes their new transforms on release through the existing setTransforms command, as one store transaction and one undo step, as a move or a resize of several shapes does. Glued connectors follow through the same path. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/pro/src/__tests__/yjs-shape-drag.test.ts",
+    "packages/core/src/editor/__tests__/drag-preview.test.ts",
+    "packages/core/src/editor/__tests__/canvas-interaction.test.ts"
+  ]
+}

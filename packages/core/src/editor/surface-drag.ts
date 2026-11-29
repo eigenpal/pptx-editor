@@ -13,7 +13,7 @@
 
 import type { TransformItem } from '../contracts/index.ts';
 import type { ResolvedElement } from '../cascade/index.ts';
-import { apply, type LayoutItem, type SlideLayout } from '../layout/index.ts';
+import { apply, type LayoutItem, type Matrix, type SlideLayout } from '../layout/index.ts';
 import type { PaintOptions } from '../output/index.ts';
 import { PaintedPreview, preview, previewLayout, type Relayout } from './drag-preview.ts';
 import {
@@ -22,7 +22,9 @@ import {
   findItem,
   lineEnds,
   lineTransform,
+  rotationAbout,
   rotationAfterDrag,
+  turnAngle,
   slideCenter,
   toFile,
   toParent,
@@ -88,6 +90,19 @@ interface DragItem {
 
 /** Bounds as `x`, `y`, right, bottom, in slide EMU. */
 type Bounds = { x: number; y: number; r: number; b: number };
+
+/** A box of `cx` by `cy` that `m` places on the slide: the common box of several shapes. */
+export interface CommonFrame {
+  readonly m: Matrix;
+  readonly cx: number;
+  readonly cy: number;
+}
+
+/** The center of bounds: the point that several shapes turn about. */
+const centerOf = (b: Bounds): { x: number; y: number } => ({
+  x: (b.x + b.r) / 2,
+  y: (b.y + b.b) / 2,
+});
 
 /** A pointer drag of a selection or one of its handles. */
 export interface Drag {
@@ -176,6 +191,14 @@ export function dragStep(
     // route the drag showed.
     if (t === 'same') return { items: [], guides };
     return { items: t ? [t] : [...(d.pending ?? [])], guides };
+  }
+  // Several shapes turn together about the center of their common bounds at the press.
+  if (d.handle === 'rot' && d.items.length > 1) {
+    const pivot = centerOf(d.bounds);
+    const items = d.items.map(({ item, box }) =>
+      toFile(item, rotationAbout(item, box, pivot, d.start, p, input.shift))
+    );
+    return { items, guides };
   }
   const [hx, hy] = HANDLE_POS[d.handle];
   // A resize snaps its dragged edges.
@@ -301,6 +324,8 @@ export class ShapeDrag {
   /** A cancel the live region says in place of the selection (`over`), until it changes. */
   #announce: { text: string; over?: string; state: 'new' | 'wait' | 'shown' } | null = null;
   #guides: readonly DragGuide[] = [];
+  /** The angle that the turn of several shapes previews, in degrees on the slide. */
+  #turn = 0;
 
   constructor(
     readonly host: DragHost,
@@ -321,7 +346,7 @@ export class ShapeDrag {
     return this.#drag !== null;
   }
 
-  /** The drag turns its shape by the rotation handle. */
+  /** The drag turns its shape, or its shapes, by the rotation handle. */
   get rotating(): boolean {
     return this.#drag?.handle === 'rot';
   }
@@ -350,6 +375,23 @@ export class ShapeDrag {
     return a && b ? segmentAxis(slide(a), slide(b)) : null;
   }
 
+  /**
+   * The common box that the overlay draws while several shapes turn: the box at the press,
+   * turned about its center by the previewed angle, so the rotation handle stays under the
+   * pointer. Null for another drag, or before the pointer moves.
+   */
+  get commonFrame(): CommonFrame | null {
+    const d = this.#drag;
+    if (!d || d.handle !== 'rot' || d.items.length < 2 || !d.pending) return null;
+    const { x: px, y: py } = centerOf(d.bounds);
+    const [cx, cy] = [d.bounds.r - d.bounds.x, d.bounds.b - d.bounds.y];
+    const r = (this.#turn * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(r), Math.sin(r)];
+    const e = px - (cos * cx) / 2 + (sin * cy) / 2;
+    const f = py - (sin * cx) / 2 - (cos * cy) / 2;
+    return { m: [cos, sin, -sin, cos, e, f], cx, cy };
+  }
+
   /** The smart guides of the last pointer move. */
   get guides(): readonly DragGuide[] {
     return this.#guides;
@@ -370,6 +412,7 @@ export class ShapeDrag {
     if (!d || Math.abs(p.x - d.start.x) + Math.abs(p.y - d.start.y) < slop) return;
     const step = dragStep(d, p, input);
     this.#guides = step.guides;
+    this.#turn = turnAngle(centerOf(d.bounds), d.start, p, input.shift);
     preview(d, step.items, this.host.relayout);
     this.#show(layout);
     this.host.overlay(previewLayout(layout, d));

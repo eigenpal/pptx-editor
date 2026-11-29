@@ -115,7 +115,7 @@ async function room() {
       pointer('pointermove', doc, 2 * IN + i * 0.25 * IN, 1.5 * IN + i * 0.125 * IN);
   };
   const release = () => pointer('pointerup', doc, 3.5 * IN, 2.25 * IN);
-  return { a, b, host, sent, dragA, release, done };
+  return { a, b, host, sent, dragA, release, done, pointer, stage };
 }
 
 const preview = (host: HTMLElement) => host.querySelector('[data-kind="drag-preview"]');
@@ -193,6 +193,40 @@ describe('a shape drag in a collaboration room', () => {
     expect(preview(host)).toBeNull();
     expect(a.snapshot().lastRejection ?? null).toBeNull();
     expect(a.session!.layout(0)!.items).toHaveLength(1);
+    expect(fingerprint(a)).toBe(fingerprint(b));
+    done();
+  });
+});
+
+describe('the turn of a multiple selection in a collaboration room', () => {
+  test('sends one update set on release, converges, and undoes both shapes in one step', async () => {
+    const { a, b, host, sent, pointer, done } = await room();
+    const ids = a.session!.layout(0)!.items.map((i) => i.element.nodeId);
+    a.setSelection({ kind: 'shapes', nodeIds: ids });
+    const h = host.querySelector('[data-handle="rot"]')!;
+    expect(h).not.toBeNull();
+    const start = { x: Number(h.getAttribute('cx')), y: Number(h.getAttribute('cy')) };
+    // A and B cover 1 to 7 inches across and 1 to 5 down: the center is (4 in, 3 in).
+    const r = 3 * IN - start.y;
+    pointer('pointerdown', h, start.x, start.y);
+    sent.count = 0;
+    for (let i = 1; i <= 6; i += 1) {
+      const t = (i / 6) * (Math.PI / 2);
+      pointer('pointermove', doc, 4 * IN + r * Math.sin(t), 3 * IN - r * Math.cos(t));
+    }
+    expect(sent.count).toBe(0);
+    pointer('pointerup', doc, 4 * IN + r, 3 * IN);
+    expect(sent.count).toBeGreaterThan(0);
+    const rots = (e: PptxEditorInstance) =>
+      e.session!.layout(0)!.items.map((i) => Math.round(i.element.xfrm.rot * 1000) / 1000);
+    expect(rots(a)).toEqual([90, 90]);
+    expect(rots(b)).toEqual([90, 90]);
+    expect(fingerprint(a)).toBe(fingerprint(b));
+
+    a.exec({ type: 'undo' });
+    expect(rots(a)).toEqual([0, 0]);
+    expect(rots(b)).toEqual([0, 0]);
+    expect(xfrmOf(b)).toMatchObject({ x: IN, y: IN });
     expect(fingerprint(a)).toBe(fingerprint(b));
     done();
   });
