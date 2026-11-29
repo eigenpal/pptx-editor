@@ -64,7 +64,7 @@ export function textOverflow(
   lines: readonly Line[],
   frame: OverflowFrame,
   measurer: TextMeasurer
-): TextOverflow | undefined {
+): FittedText | undefined {
   const { height, contentHeight, columnWidth } = frame;
   // The left and right edges of a line's column. An unwrapped line has none: the ellipsis
   // follows it.
@@ -75,14 +75,28 @@ export function textOverflow(
   };
   const clipX = body.horzOverflow === 'clip';
   const inherited = !!body.vertOverflow && !!body.vertOverflowInherited;
-  const clipY = inherited;
   const inner = Math.max(0, height - body.tIns - body.bIns);
-  const shown =
+  const fit =
     body.vertOverflow && !inherited ? fittingLines(body, lines, inner, contentHeight) : undefined;
+  // A first line taller than the text area shows alone, cut at the frame.
+  const clipY = inherited || !!fit?.tall;
   const painted =
-    shown && body.vertOverflow === 'ellipsis' ? markLast(shown, columnOf, measurer) : shown;
+    fit && body.vertOverflow === 'ellipsis' ? markLast(fit.shown, columnOf, measurer) : fit?.shown;
   if (!clipX && !clipY && !painted) return undefined;
-  return { clipX, clipY, ...(painted ? { painted } : {}) };
+  return {
+    lines: fit?.lines ?? lines,
+    overflow: { clipX, clipY, ...(painted ? { painted } : {}) },
+  };
+}
+
+/**
+ * Laid-out lines with their overflow. When the block of lines that fit moves to its anchored
+ * place, every line moves with it, so the lines that show are the first of `lines`, at the same
+ * places, and the caret of an edit lands where the paint showed the text.
+ */
+export interface FittedText {
+  readonly lines: readonly Line[];
+  readonly overflow: TextOverflow;
 }
 
 /** The left and right edges of a column, EMU from the frame's left. */
@@ -100,15 +114,16 @@ const showsText = (l: Line): boolean => l.runs.some((r) => isText(r) && /[^ \t\n
 /**
  * The lines that show when the body's own `vertOverflow` hides the lines that do not fit, or
  * undefined when every line fits. A single column shows its first lines whose height fits the
- * text area (`inner`), as a block anchored by `anchor`; the first line shows when none fits.
- * Columns and mirrored vertical text keep their places and show the lines inside the text area.
+ * text area (`inner`), as a block anchored by `anchor`; every line moves with the block. When no
+ * line fits, the first line shows (`tall`). Columns and mirrored vertical text keep their places
+ * and show the lines inside the text area.
  */
 function fittingLines(
   body: BodyProps,
   lines: readonly Line[],
   inner: number,
   contentHeight: number
-): Line[] | undefined {
+): { lines: readonly Line[]; shown: Line[]; tall: boolean } | undefined {
   if (lines.length === 0) return undefined;
   const mirrored = body.vert === 'wordArtVert' || body.vert === 'mongolianVert';
   if (body.numCol > 1 || mirrored) {
@@ -119,7 +134,7 @@ function fittingLines(
       l.top >= top - FIT_TOLERANCE && l.top + l.height <= end + FIT_TOLERANCE;
     if (lines.every(fits)) return undefined;
     const kept = lines.filter(fits);
-    return kept.length > 0 ? kept : [lines[0]];
+    return { lines, shown: kept.length > 0 ? kept : [lines[0]], tall: kept.length === 0 };
   }
   // The places before anchoring: anchoring moved every line by `shift`.
   const shift = body.tIns + anchorOffset(body.anchor, inner, contentHeight);
@@ -133,8 +148,8 @@ function fittingLines(
   const n = Math.max(1, count);
   const block = lines[n - 1].top - shift + lines[n - 1].height;
   const dy = body.tIns + anchorOffset(body.anchor, inner, block) - shift;
-  const kept = lines.slice(0, n);
-  return dy === 0 ? kept : shiftLines(kept, dy);
+  const moved = dy === 0 ? lines : shiftLines(lines, dy);
+  return { lines: moved, shown: moved.slice(0, n), tall: count === 0 };
 }
 
 /**

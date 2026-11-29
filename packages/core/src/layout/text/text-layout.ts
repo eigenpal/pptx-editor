@@ -985,15 +985,15 @@ export function layoutTextOn(
   }));
   // A fit check reads the height only: its layout needs no overflow.
   const frameSize = { height: outerH, contentHeight, columnWidth: colW };
-  const overflow = untilOverflow ? undefined : textOverflow(bp, outLines, frameSize, measurer);
+  const fit = untilOverflow ? undefined : textOverflow(bp, outLines, frameSize, measurer);
   return {
     box: frame,
     rotation,
     upright: vert === 'eaVert' ? 'eastAsian' : stackedVert ? 'all' : 'none',
-    lines: outLines,
+    lines: fit?.lines ?? outLines,
     contentHeight: needed + bp.tIns + bp.bIns,
     paragraphLengths,
     substitutions: [...substitutions],
-    ...(overflow ? { overflow } : {}),
+    ...(fit ? { overflow: fit.overflow } : {}),
   };
 }

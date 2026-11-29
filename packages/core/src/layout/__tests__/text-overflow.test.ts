@@ -192,6 +192,36 @@ describe('text overflow: layout', () => {
     expect(mid).toBeLessThanOrEqual(paintedLines(CLb)[0].top);
   });
 
+  test('the shown block is the first of the lines, at their places: an edit does not move them', () => {
+    for (const id of [6, 7, 9, 10]) {
+      const t = textOf(layout, id);
+      const painted = paintedLines(t);
+      painted.forEach((l, i) => expect(l.top).toBe(t.lines[i].top));
+      // The hidden lines follow the block, below the text area.
+      expect(t.lines[painted.length].top).toBeGreaterThanOrEqual(painted.at(-1)!.top);
+    }
+    // A press on the first line of a bottom-anchored box lands on that line in the cut view and
+    // in the edited view alike.
+    const it = flat(layout.items).find((x) => x.element.drawingId === '10')!;
+    const t = textOf(layout, 10);
+    const first = t.lines[0];
+    const p = apply(textFrameMatrix(it as never)!, 0.5 * IN, first.top + first.height / 2);
+    const editing = {
+      kind: 'text',
+      nodeId: it.element.nodeId,
+      anchor: { paragraph: 0, offset: 0 },
+      focus: { paragraph: 0, offset: 0 },
+    } as const;
+    expect(pointAt(it, p.x, p.y, { kind: 'none' })?.paragraph).toBe(0);
+    expect(pointAt(it, p.x, p.y, editing)?.paragraph).toBe(0);
+  });
+
+  test('a first line taller than the text area shows alone, cut at the frame', () => {
+    const t = oneShape(' vertOverflow="clip"', para(run('Tall', 'sz="7200"')) + p20('Next'), 0.4);
+    expect(paintedLines(t).map((l) => l.paragraph)).toEqual([0]);
+    expect(t.overflow?.clipY).toBe(true);
+  });
+
   test('own ellipsis shows the same lines and marks the last one', () => {
     for (const id of [8, 9, 10]) {
       const t = textOf(layout, id);
