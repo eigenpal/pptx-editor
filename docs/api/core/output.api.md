@@ -147,6 +147,9 @@ export type ImageSizePort = (sourcePart: string, rId: string) => {
 export type ImageUrlPort = (sourcePart: string, rId: string) => string | undefined;
 
 // @internal
+export function keepInRasterRange(parts: readonly Element[]): Element[];
+
+// @internal
 export function linearGradientEnds(angle: number, scaled: boolean, w: number, h: number): {
     x1: number;
     y1: number;

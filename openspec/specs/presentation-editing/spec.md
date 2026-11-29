@@ -92,6 +92,11 @@ Node ids are unique in one part only. A layout or master shape can have the node
 - **WHEN** a shape is selected and a user clicks or right-clicks the canvas around the slide
 - **THEN** the selection clears, and a right-click opens the slide menu
 
+#### Scenario: A shape reaches past the slide edge
+
+- **WHEN** a slide holds a shape of its own that lies partly outside the slide, more than a few pixels past its edge
+- **THEN** the canvas grows by that distance, so a user can scroll to the outside part and all of its handles, and the slide keeps its size and its place on screen
+
 #### Scenario: A selected shape is removed
 
 - **WHEN** a collaborator removes a selected slide shape whose node id is also the node id of a layout shape

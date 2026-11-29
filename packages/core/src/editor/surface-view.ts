@@ -48,22 +48,49 @@ export function scrollBoxIntoView(scroller: HTMLElement, box: ClientBox, margin:
   else if (box.bottom > view.bottom - my) scroller.scrollTop += box.bottom - (view.bottom - my);
 }
 
-/** The surface padding in CSS pixels, including the no-stylesheet default. */
+/**
+ * The surface padding in CSS pixels, including the no-stylesheet default. The room for shapes
+ * outside the slide is a border (`WorkArea`), so the fit zoom leaves it out. The padding that
+ * gives way to a scroll bar (`--pptx-gap-x`, `--pptx-gap-y`) counts as padding.
+ */
 export function surfacePadding(root: HTMLElement): { x: number; y: number } {
   const own = root.ownerDocument.defaultView?.getComputedStyle(root);
   const side = (value: string | undefined): number => {
     const px = parseFloat(value ?? '');
     return Number.isFinite(px) ? px : 24;
   };
+  const gap = (name: string): number => parseFloat(root.style?.getPropertyValue(name) ?? '') || 0;
   return {
-    x: side(own?.paddingLeft) + side(own?.paddingRight),
-    y: side(own?.paddingTop) + side(own?.paddingBottom),
+    x: side(own?.paddingLeft) + side(own?.paddingRight) + 2 * gap('--pptx-gap-x'),
+    y: side(own?.paddingTop) + side(own?.paddingBottom) + 2 * gap('--pptx-gap-y'),
+  };
+}
+
+/**
+ * The layout space that the scroll bars of `scroller` take, in CSS pixels: `x` is the vertical
+ * bar's width, `y` the horizontal bar's height. Overlay scroll bars take none. @internal
+ */
+export function scrollBars(scroller: HTMLElement): { x: number; y: number } {
+  const css = scroller.ownerDocument.defaultView?.getComputedStyle(scroller);
+  const px = (v?: string): number => parseFloat(v ?? '') || 0;
+  const bar = (outer: number, inner: number, a?: string, b?: string): number =>
+    Math.max(0, (outer || 0) - (inner || 0) - px(a) - px(b));
+  return {
+    x: bar(scroller.offsetWidth, scroller.clientWidth, css?.borderLeftWidth, css?.borderRightWidth),
+    y: bar(
+      scroller.offsetHeight,
+      scroller.clientHeight,
+      css?.borderTopWidth,
+      css?.borderBottomWidth
+    ),
   };
 }
 
 /**
  * The zoom that fits slide `size` (EMU) in `host`, inside the host's own padding (an open find
  * bar reserves its top) and the surface padding of `root` (`--doc-slide-padding`, 24px a side).
+ * The host's scroll bars count as space: the room for shapes past the slide (`WorkArea`) can add
+ * them, and the slide keeps its size. The padding then gives way to the bar (`WorkArea`).
  * @internal
  */
 export function fitZoom(
@@ -75,8 +102,16 @@ export function fitZoom(
   const sum = (a?: string, b?: string): number =>
     (parseFloat(a ?? '') || 0) + (parseFloat(b ?? '') || 0);
   const own = surfacePadding(root);
-  const w = Math.max(100, host.clientWidth - sum(pad?.paddingLeft, pad?.paddingRight) - own.x);
-  const h = Math.max(100, host.clientHeight - sum(pad?.paddingTop, pad?.paddingBottom) - own.y);
+  // The host's size with its scroll bars (see above).
+  const bars = scrollBars(host);
+  const w = Math.max(
+    100,
+    host.clientWidth + bars.x - sum(pad?.paddingLeft, pad?.paddingRight) - own.x
+  );
+  const h = Math.max(
+    100,
+    host.clientHeight + bars.y - sum(pad?.paddingTop, pad?.paddingBottom) - own.y
+  );
   return Math.max(0.1, Math.min(w / (size.width / 9_525), h / (size.height / 9_525)));
 }
 
