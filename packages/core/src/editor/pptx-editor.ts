@@ -868,11 +868,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
       fitZoom = value === 'fit';
       emit();
     },
-    setMode(next) {
-      hostMode = next;
-      applyMode();
-      emit();
-    },
+    setMode: (next) => ((hostMode = next), applyMode(), emit()),
     goToSlide: (index) => instance.selectSlide(index),
     selectSlide(index, mode = 'replace') {
       if (!session) return;
@@ -921,6 +917,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         zoom: effectiveZoom,
         setZoom: (value) => instance.setZoom(value),
         fitting: () => fitZoom,
+        turnSlide: (step) => instance.selectSlide(slide + step),
         pickImage: () => pickImageInto(instance, element.ownerDocument),
       };
       surface = new SlideSurface(
