@@ -191,7 +191,7 @@ export function moveTextSelection(
 /**
  * Shift+Up on the first line extends to the start of the text, and Shift+Down on the last line to
  * its end. A plain Up or Down there leaves the caret in place, so the table keys can take it to
- * the next cell. In a table cell, the table keys run first: Shift there starts a cell range. Measured in the desktop presentation application on macOS, 2026-11-29 (PR #198).
+ * the next cell. In a table cell, the table keys run first: Shift there starts a cell range.
  */
 function edgeLineExtent(item: ShapeItem, focus: TextPoint, key: string): TextPoint | null {
   if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
