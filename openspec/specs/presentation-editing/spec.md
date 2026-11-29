@@ -33,6 +33,12 @@ Each user action SHALL be one history entry, and typing SHALL group by intent.
 - **WHEN** a user types a word and presses undo
 - **THEN** the whole word is removed in one step
 
+#### Scenario: Undo a typed sentence
+
+- **WHEN** a user types several words and presses undo
+- **THEN** each undo removes one word with the spaces and punctuation typed after it
+- **AND** a word with an apostrophe or a decimal point, such as `don't` or `3.14`, is one word
+
 #### Scenario: Undo text copied by a peer
 
 - **WHEN** a participant undoes typing after another participant formats or splits that text

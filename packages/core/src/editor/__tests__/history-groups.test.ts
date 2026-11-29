@@ -145,6 +145,19 @@ describe('typing groups by word', () => {
     }
   });
 
+  test('one input that holds a space and a word opens a new token', () => {
+    const g = new EditorHistoryGroups();
+    const a = g.typing('n', 'hello');
+    expect(g.typing('n', ' world')).not.toBe(a);
+  });
+
+  test('a word that follows a word with no space between them joins it', () => {
+    // Dictionary segments of a word typed half way can differ from those of the whole word.
+    const g = new EditorHistoryGroups();
+    const tokens = [...'สวัสดีครับ'].map((ch) => g.typing('n', ch));
+    expect(new Set(tokens).size).toBe(1);
+  });
+
   test('the first word joins a burst that starts with whitespace or punctuation', () => {
     const g = new EditorHistoryGroups();
     const a = g.typing('n', ',');

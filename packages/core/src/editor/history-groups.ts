@@ -79,16 +79,21 @@ export class EditorHistoryGroups {
    * first word joins the burst, so a replace and the word typed over it stay one step. Words
    * are Unicode word segments (`segmentWords`), the same segments a double click selects. They
    * are read with the text typed just before `data`, so a word with an apostrophe or a decimal
-   * point (`don't`, `3.14`) stays one word.
+   * point (`don't`, `3.14`) stays one word. A word that follows another word with no whitespace
+   * or punctuation between them joins it.
    */
   typing(nodeId: string, data = ''): StoreHistoryGroup {
     const t = this.#typing?.nodeId === nodeId ? this.#typing : null;
     const tail = t?.tail ?? '';
     const text = tail + data;
-    // The segments of `data`, read with the text typed before it.
-    const segments = segmentWords(text).filter((s) => s.utf16To > tail.length);
-    const first = segments[0];
-    const startsWord = first?.wordLike === true && first.utf16From >= tail.length;
+    // The segments of `data`, read with the text typed before it. A word in `data` starts anew
+    // only after whitespace or punctuation: scripts without spaces (Thai, Chinese) segment by
+    // dictionary, and a word typed half way can read as two words.
+    const all = segmentWords(text);
+    const segments = all.filter((s) => s.utf16To > tail.length);
+    const startsWord = all.some(
+      (s, i) => s.wordLike && s.utf16From >= tail.length && i > 0 && !all[i - 1]!.wordLike
+    );
     const joins = t !== null && (!startsWord || !t.hasWord);
     const token = joins ? t.token : Symbol('typing');
     const hasWord = (joins && t.hasWord) || segments.some((s) => s.wordLike);
