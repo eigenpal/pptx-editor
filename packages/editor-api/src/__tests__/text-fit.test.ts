@@ -150,7 +150,7 @@ describe('TextFrame.getTextFit', () => {
     const empty = '<a:p><a:endParaRPr lang="en-US" sz="4000"/></a:p>';
     const anchored = (anchor: string) =>
       `<a:bodyPr wrap="square" anchor="${anchor}"><a:noAutofit/></a:bodyPr>`;
-    const [plain, top, bottom, middle, columns] = await fitsOf(
+    const [plain, top, bottom, middle, columns, justified, distributed] = await fitsOf(
       deckOf(
         { text: lines, bodyPr: NO_AUTOFIT },
         { text: lines + empty + empty, bodyPr: NO_AUTOFIT },
@@ -159,10 +159,15 @@ describe('TextFrame.getTextFit', () => {
         {
           text: lines + empty + empty,
           bodyPr: '<a:bodyPr wrap="square" anchor="b" numCol="2"><a:noAutofit/></a:bodyPr>',
-        }
+        },
+        { text: lines + empty + empty, bodyPr: anchored('just') },
+        { text: lines + empty + empty, bodyPr: anchored('dist') }
       ),
-      ['2', '3', '4', '5', '6']
+      ['2', '3', '4', '5', '6', '7', '8']
     );
+    // `just` and `dist` place text as bottom anchoring does.
+    expect(justified).toEqual(bottom!);
+    expect(distributed).toEqual(bottom!);
     // With columns, anchoring does not move the text: the empty paragraphs do not count.
     expect(columns!.overflows).toBe(false);
     expect(plain!.overflows).toBe(false);

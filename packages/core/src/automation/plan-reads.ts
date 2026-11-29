@@ -583,3 +583,14 @@ export function readLine(ctx: PlanContext, ref: Parameters<typeof targetOf>[1]):
       : fileLine(at.el);
   return { kind: 'line', line };
 }
+
+/**
+ * An `@anchor` value (ST_TextAnchoringType, ECMA-376 Part 1, 20.1.10.60) of `a:bodyPr`
+ * (CT_TextBodyProperties, 21.1.2.1.1) or `a:tcPr` (CT_TableCellProperties, 21.1.3.17) as layout
+ * places the text: `just` and `dist` read as `b` (`anchorOffset`), and an absent or unknown
+ * value as `t`.
+ */
+export function drawnAnchor(anchor: string | undefined): 't' | 'ctr' | 'b' {
+  if (anchor === 'just' || anchor === 'dist') return 'b';
+  return anchor === 'ctr' || anchor === 'b' ? anchor : 't';
+}

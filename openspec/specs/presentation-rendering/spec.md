@@ -114,6 +114,30 @@ The renderer SHALL apply `a:bodyPr@vertOverflow` (`ST_TextVertOverflowType`, ECM
 - **WHEN** the caret is in a shape with `vertOverflow="ellipsis"`
 - **THEN** every line of the shape paints until the edit ends
 
+### Requirement: Text anchoring
+
+Layout SHALL center the smallest box that holds the text when `a:bodyPr@anchorCtr` or `a:tcPr@anchorCtr` is set, and SHALL place text with `just` or `dist` anchoring as bottom anchoring, as reference PDFs do (ECMA-376 Part 1, 21.1.2.1.1, 21.1.3.17, 20.1.10.60). The caret, selection, and hit-testing SHALL use the same line positions as paint.
+
+#### Scenario: Centered bounds box
+
+- **WHEN** a text body with `anchorCtr="1"` holds lines of one alignment, narrower than the box
+- **THEN** every line moves by the same amount, so that the box around the drawn text, bullets included, is centered in the box
+
+#### Scenario: Lines at both insets
+
+- **WHEN** a text body with `anchorCtr="1"` holds a line at each inset, such as a left-aligned and a right-aligned line, or a justified line
+- **THEN** no line moves
+
+#### Scenario: Columns
+
+- **WHEN** a text body with `anchorCtr="1"` has more than one column
+- **THEN** its lines stay where they are without `anchorCtr`
+
+#### Scenario: Justified and distributed anchoring
+
+- **WHEN** a text body or table cell, horizontal or vertical, has `anchor="just"` or `anchor="dist"`
+- **THEN** its lines are where `anchor="b"` puts them
+
 ### Requirement: Outer shadows
 
 The renderer SHALL draw `a:outerShdw` as the shape's content scaled by `sx`/`sy` and skewed by `kx`/`ky` about the `algn` point, offset by `dist` at `dir`, blurred by `blurRad`, in the shape's frame when `rotWithShape` is true and in the slide's frame otherwise.

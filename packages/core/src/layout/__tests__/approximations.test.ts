@@ -247,6 +247,21 @@ describe('approximations a slide uses', () => {
     expect(approximationsOf(box('<a:p><a:endParaRPr lang="en-US"/></a:p>'))).toEqual([]);
   });
 
+  test('anchorCtr, just, and dist are measured, except anchorCtr in other vertical types', () => {
+    const box = (bodyPr: string): string =>
+      shape({ id: 2, x: 0, y: 0, cx: 4 * IN, cy: IN, bodyPr, text: para(run('x')) });
+    for (const bodyPr of [
+      '<a:bodyPr anchor="dist" anchorCtr="1"/>',
+      '<a:bodyPr vert="vert" anchor="just" anchorCtr="1"/>',
+      '<a:bodyPr vert="vert270" anchorCtr="1"/>',
+    ])
+      expect(approximationsOf(box(bodyPr))).not.toContain('anchoring');
+    expect(approximationsOf(box('<a:bodyPr vert="wordArtVert" anchorCtr="1"/>'))).toContain(
+      'anchoring'
+    );
+    expect(approximationsOf(box('<a:bodyPr vert="eaVert" anchor="dist"/>'))).toContain('anchoring');
+  });
+
   test('an empty text body reports no text approximation, whatever its body properties', () => {
     // An empty body lays out one line for the caret; it draws nothing, so it approximates nothing.
     const empty = shape({

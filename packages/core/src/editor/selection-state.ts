@@ -147,8 +147,13 @@ function drawnSize(items: readonly ShapeItem[]): number | null | undefined {
 const renderedOf = (shapes: number | null | undefined, own: number): number | null =>
   shapes === undefined ? own : shapes;
 
-/** `a:bodyPr/@anchor` as the chrome's three choices (`just` and `dist` read as top). */
+/**
+ * `a:bodyPr/@anchor` (CT_TextBodyProperties, ECMA-376 Part 1, 21.1.2.1.1) as the chrome's three
+ * choices: `just` and `dist` (ST_TextAnchoringType, 20.1.10.60) read as bottom, where layout
+ * places them (`anchorOffset`).
+ */
 function verticalOf(anchor: string): VerticalAlign {
+  if (anchor === 'just' || anchor === 'dist') return 'b';
   return anchor === 'ctr' || anchor === 'b' ? anchor : 't';
 }
 

@@ -226,7 +226,10 @@ export interface AutomationTextFrameRead {
   readonly rightMargin: number;
   readonly topMargin: number;
   readonly bottomMargin: number;
-  /** `a:bodyPr/@anchor`, with `anchorCtr` (`ctr` + centered reads as `ctrCentered`). */
+  /**
+   * `a:bodyPr/@anchor`, with `anchorCtr` (`ctr` + centered reads as `ctrCentered`). `just` and
+   * `dist` read as `b`, where layout places them (ECMA-376 Part 1, 20.1.10.60).
+   */
   readonly verticalAlignment: string;
   readonly wordWrap: boolean;
   readonly hasText: boolean;
@@ -360,7 +363,10 @@ export interface AutomationTableCellRead {
   /** The rows and columns the cell spans. */
   readonly rowCount: number;
   readonly columnCount: number;
-  /** `ST_TextAnchoringType` of the cell (`a:tcPr/@anchor`, default `t`). */
+  /**
+   * `ST_TextAnchoringType` of the cell (`a:tcPr/@anchor`, default `t`). `just` and `dist` read
+   * as `b`, where layout places them (ECMA-376 Part 1, 20.1.10.60, 21.1.3.17).
+   */
   readonly anchor: string;
   /** `a:tcPr/@anchorCtr`. */
   readonly anchorCenter: boolean;

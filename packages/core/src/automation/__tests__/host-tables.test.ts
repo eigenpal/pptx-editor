@@ -137,6 +137,35 @@ describe('automation host: table cell text bodies', () => {
 });
 
 describe('automation host: table cell structure and format', () => {
+  test('`just` and `dist` cell anchors read as bottom, where layout places the text', () => {
+    const tc = (anchor: string): string =>
+      `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></a:txBody><a:tcPr anchor="${anchor}"/></a:tc>`;
+    const host = open(
+      buildPptx({
+        slides: [
+          {
+            layout: 'blank',
+            shapes: table({
+              id: 2,
+              x: 0,
+              y: 0,
+              cx: 2_000_000,
+              cy: 400_000,
+              columns: [1_000_000, 1_000_000],
+              tblPr: '<a:tblPr/>',
+              rows: `<a:tr h="400000">${tc('just')}${tc('dist')}</a:tr>`,
+            }),
+          },
+        ],
+      })
+    );
+    const t = tableOf(host);
+    for (const column of [0, 1])
+      expect(ok(host, [{ op: 'readTableCell', shape: t, row: 0, column }])[0]).toMatchObject({
+        cell: { anchor: 'b' },
+      });
+  });
+
   test('the vertical anchor of a cell reads back, with its centering', () => {
     const { host, t } = withTable();
     expect(ok(host, [{ op: 'readTableCell', shape: t, row: 0, column: 0 }])[0]).toMatchObject({

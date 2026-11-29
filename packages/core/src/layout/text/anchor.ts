@@ -1,17 +1,26 @@
-// Vertical anchoring of laid-out text, shared by text layout and table layout. Internal to the
-// layout lane (not exported from `layout/index.ts`).
+// Anchoring of laid-out text (vertical anchoring and `anchorCtr`), shared by text layout and
+// table layout. Internal to the layout lane (not exported from `layout/index.ts`).
 
 import type { BodyProps } from '../../cascade/index.ts';
-import type { Line, TextLayout } from './text-layout.ts';
+import { shiftLineBidi } from './line-visual-order.ts';
+import type { GlyphRun, Line, LineMark, TextLayout } from './text-layout.ts';
 
-/** How far anchoring moves text down inside the inner box (insets excluded). */
+/**
+ * How far anchoring moves text down inside the inner box (insets excluded). `just` and `dist`
+ * of `a:bodyPr@anchor` (CT_TextBodyProperties, ECMA-376 Part 1, 21.1.2.1.1) and `a:tcPr@anchor`
+ * (CT_TableCellProperties, 21.1.3.17), of type `ST_TextAnchoringType` (20.1.10.60), place the
+ * text as `b` does. This holds in horizontal text, in `vert` and `vert270` text, and in table
+ * cells, with one line or more: the reference PDF of `anchor-ctr` (slides 1, 2, 4, and 5) shows
+ * no line or letter spacing. The standard describes spaced lines and letters, which reference
+ * PDFs do not show.
+ */
 export function anchorOffset(
   anchor: BodyProps['anchor'],
   innerHeight: number,
   contentHeight: number
 ): number {
   if (anchor === 'ctr') return (innerHeight - contentHeight) / 2;
-  if (anchor === 'b') return innerHeight - contentHeight;
+  if (anchor === 'b' || anchor === 'just' || anchor === 'dist') return innerHeight - contentHeight;
   return 0;
 }
 
@@ -117,4 +126,65 @@ export function placeTextLayout(
     box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
     lines: dy === 0 ? text.lines : shiftLines(text.lines, dy),
   };
+}
+
+/** A line moved right by `dx`: its carets, runs, visual order, marks, and pending bullet. */
+export function moveLine(line: Line, dx: number): Line {
+  if (dx === 0) return line;
+  const move = (r: GlyphRun): GlyphRun => ({ ...r, x: r.x.map((v) => v + dx) });
+  return {
+    ...line,
+    caretX: line.caretX.map((v) => v + dx),
+    ...(line.bidi ? { bidi: shiftLineBidi(line.bidi, dx) } : {}),
+    runs: line.runs.map(move),
+    ...(line.marks ? { marks: line.marks.map((m) => moveMark(m, dx)) } : {}),
+    ...(line.pendingBullet ? { pendingBullet: move(line.pendingBullet) } : {}),
+  };
+}
+
+/** A mark moved right by `dx`. */
+export function moveMark(mark: LineMark, dx: number): LineMark {
+  if (dx === 0) return mark;
+  return {
+    ...mark,
+    commands: mark.commands.map((c) => {
+      if (c.op === 'Z') return c;
+      if (c.op === 'Q') return { ...c, x1: c.x1 + dx, x: c.x + dx };
+      if (c.op === 'C') return { ...c, x1: c.x1 + dx, x2: c.x2 + dx, x: c.x + dx };
+      return { ...c, x: c.x + dx };
+    }),
+  };
+}
+
+/**
+ * Lines moved so that the smallest box that holds their text is centered in the column:
+ * `a:bodyPr@anchorCtr` (CT_TextBodyProperties, ECMA-376 Part 1, 21.1.2.1.1) and
+ * `a:tcPr@anchorCtr` (CT_TableCellProperties, 21.1.3.17). That box spans the text that the lines
+ * draw at their places in the column (`extents`, x from the frame's left edge), bullets
+ * included, and every line moves by the same amount. Lines aligned to both sides, or a
+ * justified line, span the column, so nothing moves. Unwrapped text wider than its box centers
+ * on the box; wrapped text never moves past an inset. In vertical text the box centers along
+ * the lines, in the frame that they lay out in. Text in columns does not move (the caller's
+ * part). The reference PDF of `anchor-ctr` (slides 1 to 6) shows each case.
+ * @internal
+ */
+export function centerTextBox(
+  lines: Line[],
+  extents: readonly (readonly [number, number] | null)[],
+  lIns: number,
+  colW: number,
+  wrap: boolean
+): Line[] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const e of extents) {
+    if (!e) continue;
+    lo = Math.min(lo, e[0]);
+    hi = Math.max(hi, e[1]);
+  }
+  if (lo > hi) return lines;
+  // A centered box no wider than the column stays inside the insets.
+  if (wrap && hi - lo > colW) return lines;
+  const dx = lIns + colW / 2 - (lo + hi) / 2;
+  return dx === 0 ? lines : lines.map((line) => moveLine(line, dx));
 }

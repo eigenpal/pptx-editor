@@ -197,7 +197,8 @@ function readBodyProps(chain: readonly Element[], own?: Element): BodyProps {
     bIns: num('bIns', 45_720),
     anchor:
       anchor === 'ctr' || anchor === 'b' || anchor === 'just' || anchor === 'dist' ? anchor : 't',
-    anchorCtr: pick('anchorCtr') === '1',
+    // xsd:boolean: `1` or `true` (CT_TextBodyProperties, ECMA-376 Part 1, 21.1.2.1.1).
+    anchorCtr: ((v) => v === '1' || v === 'true')(pick('anchorCtr')),
     wrap: pick('wrap') === 'none' ? 'none' : 'square',
     vert: pick('vert') ?? 'horz',
     rot: num('rot', 0) / 60_000,
