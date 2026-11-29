@@ -183,7 +183,7 @@ export function moveTextSelection(
   const at = !extend && collapseTextRange(selection, key, item);
   const modified = !!(mods.altKey || mods.ctrlKey || mods.metaKey);
   const from = at || selection.focus;
-  const edge = extend && !modified ? lastLineEdge(item, from, key) : null;
+  const edge = extend && !modified ? edgeLineExtent(item, from, key) : null;
   const focus = at && !modified ? at : (edge ?? moveCaret(item, from, key, mods, goalX));
   return { ...selection, anchor: extend ? selection.anchor : focus, focus };
 }
@@ -191,9 +191,9 @@ export function moveTextSelection(
 /**
  * Shift+Up on the first line extends to the start of the text, and Shift+Down on the last line to
  * its end. A plain Up or Down there leaves the caret in place, so the table keys can take it to
- * the next cell. Measured in the desktop presentation application on macOS, 2026-11-29 (PR #198).
+ * the next cell. In a table cell, the table keys run first: Shift there starts a cell range. Measured in the desktop presentation application on macOS, 2026-11-29 (PR #198).
  */
-function lastLineEdge(item: ShapeItem, focus: TextPoint, key: string): TextPoint | null {
+function edgeLineExtent(item: ShapeItem, focus: TextPoint, key: string): TextPoint | null {
   if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
   const lines = item.text?.lines ?? [];
   const li = lineIndexAt(lines, focus.paragraph, focus.offset);
@@ -241,9 +241,9 @@ export function caretGoalX(item: ShapeItem, focus: TextPoint): number | undefine
  * on the next line (`goalX`, when given: the x where a run of Up and Down presses started), and
  * stay in place on the first and the last line; with Alt (macOS) or Ctrl alone they go to the
  * start of the paragraph (Up, or of the one before when the caret is there already) or of the next
- * paragraph (Down, or the end of the last). Home and End go to the edges of the laid-out line (`lineEdge`). Home and End with
- * Ctrl or Cmd, and Up and Down with Cmd, go to the start or the end of the text body. DOCX Editor
- * commit adf0e178.
+ * paragraph (Down, or the end of the last). Home and End go to the edges of the laid-out line
+ * (`lineEdge`). Home and End with Ctrl or Cmd, and Up and Down with Cmd, go to the start or the
+ * end of the text body. DOCX Editor commit adf0e178.
  */
 export function moveCaret(
   item: ShapeItem,

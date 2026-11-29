@@ -327,6 +327,7 @@ describe('the surface key and pointer path', () => {
     key('ArrowDown', { shiftKey: true });
     // Shift alone, as a keyboard sends it between presses, keeps the goal.
     key('Shift', { shiftKey: true });
+    key('OS', { shiftKey: true });
     key('ArrowDown', { shiftKey: true });
     expect(e.snapshot().selection).toMatchObject({ anchor: caret(0, 15), focus: caret(2, 15) });
     e.destroy();
@@ -360,6 +361,21 @@ describe('the surface key and pointer path', () => {
     type('c');
     key('ArrowDown');
     expect(e.snapshot().selection).toMatchObject({ focus: caret(2, 3) });
+    e.destroy();
+  });
+
+  test('Up and Down keep the goal x across the wrapped lines of one paragraph', async () => {
+    const { e, key } = await attached(para(run('word '.repeat(60).trim())));
+    const nodeId = textShapeId(e);
+    const lines = itemOf(e).text!.lines;
+    expect(lines.length).toBeGreaterThan(2);
+    e.setSelection({ kind: 'text', nodeId, anchor: caret(0, 7), focus: caret(0, 7) });
+    key('ArrowDown');
+    const down = (e.snapshot().selection as { focus: { offset: number } }).focus.offset;
+    expect(down).toBeGreaterThan(lines[1].start);
+    expect(down).toBeLessThan(lines[2].start);
+    key('ArrowUp');
+    expect(e.snapshot().selection).toMatchObject({ focus: caret(0, 7) });
     e.destroy();
   });
 

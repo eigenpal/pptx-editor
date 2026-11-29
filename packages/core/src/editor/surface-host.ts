@@ -183,7 +183,24 @@ export interface ShortcutHost {
   autoListed(): boolean;
 }
 
-const MODIFIER_KEYS = new Set(['Shift', 'Alt', 'Control', 'Meta', 'AltGraph', 'CapsLock']);
+/** Key values (UI Events KeyboardEvent key Values, Modifier Keys) that a run of Up and Down keeps. */
+const MODIFIER_KEYS = new Set([
+  'Shift',
+  'Alt',
+  'AltGraph',
+  'CapsLock',
+  'Control',
+  'Fn',
+  'FnLock',
+  'Hyper',
+  'Meta',
+  'NumLock',
+  'OS',
+  'ScrollLock',
+  'Super',
+  'Symbol',
+  'SymbolLock',
+]);
 
 /** The surface's key handler: true when the key was used. */
 export type Shortcut = ((key: string, e: KeyboardEvent) => boolean) & {
@@ -195,8 +212,9 @@ export type Shortcut = ((key: string, e: KeyboardEvent) => boolean) & {
 export function createShortcut(h: ShortcutHost): Shortcut {
   /**
    * The goal x of a run of plain Up and Down presses (with or without Shift), and the selection
-   * that the last press set. Any other key clears it; a click or an edit sets a new selection,
-   * so the goal no longer matches and the next press takes the caret's own x.
+   * that the last press set. Any other key clears it; a click, an undo, or an edit that moves the
+   * caret sets a new selection, so the goal no longer matches and the next press takes the
+   * caret's own x. A format change that keeps the selection keeps the goal: it is a slide x.
    */
   let goal: { x: number; selection: EditorSelection } | null = null;
   /** Move the caret (arrow keys), optionally extending the selection. */
