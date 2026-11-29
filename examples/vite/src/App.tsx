@@ -43,7 +43,6 @@ import { CATALOG_FAMILIES, useDemoFonts } from './fonts.ts';
 import {
   BLANK,
   EXAMPLES,
-  dismissPanelOverlay,
   dismissRailOverlay,
   PPTX_MIME,
   exportDeck as saveDeck,
@@ -178,14 +177,6 @@ function Shell({
       close: () => setRail(false),
     });
   }, [rail, editor]);
-  // The overlay side panel (a narrow window) closes on Escape, as the overlay rail does.
-  useEffect(() => {
-    if (!panel) return;
-    return dismissPanelOverlay({
-      root: () => railToggle.current?.closest<HTMLElement>('.demo-root') ?? null,
-      close: () => setPanel(false),
-    });
-  }, [panel]);
   // The deck name field, which File > Rename presentation shows and focuses.
   const [renaming, setRenaming] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);

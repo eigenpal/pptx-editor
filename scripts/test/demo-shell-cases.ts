@@ -14,6 +14,8 @@ import {
   dataTransfer,
   dragEvent,
   dragItem,
+  expectNone,
+  expectSame,
   isDisabled,
   openFile,
   press,
@@ -50,7 +52,7 @@ export function demoShellCases(
       await click(byRole('menuitem', { name: 'Page setup…' }));
       const dialog = byRole('dialog', { name: 'Page setup' });
       await click(within(dialog).getByRole('button', { name: 'Cancel' }));
-      expect(screen.queryByRole('dialog', { name: 'Page setup' })).toBeNull();
+      expectNone(screen.queryByRole('dialog', { name: 'Page setup' }));
 
       // The canvas context menu, on an empty part of the slide.
       await clickAt(slidePoint(SLIDE_W * 0.97, SLIDE_H * 0.97), { button: 'right' });
@@ -58,13 +60,13 @@ export function demoShellCases(
       expect(menu()).not.toBeNull();
       expect(within(menu() as HTMLElement).getAllByRole('menuitem').length).toBeGreaterThan(0);
       await press('Escape');
-      expect(menu()).toBeNull();
+      expectNone(menu());
 
       // Start the slide show, then end it.
       await click(byRole('button', { name: 'Present' }));
       expect(screen.queryByRole('dialog', { name: 'Slide show' })).not.toBeNull();
       await press('Escape');
-      expect(screen.queryByRole('dialog', { name: 'Slide show' })).toBeNull();
+      expectNone(screen.queryByRole('dialog', { name: 'Slide show' }));
       expect(demo.errors).toEqual([]);
     });
 
@@ -88,7 +90,7 @@ export function demoShellCases(
       expect(name()).toBe('Basic sample');
       expect(document.title).toMatch(/^Basic sample - /);
       await click(within(failure()!).getByRole('button', { name: 'Close' }));
-      expect(failure()).toBeUndefined();
+      expectNone(failure());
 
       // A dropped file that is not a `.pptx`: the edit notice says why.
       const zone = document.querySelector('.demo-workspace')!;
@@ -105,7 +107,7 @@ export function demoShellCases(
         if (!notice?.textContent?.includes('The presentation did not load.'))
           throw new Error('no notice');
       });
-      expect(document.querySelector('.pptx-loading')).toBeNull();
+      expectNone(document.querySelector('.pptx-loading'));
       expect(demo.editor.snapshot().status).toBe('empty');
       expect(demo.errors.join('\n')).toContain('HTTP 503 for sample.pptx');
     });
@@ -206,13 +208,13 @@ export function demoShellCases(
       const demo = await openDemo({ width: 820, css: true });
       const toggle = () => byRole('button', { name: 'Show or hide slide thumbnails' });
       const nav = () => screen.queryByRole('navigation', { name: 'Slides' });
-      expect(nav()).toBeNull();
+      expectNone(nav());
 
       // A picked slide shows, the rail closes, and focus goes to the slide.
       await click(toggle());
       expect(nav()).not.toBeNull();
       await click(within(nav()!).getByRole('option', { name: 'Slide 3' }));
-      expect(nav()).toBeNull();
+      expectNone(nav());
       expect(toggle().getAttribute('aria-pressed')).toBe('false');
       expect(demo.editor.snapshot().currentSlide).toBe(2);
       expect(focusedClass()).toContain('pptx-surface');
@@ -221,8 +223,8 @@ export function demoShellCases(
       await click(toggle());
       await step(() => within(nav()!).getByRole('option', { name: 'Slide 3' }).focus());
       await press('Escape');
-      expect(nav()).toBeNull();
-      expect(document.activeElement).toBe(toggle());
+      expectNone(nav());
+      expectSame(document.activeElement, toggle());
 
       // A press outside (the speaker notes, which start collapsed) closes it; the notes keep the
       // press and open.
@@ -230,21 +232,36 @@ export function demoShellCases(
       expect(nav()).not.toBeNull();
       const notes = byRole('button', { name: 'Show speaker notes' });
       await click(notes);
-      expect(nav()).toBeNull();
+      expectNone(nav());
       expect(byRole('textbox', { name: 'Speaker notes' })).not.toBeNull();
     });
 
-    test('the narrow side panel overlay closes on Escape', async () => {
+    test('the narrow side panel opens as a sheet under the slide, and Escape keeps it', async () => {
       await openDemo({ width: 820, css: true });
       const toggle = () => byRole('button', { name: 'Toggle side panel' });
       const panel = () => screen.queryByRole('complementary', { name: 'Side panel' });
-      expect(panel()).toBeNull();
+      expectNone(panel());
       await click(toggle());
-      expect(panel()).not.toBeNull();
-      await step(() => within(panel()!).getByRole('tab', { name: 'Format' }).focus());
+      const open = panel();
+      expect(open).not.toBeNull();
+
+      // shell.css: below 900px the panel is a sheet in the layout, under the slide, and it does
+      // not cover the slide. Only the sheet shows its grip, which sets the sheet's height: a wide
+      // window hides it, and `byRole` finds no hidden element.
+      expect(open!.parentElement!.classList.contains('demo-sheet')).toBe(true);
+      expect(getComputedStyle(open!).position).not.toBe('absolute');
+      expect(byRole('button', { name: 'Resize the side panel' })).not.toBeNull();
+
+      // Escape keeps a panel in the layout open, as on a wide window, and the focus stays.
+      const tab = within(open!).getByRole('tab', { name: 'Format' });
+      await step(() => tab.focus());
       await press('Escape');
-      expect(panel()).toBeNull();
-      expect(document.activeElement).toBe(toggle());
+      expectSame(panel(), open);
+      expectSame(document.activeElement, tab);
+
+      // The toggle closes it.
+      await click(toggle());
+      expectNone(panel());
     });
 
     test('Enter in the sorter on a narrow window focuses the slide', async () => {
@@ -266,8 +283,8 @@ export function demoShellCases(
       await click(format);
       expect(screen.queryByRole('menu', { name: 'Format' })).not.toBeNull();
       await press('Escape');
-      expect(screen.queryByRole('menu', { name: 'Format' })).toBeNull();
-      expect(document.activeElement).toBe(format);
+      expectNone(screen.queryByRole('menu', { name: 'Format' }));
+      expectSame(document.activeElement, format);
     });
 
     test('More opened from the keyboard focuses its first control', async () => {
@@ -282,9 +299,9 @@ export function demoShellCases(
       await press('Enter');
       const panel = document.querySelector('.pptx-toolbar__overflow')!;
       expect(panel).not.toBeNull();
-      expect(document.activeElement).toBe(panel.querySelector('button, input, [tabindex="0"]'));
+      expectSame(document.activeElement, panel.querySelector('button, input, [tabindex="0"]'));
       await press('Escape');
-      expect(document.activeElement).toBe(more);
+      expectSame(document.activeElement, more);
     });
 
     test('Ctrl+F opens the find bar in the canvas, and Escape closes it', async () => {
@@ -296,7 +313,7 @@ export function demoShellCases(
       expect(bar()).not.toBeNull();
       expect(bar()!.closest('.demo-canvas')).not.toBeNull();
       await press('Escape');
-      expect(bar()).toBeNull();
+      expectNone(bar());
     });
   });
 }

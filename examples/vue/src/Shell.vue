@@ -35,7 +35,6 @@ import {
 import { PptxEditorReview } from '@pptx-editor.dev/pro/vue';
 import {
   PPTX_MIME,
-  dismissPanelOverlay,
   dismissRailOverlay,
   exportDeck as saveDeck,
   exportSlides as saveSlides,
@@ -137,20 +136,6 @@ watch(rail, (open, _was, onCleanup) => {
     })
   );
 });
-// The overlay side panel (a narrow window) closes on Escape, as the overlay rail does.
-watch(
-  panel,
-  (open, _was, onCleanup) => {
-    if (!open) return;
-    onCleanup(
-      dismissPanelOverlay({
-        root: () => railToggle.value?.closest<HTMLElement>('.demo-root') ?? null,
-        close: () => (panel.value = false),
-      })
-    );
-  },
-  { immediate: true }
-);
 // The deck name field, which File > Rename presentation shows and focuses.
 const renaming = shallowRef(false);
 const titleInput = shallowRef<HTMLInputElement | null>(null);
