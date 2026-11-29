@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "A copy drag runs the existing duplicate command with the drag boxes, so the copies and their places are one local transaction of the existing node insert and attribute operations. Peers receive one set of ops. Shared operations, room metadata, id allocation, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/pro/src/__tests__/yjs-ids.test.ts",
+    "packages/core/src/editor/__tests__/canvas-drag-duplicate.test.ts"
+  ]
+}

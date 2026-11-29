@@ -214,6 +214,31 @@ A pointer drag that moves, resizes, or rotates shapes, or moves a line end, SHAL
 - **WHEN** the browser cancels the pointer during a drag (`pointercancel`)
 - **THEN** the drag writes its last preview as one undo step
 
+### Requirement: Drag to duplicate
+
+A move drag with the copy modifier SHALL place copies of the dragged shapes at the drop point and SHALL leave the originals in place. The copy modifier SHALL be Option on macOS and Ctrl on other platforms. The modifier that turns smart guides, connector glue, and segment merges off SHALL be Cmd on macOS and Alt on other platforms. A press with the copy modifier that moves less than 4 screen pixels SHALL be a click: it SHALL place no copy and SHALL move nothing. A move that snaps back to its start SHALL write nothing. While a copy drag moves, the copies SHALL snap to the originals too. The release SHALL write the copies and their boxes as one transaction and one undo step, and the copies SHALL become the selection. Each copy SHALL have a new node id and a new drawing id. A group SHALL copy as a whole. A copied connector SHALL stay glued to the copies of the shapes that it glues to. The connectors glued to the originals SHALL stay.
+
+#### Scenario: Copy drag and release
+
+- **WHEN** a user drags a selected shape with the copy modifier and releases the pointer
+- **THEN** the original stays, a copy is at the drop point and selected, and one undo removes the copy
+
+#### Scenario: The modifier changes during the drag
+
+- **WHEN** a user presses or releases the copy modifier during a move drag
+- **THEN** the preview and the pointer show a copy while the modifier is down and a move while it is up, and the release follows the state at the release
+
+#### Scenario: Escape cancels a copy drag
+
+- **WHEN** a user presses Escape during a copy drag
+- **THEN** the preview goes and the deck does not change
+
+#### Scenario: A modifier press on a selected shape
+
+- **WHEN** a user presses Shift, Cmd, or Ctrl (not on a Mac, where Ctrl+click opens the context menu) on a shape that is already selected, or in its border band
+- **THEN** a drag from that press moves or copies the whole selection, and a release with no drag removes the shape from the selection
+- **AND** Escape or a canceled pointer before the release keeps the shape selected
+
 ### Requirement: Deferred thumbnails
 
 The slide rail and the slide sorter SHALL NOT paint every thumbnail before the editor can be used. They SHALL ask for deferred thumbnails (`renderThumbnail` with `defer`). The current slide's thumbnail and the thumbnails in view SHALL paint at once. The other thumbnails SHALL paint when they scroll into view or when the browser is idle. A thumbnail SHALL NOT show another slide than its own. A `renderThumbnail` call without `defer` SHALL paint at once.

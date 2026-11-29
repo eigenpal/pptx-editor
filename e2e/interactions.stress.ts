@@ -168,3 +168,89 @@ test('keyboard, composition, malformed HTML paste, and canceled drags keep input
   expect(await page.evaluate(() => !!window.__pptxEditor.save())).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('a copy drag drops a copy, follows the modifier, cancels on Escape, and undoes in one step', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?deck=basic');
+  await page.waitForSelector('.pptx-surface__slide');
+  await page.evaluate(
+    async (bytes) => {
+      const ed = window.__pptxEditor;
+      await ed.load(new Uint8Array(bytes));
+      ed.setZoom('fit');
+    },
+    Array.from(textDeck(2))
+  );
+  // Option copies on macOS, Ctrl elsewhere (`dragModifiers`).
+  const copyKey = (await page.evaluate(() => /Mac|iP(hone|ad)/.test(navigator.platform)))
+    ? 'Alt'
+    : 'Control';
+  const shape = await page.evaluate(() => {
+    const ed = window.__pptxEditor;
+    const item = ed.session!.layout(0)!.items.find((i) => i.element.name === 'Body')!;
+    ed.setSelection({ kind: 'shapes', nodeIds: [item.element.nodeId] });
+    const { x, y, cx, cy } = item.element.xfrm;
+    return { id: item.element.nodeId, x, y, cx, cy, width: ed.session!.layout(0)!.slide.width };
+  });
+  const slide = (await page.locator('.pptx-surface__slide').boundingBox())!;
+  const scale = slide.width / shape.width;
+  // The top border band of the selected shape moves it, away from its handles and its text.
+  const at = { x: slide.x + (shape.x + shape.cx / 4) * scale, y: slide.y + shape.y * scale + 2 };
+  const count = () =>
+    page.evaluate(
+      () =>
+        window.__pptxEditor.session!.layout(0)!.items.filter((i) => i.element.name === 'Body')
+          .length
+    );
+  const surface = page.locator('.pptx-surface');
+  const copying = () => surface.evaluate((el) => el.classList.contains('pptx-surface--copying'));
+  // Escape cancels a copy drag: nothing is written.
+  await page.mouse.move(at.x, at.y);
+  await page.keyboard.down(copyKey);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 80, at.y + 60, { steps: 5 });
+  expect(await copying()).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await page.keyboard.up(copyKey);
+  expect(await count()).toBe(1);
+  expect(await page.evaluate(() => window.__pptxEditor.snapshot().canUndo)).toBe(false);
+  // A plain drag that takes the modifier on the way copies; up and down again keeps a copy.
+  await page.evaluate(
+    (id) => window.__pptxEditor.setSelection({ kind: 'shapes', nodeIds: [id] }),
+    shape.id
+  );
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 80, at.y + 60, { steps: 5 });
+  expect(await copying()).toBe(false);
+  await page.keyboard.down(copyKey);
+  expect(await copying()).toBe(true);
+  await page.keyboard.up(copyKey);
+  expect(await copying()).toBe(false);
+  await page.keyboard.down(copyKey);
+  await page.mouse.up();
+  await page.keyboard.up(copyKey);
+  expect(await copying()).toBe(false);
+  expect(await count()).toBe(2);
+  const after = await page.evaluate((id) => {
+    const ed = window.__pptxEditor;
+    const items = ed.session!.layout(0)!.items.filter((i) => i.element.name === 'Body');
+    const sel = ed.snapshot().selection;
+    return {
+      original: items.find((i) => i.element.nodeId === id)!.element.xfrm,
+      copied: items.find((i) => i.element.nodeId !== id)!.element.nodeId,
+      selection: sel.kind === 'shapes' ? sel.nodeIds : [],
+    };
+  }, shape.id);
+  expect(after.original).toMatchObject({ x: shape.x, y: shape.y });
+  expect(after.selection).toEqual([after.copied]);
+  // One undo takes the copy away.
+  await page.keyboard.press('ControlOrMeta+z');
+  expect(await count()).toBe(1);
+  expect(await page.evaluate(() => window.__pptxEditor.snapshot().canUndo)).toBe(false);
+  expect(errors).toEqual([]);
+});

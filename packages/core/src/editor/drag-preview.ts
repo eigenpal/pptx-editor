@@ -12,6 +12,9 @@
 // A dragged group child is painted inside its real ancestor groups (with no other children),
 // so it takes its group's fill (`a:grpFill`) and its group's scale for line widths, as on the
 // slide. The preview holds no hit targets: the surface hits shapes through the layout.
+//
+// A copy drag (`Drag.copy`) keeps each original painted and paints its copy right after it,
+// where `duplicate` inserts the copy. The connectors glued to the originals do not follow.
 
 import type { TransformItem } from '../contracts/index.ts';
 import {
@@ -130,7 +133,8 @@ export function preview(d: Drag, items: readonly TransformItem[], relayout?: Rel
     const box = parentBox(item, t);
     shown.set(t.nodeId, laidOut(d, routed(item, t), box, relayout) ?? stretched(item, box));
   }
-  if (relayout)
+  // A copy leaves the originals, and the connectors glued to them, where they are.
+  if (relayout && !d.copy)
     for (const t of followingConnectors(d.slideItems, items)) {
       const item = findItem(d.slideItems, t.nodeId);
       const again = item ? relayout(routed(item, t), parentBox(item, t)) : null;
@@ -224,8 +228,11 @@ export class PaintedPreview {
     const defs = painted.querySelector('defs');
     let first = true;
     for (const [id, el] of byNodeId(slide, d.shown)) {
-      this.#hidden.set(el, el.getAttribute('display'));
-      el.setAttribute('display', 'none');
+      // A copy paints over its original, which stays, as the copy goes right above it.
+      if (!d.copy) {
+        this.#hidden.set(el, el.getAttribute('display'));
+        el.setAttribute('display', 'none');
+      }
       const shape = shapes.get(id);
       if (!shape) continue;
       for (const node of [shape, ...shape.querySelectorAll('[data-node-id]')])

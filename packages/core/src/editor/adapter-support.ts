@@ -35,6 +35,7 @@ import {
   warnUnknownGroupAnchor,
   type ToolbarPartNames,
 } from './dev-warnings.ts';
+import { isApplePlatform } from './platform.ts';
 
 /**
  * The snapshot adapters read before an editor mounts: an empty, editable document at the
@@ -109,13 +110,6 @@ export function sameChromeCommandState(
   );
 }
 
-function detectApple(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-  // An empty `userAgentData.platform` (some browsers report one) falls back to `platform`.
-  return /Mac|iPhone|iPad|iPod/i.test(nav.userAgentData?.platform || nav.platform || '');
-}
-
 let apple: boolean | null = null;
 
 /**
@@ -123,7 +117,7 @@ let apple: boolean | null = null;
  * once; tests pass `isApple`. Chrome building block, not a stable API. @internal
  */
 export function platformShortcuts(text: string, isApple?: boolean): string {
-  if (!(isApple ?? (apple ??= detectApple()))) return text;
+  if (!(isApple ?? (apple ??= isApplePlatform()))) return text;
   // macOS keeps ⌘H to hide the app: Replace is ⇧⌘H there (the find bar answers both).
   // On macOS, ⇧⌘↩ starts the show from the start and ⌘↩ from the current slide, because
   // F5 needs the fn key there; the editor answers both.

@@ -1892,6 +1892,11 @@
 .pptx-surface--rotating * {
   cursor: var(--doc-cursor-rotate) !important;
 }
+/* During a copy drag the whole surface shows the copy pointer (surface-drag.ts). */
+.pptx-surface--copying,
+.pptx-surface--copying * {
+  cursor: copy !important;
+}
 /* Adjust handles (surface-adjust.ts): a yellow diamond, apart from the box handles. */
 .pptx-surface__handle--adjust {
   fill: #ffd60a;

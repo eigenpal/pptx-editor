@@ -27,10 +27,15 @@ export interface SnapContext {
 }
 
 /** The snap context of a drag of `ids`: their siblings (in the slide or the entered group). */
-export function snapContext(layout: SlideLayout, ids: readonly string[]): SnapContext {
+export function snapContext(
+  layout: SlideLayout,
+  ids: readonly string[],
+  keep = false
+): SnapContext {
   const scope = ids[0] ? parentGroupOf(layout.items, ids[0]) : undefined;
+  // A copy drag (`keep`) leaves the dragged shapes in place: the copies snap to them too.
   const targets = scopeItems(layout.items, scope)
-    .filter((i) => i.element.layer === 'slide' && !ids.includes(i.element.nodeId))
+    .filter((i) => i.element.layer === 'slide' && (keep || !ids.includes(i.element.nodeId)))
     .map((i) => unionBounds([i]));
   return { targets, slide: { width: layout.slide.width, height: layout.slide.height } };
 }

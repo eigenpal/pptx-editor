@@ -353,10 +353,15 @@ export function insertImage(
 }
 
 /**
- * Duplicate shapes, offset by 0.25 in (Ctrl+D). Returns the new ids. A connector
- * duplicated with the shapes it glues to stays glued to their copies.
+ * Duplicate shapes, offset by `shift` EMU down and to the right (0.25 in for Ctrl+D). Returns
+ * the new ids. A connector duplicated with the shapes it glues to stays glued to their copies.
  */
-export function duplicateShapes(batch: OpBatch, part: string, ids: readonly string[]): string[] {
+export function duplicateShapes(
+  batch: OpBatch,
+  part: string,
+  ids: readonly string[],
+  shift = DUPLICATE_SHIFT
+): string[] {
   const sources = ids.map((id) => batch.element(part, id));
   const { specs } = renumberShapes(
     sources.map((el) => specOf(el)),
@@ -380,7 +385,7 @@ export function duplicateShapes(batch: OpBatch, part: string, ids: readonly stri
       part,
       parent,
       index: at,
-      spec: shiftedCopy(sources[i]!, specs[i]!),
+      spec: shift ? shiftedCopy(sources[i]!, specs[i]!, shift) : specs[i]!,
     });
   return out;
 }
@@ -388,8 +393,8 @@ export function duplicateShapes(batch: OpBatch, part: string, ids: readonly stri
 /** The offset a duplicate moves by: 0.25 in down and to the right. */
 const DUPLICATE_SHIFT = 228_600;
 
-/** `spec`, the copy of `el`, with its `a:off` moved by {@link DUPLICATE_SHIFT}. */
-function shiftedCopy(el: Element, spec: NodeSpec): NodeSpec {
+/** `spec`, the copy of `el`, with its `a:off` moved by `by` EMU on both axes. */
+function shiftedCopy(el: Element, spec: NodeSpec, by: number): NodeSpec {
   const host = transformHost(el);
   const xfrm = el.kind === 'graphicFrame' ? child(el, 'p:xfrm') : child(host, 'a:xfrm');
   const off = child(xfrm, 'a:off');
@@ -400,7 +405,7 @@ function shiftedCopy(el: Element, spec: NodeSpec): NodeSpec {
   const moved = (name: string) => ({
     ns: '',
     local: name,
-    value: coordinate((Number(attr(off, name)) || 0) + DUPLICATE_SHIFT, name),
+    value: coordinate((Number(attr(off, name)) || 0) + by, name),
   });
   const shift = (s: NodeSpec): NodeSpec => ({
     ...s,

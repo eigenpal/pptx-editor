@@ -377,7 +377,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Align, order, and nudge objects, or distribute three or more objects. Alignment and distribution use unrotated boxes. Smart guides appear during dragging, but there is no Align to Slide setting.',
+      'Align, order, and nudge objects, or distribute three or more objects. Alignment and distribution use unrotated boxes. Smart guides appear during dragging, but there is no Align to Slide setting. Ctrl+drag (Option+drag on macOS) places a copy and leaves the original. Alt+drag (Cmd+drag on macOS) turns smart guides off.',
   },
   {
     id: 'shapes.flip-rotate',

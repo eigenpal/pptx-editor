@@ -64,9 +64,22 @@ The slide is one Tab stop (role `group`). When the slide has focus, these keys a
 
 Inside a group, Tab and Shift+Tab cycle through the shapes of the group.
 
+To place a copy of the selected shapes, hold Ctrl (Option on macOS) while you drag them. The originals stay in place, and the copies become the selection. With the key down, a press that moves less than 4 screen pixels is a click: it places no copy and moves nothing. A copy that you drag back onto its original is not placed. You can press or release the key during the drag: the pointer and the preview show a copy or a move. Escape cancels the drag. One undo removes the copies. A group copies as a whole. A connector that you copy with its shapes stays glued to the copies.
+
+To drag with no smart guides and no connector glue, hold Alt (Cmd on macOS).
+
+| Pointer                         | Action                                         |
+| ------------------------------- | ---------------------------------------------- |
+| Drag                            | Move the selected shapes.                      |
+| Ctrl+drag, Option+drag on macOS | Place a copy of the selected shapes.           |
+| Alt+drag, Cmd+drag on macOS     | Move with smart guides and connector glue off. |
+| Shift+drag                      | Keep the move on one axis.                     |
+
 With a pointer, Shift+click or Ctrl/Cmd+click a shape to add it to the selection or to remove it. This also works while you edit text or a cell range: the shape that you edit and the clicked shape become the selection, when both are at the top level or in the same group. Shift+click in the text that you edit extends the text selection. On a Mac, Ctrl+click opens the context menu.
 
 Drag the rotation handle above the selection to rotate it. With several shapes selected, the handle is above their common box, and each shape turns about the center of that box. Hold Shift to rotate in 15° steps. Press Escape before the release to cancel the drag. A selection that holds a table, or a shape with a rotation lock, has no rotation handle. Without a pointer, **Rotate** > **Rotate right 90°** and **Rotate left 90°** in the toolbar turn each selected shape about its own center.
+
+A Shift+click or Ctrl/Cmd+click on a selected shape removes it on the release, so a drag from that press moves or copies the whole selection. A Ctrl/Cmd+press on a shape that is not selected adds it, and a drag from there moves or copies the whole selection.
 
 While you edit text, Tab and Shift+Tab change the list level at the start of a list item or across paragraphs. Elsewhere, both keys insert a tab. Enter starts a new item at the same level, also on an empty item. Backspace at the start of a list item removes its bullet or number and keeps its level. The next Backspace joins it to the previous paragraph. Press Escape first to move with Tab again. In a table cell, Tab and Shift+Tab move to the next or the previous cell. See [Tables](/docs/guides/tables).
 

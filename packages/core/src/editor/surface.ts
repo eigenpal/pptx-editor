@@ -36,7 +36,7 @@ import {
 import { bindSurfaceInput, type SurfaceInputHost } from './surface-input.ts';
 import { CompositionLayer, placeInput, type CompositionLayerHost } from './surface-composition.ts';
 import { bindPresses, menuCaret, selectForContextMenu } from './surface-context-menu.ts';
-import { guideElements, SNAP_PX } from './surface-guides.ts';
+import { guideElements } from './surface-guides.ts';
 import { cropAt, cropOverlay, onCropImage, startCropDrag } from './surface-crop.ts';
 import type { CropDrag, CropHandle } from './surface-crop.ts';
 import { withHalos } from './surface-halo.ts';
@@ -49,6 +49,8 @@ import { DEFAULT_SLIDE } from './loading.ts';
 import { clampZoom, wheelZoomFactor } from './zoom.ts';
 import { canvasName, selectionAnnouncement, type CanvasNameHost } from './surface-announce.ts';
 import { ShapeDrag, type Handle } from './surface-drag.ts';
+import { dragStepInput, PressToggle, pressedShapes } from './surface-drag-keys.ts';
+import { isApplePlatform } from './platform.ts';
 import { boxOutline, commonOutline, handleElements, memberOutline } from './surface-handles.ts';
 import {
   adjustAt,
@@ -88,6 +90,8 @@ export interface SurfaceHost extends SurfaceInputHost, CanvasNameHost, Compositi
   animationMarks?(): readonly AnimationMark[];
   /** The boxes a shape drag writes on release, in file coordinates: one undo step. */
   transform(items: readonly TransformItem[], gesture: string): void;
+  /** Copies at the boxes of a copy drag, on release: one undo step. Absent: a copy moves. */
+  duplicate?(items: readonly TransformItem[]): void;
   fitChanged(zoom: number): void;
   zoom(): number;
   /** Set the zoom; `fit` follows the window. */
@@ -170,6 +174,7 @@ export class SlideSurface {
   #fitSlide = '';
   #gestures = 0;
   #pressed = false;
+  readonly #toggle = new PressToggle(); // A Cmd/Ctrl+press on a selected shape.
   /** Scrolls the caret into view when a key moves it (`CaretScroll`). */
   readonly #caretScroll: CaretScroll;
   readonly #workArea: WorkArea; // Room for shapes past the slide edge, and the scroll.
@@ -231,6 +236,11 @@ export class SlideSurface {
         label: (key) => editor.label(key),
         layout: () => editor.layout(),
         transform: (items, gesture) => editor.transform(items, gesture),
+        ...(editor.duplicate ? { duplicate: (items) => editor.duplicate!(items) } : {}),
+        stepInput: (e) => dragStepInput(editor, e),
+        pointerChanged: () => this.#drag.pointer(this.root.classList),
+        canceled: () => this.#toggle.reset(),
+        started: () => this.#toggle.reset(),
         ...(editor.relayout ? { relayout: editor.relayout } : {}),
         ...(editor.paintLayout ? { paintLayout: editor.paintLayout } : {}),
         slide: () => this.#stage.querySelector('.pptx-surface__slide'),
@@ -520,11 +530,12 @@ export class SlideSurface {
     // press, and the right-click menu after it, land on the text the user sees.
     if (e.button !== 1 && this.#composition.view()) this.#inputBinding.endComposition();
     // On a Mac, Ctrl+click is a right-click: the context menu handles it, not a press.
-    if (e.button !== 0 || (e.ctrlKey && /Mac|iP(hone|ad)/.test(navigator.platform))) return;
+    if (e.button !== 0 || (e.ctrlKey && isApplePlatform())) return;
     const layout = this.editor.layout();
     if (!layout) return;
     this.#pressed = true;
     this.#unitPress = false;
+    this.#toggle.reset();
     // The format painter only selects: a click never moves or resizes a shape.
     const painting = this.editor.painting?.() ?? false;
     const target = e.target as Element;
@@ -587,15 +598,13 @@ export class SlideSurface {
           ? sel.nodeIds[0]
           : undefined;
     const editingItem = editing ? itemById(layout, editing) : undefined;
-    if (
-      editing &&
-      editingItem &&
-      !e.shiftKey &&
-      !(multi && sel.kind === 'shapes') &&
-      !painting &&
-      !this.editor.readOnly() &&
-      this.#onBorder(editingItem, p)
-    ) {
+    const band =
+      !!editingItem && !painting && !this.editor.readOnly() && this.#onBorder(editingItem, p);
+    // Shift or Cmd/Ctrl there waits for the release (`PressToggle`), unless on another shape.
+    const under = band && multi && sel.kind === 'shapes' ? this.#hit(p, sel.group) : editing;
+    const own = under === undefined || under === editing;
+    if (band && own && multi && sel.kind === 'shapes') this.#toggle.press(editing!);
+    if (band && editing && own && (!e.shiftKey || sel.kind === 'shapes')) {
       const group = sel.kind === 'shapes' ? sel.group : undefined;
       this.editor.select({ kind: 'shapes', nodeIds: [editing], ...(group ? { group } : {}) });
       this.root.focus({ preventScroll: true });
@@ -681,20 +690,18 @@ export class SlideSurface {
     }
     // The format painter's source never joins its target.
     const current = !painting && base.kind === 'shapes' && base.group === group ? base.nodeIds : [];
-    const next = multi
-      ? current.includes(id)
-        ? current.filter((x) => x !== id)
-        : [...current, id]
-      : current.includes(id)
-        ? current
-        : [id];
+    // Shift or Cmd/Ctrl+press on a selected shape keeps it until the release (`PressToggle`).
+    const drags = !this.editor.readOnly() && !painting;
+    const later = drags && multi && current.includes(id);
+    if (later) this.#toggle.press(id);
+    const next = pressedShapes(current, id, multi, later);
     this.editor.select(
       next.length
         ? { kind: 'shapes', nodeIds: next, ...(group ? { group } : {}) }
         : { kind: 'none' }
     );
     this.root.focus({ preventScroll: true });
-    if (!this.editor.readOnly() && !painting && next.includes(id)) this.#startDrag('move', next, p);
+    if (drags && next.includes(id)) this.#startDrag('move', next, p);
     e.preventDefault();
   };
 
@@ -849,13 +856,8 @@ export class SlideSurface {
       return;
     }
     // A preview, not an edit: the release writes the boxes (surface-drag.ts).
-    this.#drag.move(layout, p, 2 * EMU_PER_PX, {
-      shift: e.shiftKey,
-      snapTo: this.#snapTo(e),
-      glueTo: e.altKey ? null : (2 * SNAP_PX * EMU_PER_PX) / this.editor.zoom(),
-      mergeTo: e.altKey ? null : (2 * EMU_PER_PX) / this.editor.zoom(),
-      aspectLocked: (id) => !!this.editor.aspectLocked?.(id),
-    });
+    const slop = this.#toggle.slop(this.editor.zoom());
+    this.#drag.move(layout, p, slop, dragStepInput(this.editor, e));
   };
 
   #paintOptions(layout: SlideLayout) {
@@ -881,12 +883,6 @@ export class SlideSurface {
     this.#adjustDrag = this.#cropDrag = null;
   }
 
-  /** The snap distance in EMU, or null when Alt is down or View > Smart guides is off. */
-  #snapTo(e: PointerEvent): number | null {
-    if (e.altKey || !this.editor.smartGuides()) return null;
-    return (SNAP_PX * EMU_PER_PX) / this.editor.zoom();
-  }
-
   #onPointerUp = (e: PointerEvent): void => {
     const pressed = this.#pressed;
     this.#pressed = false;
@@ -903,6 +899,7 @@ export class SlideSurface {
    */
   #onPointerCancel = (e: PointerEvent): void => {
     this.#pressed = false;
+    this.#toggle.reset();
     if (this.#marquee) {
       this.#marquee = null;
       this.render();
@@ -916,8 +913,10 @@ export class SlideSurface {
     this.#textDrag = null;
     // After a grid line drag, a caret that stayed in the table takes the keys again.
     if (this.#table.up()) this.focus();
-    // A shape drag writes its last boxes as one edit.
+    // A shape drag writes once; a modifier click on a selected shape that did not drag drops it.
     this.#drag.release();
+    const rest = this.#toggle.release(this.editor.selection());
+    if (rest) (this.editor.select(rest), this.render());
     this.#drag.pointer(this.root.classList);
     const m = this.#marquee;
     if (!m) return;
