@@ -269,7 +269,16 @@ describe('the surface key and pointer path', () => {
       input.dispatchEvent(ev as unknown as Event);
       return ev.defaultPrevented;
     };
-    return { e, stage, key };
+    const type = (data: string): void => {
+      const ev = new win.InputEvent('beforeinput', {
+        inputType: 'insertText',
+        data,
+        bubbles: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(ev as unknown as Event);
+    };
+    return { e, stage, key, type };
   }
   const caret = (paragraph: number, offset: number) => ({ paragraph, offset });
 
@@ -291,6 +300,78 @@ describe('the surface key and pointer path', () => {
     expect(e.snapshot().selection).toMatchObject({ focus: caret(1, 5) });
     key('ArrowUp', { metaKey: true, shiftKey: true });
     expect(e.snapshot().selection).toMatchObject({ anchor: caret(1, 5), focus: caret(0, 0) });
+    e.destroy();
+  });
+
+  const threeLines = () =>
+    para(run('Hello world long line')) + para(run('ab')) + para(run('Another long line here'));
+
+  test('Up and Down keep the goal x through a short line', async () => {
+    const { e, key } = await attached(threeLines());
+    const nodeId = textShapeId(e);
+    e.setSelection({ kind: 'text', nodeId, anchor: caret(0, 15), focus: caret(0, 15) });
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ focus: caret(1, 2) });
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ anchor: caret(2, 15), focus: caret(2, 15) });
+    key('ArrowUp');
+    key('ArrowUp');
+    expect(e.snapshot().selection).toMatchObject({ focus: caret(0, 15) });
+    e.destroy();
+  });
+
+  test('Shift with Up and Down keeps the goal x and extends the selection', async () => {
+    const { e, key } = await attached(threeLines());
+    const nodeId = textShapeId(e);
+    e.setSelection({ kind: 'text', nodeId, anchor: caret(0, 15), focus: caret(0, 15) });
+    key('ArrowDown', { shiftKey: true });
+    // Shift alone, as a keyboard sends it between presses, keeps the goal.
+    key('Shift', { shiftKey: true });
+    key('ArrowDown', { shiftKey: true });
+    expect(e.snapshot().selection).toMatchObject({ anchor: caret(0, 15), focus: caret(2, 15) });
+    e.destroy();
+  });
+
+  test('another key, a new selection, or an edit clears the goal x', async () => {
+    const { e, key, type } = await attached(threeLines());
+    const nodeId = textShapeId(e);
+    const at = (paragraph: number, offset: number) =>
+      e.setSelection({
+        kind: 'text',
+        nodeId,
+        anchor: caret(paragraph, offset),
+        focus: caret(paragraph, offset),
+      });
+    // Another caret key: Left on the short line, then Down takes the x of offset 1.
+    at(0, 15);
+    key('ArrowDown');
+    key('ArrowLeft');
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ focus: caret(2, 1) });
+    // A new selection (a click sets one): Down goes from its own x.
+    at(0, 15);
+    key('ArrowDown');
+    at(1, 2);
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ focus: caret(2, 2) });
+    // An edit: typing on the short line moves the caret, so Down takes its new x.
+    at(0, 15);
+    key('ArrowDown');
+    type('c');
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ focus: caret(2, 3) });
+    e.destroy();
+  });
+
+  test('Up on the first line goes to its start; Down on the last line goes to its end', async () => {
+    const { e, key } = await attached(threeLines());
+    const nodeId = textShapeId(e);
+    e.setSelection({ kind: 'text', nodeId, anchor: caret(0, 6), focus: caret(0, 6) });
+    key('ArrowUp');
+    expect(e.snapshot().selection).toMatchObject({ anchor: caret(0, 0), focus: caret(0, 0) });
+    e.setSelection({ kind: 'text', nodeId, anchor: caret(2, 6), focus: caret(2, 6) });
+    key('ArrowDown', { shiftKey: true });
+    expect(e.snapshot().selection).toMatchObject({ anchor: caret(2, 6), focus: caret(2, 22) });
     e.destroy();
   });
 

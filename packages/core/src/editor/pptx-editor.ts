@@ -828,7 +828,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     tableStyles: () => (session ? tableStyleList(session.store.package) : []),
     shapeFormat: (nodeId) => shapeFormatAt(session, partAt(slide), selection, nodeId),
     ...chartReads(() => [session?.store.package, partAt(slide), selection]),
-    setSelection: (next) => select(next),
+    setSelection: (next) => (shortcut.clearGoal(), select(next)), // Ends an Up and Down run.
     ...comments.methods(emit, () => session?.store.package),
     copy: clipboard.copy,
     selectAll,
@@ -894,7 +894,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         idPrefix,
         layout,
         label: (key, params) => (options.translate ? options.translate(key, params) : key),
-        select,
+        select: (next) => (shortcut.clearGoal(), select(next)), // A click ends an Up and Down run.
         copy: clipboard.copyTo,
         paste: clipboard.pasteFrom,
         warmCopy: clipboard.warm,

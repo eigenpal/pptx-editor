@@ -35,7 +35,7 @@ import { listKeyAction } from './list-keys.ts';
 import { shapeKeyAction } from './shape-keys.ts';
 import { textItemOf } from './table-cells.ts';
 import { applyTableKey, tableKeyAction } from './table-keys.ts';
-import { isCaretKey, moveTextSelection, type TextInputKind } from './text-input.ts';
+import { caretGoalX, isCaretKey, moveTextSelection, type TextInputKind } from './text-input.ts';
 import { zoomKeyAction } from './zoom.ts';
 import { createAnimationsSource } from './animation-command-table.ts';
 import { createSystemText } from './replacement-text.ts';
@@ -183,8 +183,22 @@ export interface ShortcutHost {
   autoListed(): boolean;
 }
 
+const MODIFIER_KEYS = new Set(['Shift', 'Alt', 'Control', 'Meta', 'AltGraph', 'CapsLock']);
+
 /** The surface's key handler: true when the key was used. */
-export function createShortcut(h: ShortcutHost): (key: string, e: KeyboardEvent) => boolean {
+export type Shortcut = ((key: string, e: KeyboardEvent) => boolean) & {
+  /** Forget the goal x of Up and Down: a click or a selection from the API starts a new one. */
+  clearGoal(): void;
+};
+
+/** The surface's key handler: true when the key was used. */
+export function createShortcut(h: ShortcutHost): Shortcut {
+  /**
+   * The goal x of a run of plain Up and Down presses (with or without Shift), and the selection
+   * that the last press set. Any other key clears it; a click or an edit sets a new selection,
+   * so the goal no longer matches and the next press takes the caret's own x.
+   */
+  let goal: { x: number; selection: EditorSelection } | null = null;
   /** Move the caret (arrow keys), optionally extending the selection. */
   const moveCaret = (key: string, e: KeyboardEvent): void => {
     const selection = h.selection();
@@ -192,9 +206,20 @@ export function createShortcut(h: ShortcutHost): (key: string, e: KeyboardEvent)
     const item = textItemOf(h.layout(), selection);
     if (!item?.text) return;
     h.boundary();
-    h.setSelection(moveTextSelection(item, selection, key, e.shiftKey, e));
+    const vertical =
+      (key === 'ArrowUp' || key === 'ArrowDown') && !(e.altKey || e.ctrlKey || e.metaKey);
+    const x = !vertical
+      ? undefined
+      : goal?.selection === selection
+        ? goal.x
+        : caretGoalX(item, selection.focus);
+    const next = moveTextSelection(item, selection, key, e.shiftKey, e, x);
+    h.setSelection(next);
+    goal = x === undefined ? null : { x, selection: h.selection() };
   };
-  return (key, e) => {
+  const handle = (key: string, e: KeyboardEvent): boolean => {
+    // A modifier key alone (Shift held down for Shift+Down) keeps the goal.
+    if (key !== 'ArrowUp' && key !== 'ArrowDown' && !MODIFIER_KEYS.has(key)) goal = null;
     const selection = h.selection();
     const layout = h.layout;
     const mod = e.metaKey || e.ctrlKey;
@@ -268,4 +293,5 @@ export function createShortcut(h: ShortcutHost): (key: string, e: KeyboardEvent)
     }
     return false;
   };
+  return Object.assign(handle, { clearGoal: () => void (goal = null) });
 }
