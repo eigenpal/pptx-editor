@@ -363,13 +363,17 @@ describe('the surface key and pointer path', () => {
     e.destroy();
   });
 
-  test('Up on the first line goes to its start; Down on the last line goes to its end', async () => {
+  test('on the first and the last line, Up and Down stay; with Shift they extend to the text edge', async () => {
     const { e, key } = await attached(threeLines());
     const nodeId = textShapeId(e);
     e.setSelection({ kind: 'text', nodeId, anchor: caret(0, 6), focus: caret(0, 6) });
     key('ArrowUp');
-    expect(e.snapshot().selection).toMatchObject({ anchor: caret(0, 0), focus: caret(0, 0) });
+    expect(e.snapshot().selection).toMatchObject({ anchor: caret(0, 6), focus: caret(0, 6) });
+    key('ArrowUp', { shiftKey: true });
+    expect(e.snapshot().selection).toMatchObject({ anchor: caret(0, 6), focus: caret(0, 0) });
     e.setSelection({ kind: 'text', nodeId, anchor: caret(2, 6), focus: caret(2, 6) });
+    key('ArrowDown');
+    expect(e.snapshot().selection).toMatchObject({ anchor: caret(2, 6), focus: caret(2, 6) });
     key('ArrowDown', { shiftKey: true });
     expect(e.snapshot().selection).toMatchObject({ anchor: caret(2, 6), focus: caret(2, 22) });
     e.destroy();

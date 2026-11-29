@@ -369,3 +369,19 @@ describe('arrow keys in a table that runs right to left', () => {
     });
   });
 });
+
+describe('Up and Down between cells (PR #198)', () => {
+  test('from any place on the first or the last line of a cell, not only from its text edge', async () => {
+    const e = await open();
+    caretIn(e, 0, 0, 0);
+    expect(press(e, 'ArrowDown')).toBe(true);
+    expect(e.snapshot().selection).toMatchObject({ cell: { row: 1, column: 0 } });
+    caretIn(e, 2, 1, 1);
+    expect(press(e, 'ArrowUp')).toBe(true);
+    expect(e.snapshot().selection).toMatchObject({ cell: { row: 1, column: 1 } });
+    // Shift at a line edge still starts a cell range.
+    caretIn(e, 0, 0, 0);
+    expect(press(e, 'ArrowDown', true)).toBe(true);
+    expect(e.snapshot().selection).toMatchObject({ kind: 'cells', focus: { row: 1, column: 0 } });
+  });
+});
