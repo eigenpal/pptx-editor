@@ -126,6 +126,17 @@ Moving, nudging, aligning, resizing, or rotating several selected shapes SHALL b
 - **WHEN** the selection holds a table, or a shape with `noRot` locks
 - **THEN** the selection shows no rotation handle, and its other handles stay
 
+#### Scenario: Rotate commands on a selection that cannot rotate
+
+- **WHEN** the selection holds a table, or a shape with `noRot` locks, and a user picks Rotate right 90° or Rotate left 90°
+- **THEN** no shape turns, including the shapes without a lock, and the Rotate menu shows both rows off with the reason
+- **AND** Flip vertical and Flip horizontal stay on, since the locks have no flip attribute, and a flip skips a table
+
+#### Scenario: A typed rotation of a shape with noRot locks
+
+- **WHEN** a shape with `noRot` locks is selected and a user types an angle in the Format panel's Rotation field
+- **THEN** the shape keeps its rotation, the field shows the reason, and a typed position or size still applies
+
 ### Requirement: Canvas selection
 
 Node ids are unique in one part only. A layout or master shape can have the node id of a slide shape. A press SHALL select the slide shape under the pointer. Selections, commands, and selection marks SHALL name slide shapes only. The canvas around the slide SHALL act as empty slide area. A drag there SHALL select the slide shapes that it encloses. A click there SHALL clear the selection. A right-click there SHALL open the slide menu. When several shapes are selected, the outline of each shape SHALL paint over the common box. Shift+click or Cmd/Ctrl+click on a shape SHALL add it to the shape selection, or remove it. On a Mac, Ctrl+click SHALL open the context menu instead. When the selection is text or cells in another shape of the same group, or at the top level, that shape SHALL become the first shape of the selection. Shift+click in the text or table being edited SHALL extend the text or cell range. Shift+click or Cmd/Ctrl+click on empty slide area SHALL keep the selection, and text or cells being edited SHALL become a selection of their shape. A drag from there SHALL add the shapes that it encloses to a top-level selection. With the format painter on, the pressed shape SHALL be the only target, and Cmd/Ctrl+click SHALL paint as a click does.

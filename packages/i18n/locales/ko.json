@@ -818,6 +818,7 @@
     "cropLocked": "이 그림은 자르기가 잠겨 있습니다",
     "sizeLocked": "이 그림은 크기 조정이 잠겨 있습니다",
     "rotationLocked": "이 그림은 회전이 잠겨 있습니다",
+    "shapeRotationLocked": "선택한 도형은 회전이 잠겨 있습니다",
     "shapeLocked": "이 그림은 도형 변경이 잠겨 있습니다",
     "cropFillMode": "이 그림은 틀 안에 바둑판식으로 배열되었거나 안쪽에 배치되어 자를 수 없습니다",
     "selectionChanged": "그림을 불러오기 전에 선택 영역이 바뀌어 아무것도 변경되지 않았습니다",

@@ -388,7 +388,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Flip, rotate, or set exact object dimensions from the controls. Drag the rotation handle to rotate one object, or several objects about the center of their common box. Shift snaps to 15° steps. Objects with rotation locks show no rotation handle. Aspect locks preserve proportions when you resize one object. Resizing several objects ignores individual aspect locks.',
+      'Flip, rotate, or set exact object dimensions from the controls. Drag the rotation handle to rotate one object, or several objects about the center of their common box. Shift snaps to 15° steps. Objects with rotation locks show no rotation handle, and Rotate right 90°, Rotate left 90°, and the Rotation field of the Format panel do not turn them. The two menu commands also refuse a selection that holds a table. Flip still applies. Aspect locks preserve proportions when you resize one object. Resizing several objects ignores individual aspect locks.',
   },
   {
     id: 'shapes.selection-pane',

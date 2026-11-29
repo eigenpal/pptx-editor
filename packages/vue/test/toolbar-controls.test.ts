@@ -7,7 +7,12 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { createElement, type FunctionComponent } from 'react';
 import { act, cleanup } from '@testing-library/react';
 import { h, nextTick, type App, type Component } from 'vue';
-import { resetDevWarnings, type PptxEditorInstance } from '@pptx-editor.dev/core/editor';
+import {
+  createPptxEditor,
+  resetDevWarnings,
+  type PptxEditorInstance,
+} from '@pptx-editor.dev/core/editor';
+import { buildPptx, shape } from '../../../scripts/fixtures/builder.ts';
 import { PptxEditorRibbon as ReactRibbon, Toolbar } from '../../react/src/index.ts';
 import { PptxEditorRibbon, PptxEditorToolbar } from '../src/index.ts';
 import {
@@ -523,5 +528,83 @@ describe('the ribbon tab panels', () => {
     const host = await vue(editor, () => h(PptxEditorRibbon, { overflow: false }));
     expect(panel(host).getAttribute('data-overflow')).toBe('wrap');
     expect(canonical(panel(host))).toBe(canonical(panel(react)));
+  });
+});
+
+describe('the Rotate menu with a noRot lock', () => {
+  // A box with `a:spLocks noRot="1"` beside a free box (ECMA-376 Part 1, 20.1.2.2.34 spLocks
+  // `CT_ShapeLocking`): the turns are off, with the reason, and the flips stay on.
+  async function lockedDeck(): Promise<PptxEditorInstance> {
+    const editor = createPptxEditor({ fixedMeasurer: true, substitutes: false });
+    const IN = 914_400;
+    const locked = shape({ id: 3, name: 'Locked', x: 3 * IN, y: IN, cx: IN, cy: IN }).replace(
+      '<p:cNvSpPr/>',
+      '<p:cNvSpPr><a:spLocks noRot="1"/></p:cNvSpPr>'
+    );
+    const bytes = buildPptx({
+      slides: [
+        { layout: 'blank', shapes: shape({ id: 2, x: IN, y: IN, cx: IN, cy: IN }) + locked },
+      ],
+    });
+    expect((await editor.load(bytes)).ok).toBe(true);
+    editor.setSelection({
+      kind: 'shapes',
+      nodeIds: editor.session!.layout(0)!.items.map((i) => i.element.nodeId),
+    });
+    return editor;
+  }
+
+  const rows = (): Record<string, string | null> =>
+    Object.fromEntries(
+      [...document.querySelectorAll('.pptx-menu [role="menuitem"]')].map((r) => [
+        r.textContent ?? '',
+        r.getAttribute('aria-disabled') === 'true' ? r.getAttribute('aria-description') : null,
+      ])
+    );
+  const EXPECTED = {
+    'Rotate right 90°': 'A selected shape is locked against rotation',
+    'Rotate left 90°': 'A selected shape is locked against rotation',
+    'Flip vertical': null,
+    'Flip horizontal': null,
+  };
+
+  test('React and Vue turn the Rotate rows off and keep the flips on', async () => {
+    restore = fixWidths(() => 100_000);
+    const editor = await lockedDeck();
+    const slot = '[data-slot="arrange.rotate"]';
+    const react = renderReact(
+      editor,
+      createElement(
+        Toolbar,
+        { preset: false },
+        createElement(Toolbar.Slot, { slotId: 'arrange.rotate' })
+      )
+    );
+    expect(react.querySelector(slot)!.getAttribute('aria-disabled')).not.toBe('true');
+    act(() => void react.querySelector<HTMLElement>(slot)!.click());
+    const reactMenu = canonical(document.querySelector('.pptx-menu')!);
+    expect(rows()).toEqual(EXPECTED);
+    cleanup();
+    for (const el of document.querySelectorAll('.pptx-menu')) el.remove();
+
+    const host = await vue(editor, () =>
+      h(PptxEditorToolbar, { preset: false }, () => [h(T.Slot!, { slotId: 'arrange.rotate' })])
+    );
+    expect(host.querySelector(slot)!.getAttribute('aria-disabled')).not.toBe('true');
+    host.querySelector<HTMLElement>(slot)!.click();
+    await flush();
+    expect(rows()).toEqual(EXPECTED);
+    expect(canonical(document.querySelector('.pptx-menu')!)).toBe(reactMenu);
+    // A refused row does nothing; a flip still runs.
+    const row = (name: string): HTMLElement =>
+      [...document.querySelectorAll<HTMLElement>('.pptx-menu [role="menuitem"]')].find(
+        (r) => r.textContent === name
+      )!;
+    row('Rotate right 90°').click();
+    await flush();
+    expect(editor.session!.layout(0)!.items.map((i) => i.element.xfrm.rot)).toEqual([0, 0]);
+    row('Flip horizontal').click();
+    await flush();
+    expect(editor.session!.layout(0)!.items.map((i) => i.element.xfrm.flipH)).toEqual([true, true]);
   });
 });

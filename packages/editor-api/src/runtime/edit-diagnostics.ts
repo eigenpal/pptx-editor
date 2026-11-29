@@ -28,6 +28,11 @@ export const EDIT_DIAGNOSTICS: readonly (readonly [string, string, string])[] = 
     'The picture is locked against rotation in the file. Remove the lock in the file first.',
   ],
   [
+    'disabled.shapeRotationLocked',
+    'edit.shape-locked',
+    'A selected shape is locked against rotation in the file. Remove the lock in the file first.',
+  ],
+  [
     'disabled.sizeLocked',
     'edit.picture-locked',
     'The picture is locked against resizing in the file. Remove the lock in the file first.',
