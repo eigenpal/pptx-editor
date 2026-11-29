@@ -43,6 +43,7 @@ import { withHalos } from './surface-halo.ts';
 import { hitItem, inMultiple, inText, onBorder } from './surface-hit.ts';
 import { diagramPress } from './surface-diagram.ts';
 import { CaretScroll, fitZoom, outsideVeil } from './surface-view.ts';
+import { WheelPager } from './surface-wheel.ts';
 import { WorkArea } from './surface-work-area.ts';
 import { DEFAULT_SLIDE } from './loading.ts';
 import { clampZoom, wheelZoomFactor } from './zoom.ts';
@@ -94,6 +95,8 @@ export interface SurfaceHost extends SurfaceInputHost, CanvasNameHost, Compositi
   /** True while the zoom follows the window (`setZoom('fit')`). */
   fitting?(): boolean;
   slideCount(): number;
+  /** Show the next (1) or the previous (-1) slide, if there is one. */
+  turnSlide?(step: 1 | -1): void;
   /** Whether drags snap to smart guides (View > Smart guides). */
   smartGuides(): boolean;
   /** True while the format painter is on: the pointer shows the brush, and clicks never drag. */
@@ -168,6 +171,7 @@ export class SlideSurface {
   /** Scrolls the caret into view when a key moves it (`CaretScroll`). */
   readonly #caretScroll: CaretScroll;
   readonly #workArea: WorkArea; // Room for shapes past the slide edge, and the scroll.
+  readonly #pager: WheelPager; // The wheel turns slides when the canvas cannot scroll.
   /** The presses of a multi-click: their count, time, and place. */
   #presses = new PressCounter();
 
@@ -207,6 +211,7 @@ export class SlideSurface {
     this.#reach = new paint.WindowReach(doc.defaultView, EMU_PER_PX, shown, () => this.render());
     this.#caretScroll = new CaretScroll(host, this.#stage, this.root);
     this.#workArea = new WorkArea(host, this.#stage, this.root);
+    this.#pager = new WheelPager(host, (step) => this.editor.turnSlide?.(step));
     this.#stage.append(this.#cursor.element, this.#overlay, this.#input);
     this.root.append(this.#stage, this.#live);
     host.append(this.root);
@@ -978,7 +983,10 @@ export class SlideSurface {
   };
 
   #onWheel = (e: WheelEvent): void => {
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (!e.ctrlKey && !e.metaKey) {
+      if (!this.#pressed && this.#pager.wheel(e)) e.preventDefault();
+      return;
+    }
     e.preventDefault();
     this.zoomBy(wheelZoomFactor(e.deltaY, e.deltaMode), e.clientX, e.clientY);
   };

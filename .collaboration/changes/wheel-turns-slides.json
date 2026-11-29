@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "A vertical wheel gesture on a slide canvas without vertical scroll selects the next or the previous slide through selectSlide, as the slide rail does. This changes local navigation only. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": ["packages/core/src/editor/__tests__/surface-wheel.test.ts"]
+}

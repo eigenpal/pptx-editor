@@ -112,6 +112,11 @@ Node ids are unique in one part only. A layout or master shape can have the node
 - **WHEN** a collaborator removes a selected slide shape whose node id is also the node id of a layout shape
 - **THEN** the selection clears, and no mark shows on the layout shape
 
+#### Scenario: The wheel turns slides on a canvas that cannot scroll
+
+- **WHEN** the slide canvas has no vertical scroll, as at the fit zoom, and the user turns the mouse wheel or swipes vertically on a trackpad without Ctrl or Cmd
+- **THEN** the editor shows the next slide for a scroll down and the previous slide for a scroll up, one slide for each 100 px of scroll (one mouse notch), at most one slide in 100 ms, and a canvas that scrolls keeps the wheel for its scroll
+
 ### Requirement: Shape drags write once
 
 A pointer drag that moves, resizes, or rotates shapes, or moves a line end, SHALL change the deck once, on release. While the pointer moves, the editor SHALL show a preview and SHALL NOT write to the store.
