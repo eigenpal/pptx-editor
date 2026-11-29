@@ -135,6 +135,16 @@ describe('typing groups by word', () => {
     expect(g.typing('n', 'two')).not.toBe(a);
   });
 
+  test('a word with an apostrophe or a decimal point stays one word', () => {
+    for (const typed of ["don't stop", '3.14 pi', 'e.g. this']) {
+      const g = new EditorHistoryGroups();
+      const tokens = [...typed].map((ch) => g.typing('n', ch));
+      const space = typed.indexOf(' ');
+      expect(new Set(tokens.slice(0, space + 1)).size).toBe(1);
+      expect(tokens[space + 1]).not.toBe(tokens[space]);
+    }
+  });
+
   test('the first word joins a burst that starts with whitespace or punctuation', () => {
     const g = new EditorHistoryGroups();
     const a = g.typing('n', ',');

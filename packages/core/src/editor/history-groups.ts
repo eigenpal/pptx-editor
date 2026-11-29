@@ -27,10 +27,10 @@ export class EditorHistoryGroups {
   #typing: {
     readonly nodeId: string;
     readonly token: StoreHistoryGroup;
-    // Whether the burst holds a word, and whether it ends in one: a word typed after it then
-    // continues that word.
+    // Whether the burst holds a word, and the end of the text typed in it: the context that
+    // tells whether new text continues the last word (`don` + `'t`, `3.` + `14`).
     readonly hasWord: boolean;
-    readonly inWord: boolean;
+    readonly tail: string;
   } | null = null;
   #nudge: StoreHistoryGroup | null = null;
   #drag: Drag = NO_DRAG;
@@ -77,18 +77,22 @@ export class EditorHistoryGroups {
    * burst that already holds a word. One undo then removes one word with the spaces and
    * punctuation typed after it (the maintained presentation-editing spec, "Undo typing"). The
    * first word joins the burst, so a replace and the word typed over it stay one step. Words
-   * are Unicode word segments (`segmentWords`), the same segments a double click selects.
+   * are Unicode word segments (`segmentWords`), the same segments a double click selects. They
+   * are read with the text typed just before `data`, so a word with an apostrophe or a decimal
+   * point (`don't`, `3.14`) stays one word.
    */
   typing(nodeId: string, data = ''): StoreHistoryGroup {
-    const segments = segmentWords(data);
-    const startsWord = segments[0]?.wordLike === true;
-    const last = segments.at(-1);
-    const inWord = last?.wordLike === true;
-    const t = this.#typing;
-    const joins = t?.nodeId === nodeId && (t.inWord || !startsWord || !t.hasWord);
+    const t = this.#typing?.nodeId === nodeId ? this.#typing : null;
+    const tail = t?.tail ?? '';
+    const text = tail + data;
+    // The segments of `data`, read with the text typed before it.
+    const segments = segmentWords(text).filter((s) => s.utf16To > tail.length);
+    const first = segments[0];
+    const startsWord = first?.wordLike === true && first.utf16From >= tail.length;
+    const joins = t !== null && (!startsWord || !t.hasWord);
     const token = joins ? t.token : Symbol('typing');
     const hasWord = (joins && t.hasWord) || segments.some((s) => s.wordLike);
-    this.#typing = { nodeId, token, hasWord, inWord };
+    this.#typing = { nodeId, token, hasWord, tail: tailOf(text) };
     return token;
   }
 
@@ -128,4 +132,16 @@ export function nextPasteSeries(command: EditorCommand, series: PasteSeries): Pa
   if (command.type !== 'paste') return series;
   const count = command.payload === series.payload ? series.count + 1 : 1;
   return { payload: command.payload, count };
+}
+
+// Enough context for the word rules (UAX #29) and for dictionary segmentation of a short phrase.
+const TAIL = 32;
+
+/** The last `TAIL` code units of `text`, not starting inside a surrogate pair. */
+function tailOf(text: string): string {
+  if (text.length <= TAIL) return text;
+  let from = text.length - TAIL;
+  const unit = text.charCodeAt(from);
+  if (unit >= 0xdc00 && unit <= 0xdfff) from += 1;
+  return text.slice(from);
 }

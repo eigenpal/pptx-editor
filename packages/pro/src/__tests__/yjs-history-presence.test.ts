@@ -177,6 +177,31 @@ describe('collaboration-owned undo', () => {
     expect(a.editor.exec({ type: 'undo' }).ok).toBe(false);
   });
 
+  test('typed words undo one at a time and keep concurrent peer typing in the same paragraph', async () => {
+    const { a, b, sync } = await pair();
+    const at = (e: PptxEditorInstance, offset: number) => {
+      const anchor = { paragraph: 0, offset };
+      e.setSelection({ kind: 'text', nodeId: shapes(e)[0].id, anchor, focus: anchor });
+    };
+    sync.pause();
+    at(a.editor, 5);
+    for (const ch of ' big world') expect(a.editor.input('text', ch).ok).toBe(true);
+    at(b.editor, 0);
+    for (const ch of 'Hi ') expect(b.editor.input('text', ch).ok).toBe(true);
+    sync.flush();
+    expect(texts(b.editor)[0]).toBe('Hi Hello big world');
+    // One undo removes one word that A typed; the text that B typed stays.
+    // Yjs merges A's adjacent characters into one item: the undo reads only its own word.
+    const steps: string[] = [];
+    while (a.editor.exec({ type: 'undo' }).ok) steps.push(texts(b.editor)[0]);
+    expect(steps).toEqual(['Hi Hello big ', 'Hi Hello']);
+    expect(a.editor.exec({ type: 'redo' }).ok).toBe(true);
+    expect(texts(a.editor)[0]).toBe('Hi Hello big ');
+    expect(a.editor.exec({ type: 'redo' }).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('Hi Hello big world');
+    expect(fingerprint(a.editor)).toBe(fingerprint(b.editor));
+  });
+
   test("a peer's edit in the middle of a gesture does not split the gesture's undo step", async () => {
     const { a, b } = await pair();
     const drag = Symbol('drag');

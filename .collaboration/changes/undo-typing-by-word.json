@@ -1,0 +1,12 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Local typing starts a new history group for each word, so each word is its own local undo step. A collaboration undo of typing now reads only the characters that its own step inserted, also when Yjs merges them into one item with an older step. This changes which local characters one undo removes. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/editor/__tests__/history-groups.test.ts",
+    "packages/core/src/editor/__tests__/replacement-text.test.ts",
+    "packages/pro/src/__tests__/yjs-history-presence.test.ts"
+  ]
+}
