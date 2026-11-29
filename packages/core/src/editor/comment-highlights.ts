@@ -17,7 +17,7 @@
 // slide paint, thumbnails, the slide show, exports, and saved files never show it.
 
 import type { CommentThread, EditorSelection } from '../contracts/index.ts';
-import { paintedLayout, paintedLines, type LayoutItem, type SlideLayout } from '../layout/index.ts';
+import { paintedLines, type LayoutItem, type SlideLayout } from '../layout/index.ts';
 import { SVG_NS } from '../output/index.ts';
 import { findItem } from '../automation/commands/placement.ts';
 import { comparePoints } from '../automation/commands/text-model.ts';
@@ -156,7 +156,7 @@ export function commentHighlights(
       // A shape that the selection does not edit bands only the text that paints.
       const shown =
         item.kind === 'shape' && item.text && editedText(sel) !== item.element.nodeId
-          ? { ...item, text: paintedLayout(item.text) }
+          ? { ...item, text: { ...item.text, lines: paintedLines(item.text) } }
           : item;
       const g = band(doc, shown, anchor, px);
       if (!g) continue;

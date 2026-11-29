@@ -5,13 +5,19 @@
 
 import type { BodyProps } from './types.ts';
 
-/** The overflow fields of a body, from `read`, which gives an attribute's value. */
+/**
+ * The overflow fields of a body, from `read`, which gives an attribute's value along the
+ * placeholder chain, and `own`, which reads the body's own `a:bodyPr` only.
+ */
 export function textOverflowOf(
-  read: (name: string) => string | undefined
-): Pick<BodyProps, 'vertOverflow' | 'horzOverflow'> {
+  read: (name: string) => string | undefined,
+  own: (name: string) => string | undefined = read
+): Pick<BodyProps, 'vertOverflow' | 'vertOverflowInherited' | 'horzOverflow'> {
   const vert = read('vertOverflow');
+  const cut = vert === 'clip' || vert === 'ellipsis';
   return {
-    ...(vert === 'clip' || vert === 'ellipsis' ? { vertOverflow: vert } : {}),
+    ...(cut ? { vertOverflow: vert } : {}),
+    ...(cut && own('vertOverflow') === undefined ? { vertOverflowInherited: true as const } : {}),
     ...(read('horzOverflow') === 'clip' ? { horzOverflow: 'clip' as const } : {}),
   };
 }

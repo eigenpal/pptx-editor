@@ -984,7 +984,8 @@ export function layoutTextOn(
     runs: line.runs.map((run) => shapeRtlRun(run, measurer)),
   }));
   // A fit check reads the height only: its layout needs no overflow.
-  const overflow = untilOverflow ? undefined : textOverflow(bp, outLines, outerH, colW, measurer);
+  const frameSize = { height: outerH, contentHeight, columnWidth: colW };
+  const overflow = untilOverflow ? undefined : textOverflow(bp, outLines, frameSize, measurer);
   return {
     box: frame,
     rotation,

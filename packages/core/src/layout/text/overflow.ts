@@ -5,6 +5,7 @@
 // result (`paintedLines`, `textClip`), so both draw the same lines.
 
 import type { BodyProps } from '../../cascade/index.ts';
+import { anchorOffset, shiftLines } from './anchor.ts';
 import { placeColumn } from './line-metrics.ts';
 import type { ResolvedFace, TextMeasurer } from './measurer.ts';
 import type { GlyphRun, Line, TextLayout } from './text-layout.ts';
@@ -21,29 +22,50 @@ const UNCLIPPED = 1e9;
 export interface TextOverflow {
   /** The text is cut off at the left and right edges of the frame (`horzOverflow="clip"`). */
   readonly clipX: boolean;
-  /** The text is cut off at the top and bottom edges of the frame (`vertOverflow="clip"`). */
+  /**
+   * The text is cut off at the top and bottom edges of the frame: a `vertOverflow` value that
+   * the body inherits from a layout or master placeholder.
+   */
   readonly clipY: boolean;
   /**
-   * The lines that paint, when `vertOverflow="ellipsis"` hides lines that do not fit: the
-   * lines inside the text area, the last of them marked with an ellipsis. `TextLayout.lines`
-   * keeps every line, for the caret and the selection.
+   * The lines that paint, when the body's own `vertOverflow` (`clip` or `ellipsis`) hides lines
+   * that do not fit: the first lines that fit, anchored as a block, the last of them marked
+   * with an ellipsis for `ellipsis`. `TextLayout.lines` keeps every line, for the caret and the
+   * selection.
    */
   readonly painted?: readonly Line[];
 }
 
+/** The size of the frame that the lines lay out in, EMU. */
+export interface OverflowFrame {
+  /** The frame's height (its width for text in the turned frame). */
+  readonly height: number;
+  /** The height of the laid-out text that anchoring placed, insets excluded. */
+  readonly contentHeight: number;
+  /** The width of one column. */
+  readonly columnWidth: number;
+}
+
 /**
- * The overflow of laid-out lines in a frame of `frameHeight` (EMU), with `body`'s insets in the
- * frame (`frameInsets`) and columns `columnWidth` wide. Undefined when all text paints and
- * nothing clips.
+ * The overflow of laid-out lines in `frame`, with `body`'s insets in the frame
+ * (`frameInsets`). Undefined when all text paints and nothing clips.
+ *
+ * Reference PDFs of `text-overflow` show two behaviors. A body whose own `a:bodyPr` sets
+ * `vertOverflow="clip"` or `"ellipsis"` shows only whole lines: the first lines whose height
+ * fits the text area (the frame less its insets), anchored as a block by `anchor`; `ellipsis`
+ * ends the last of them with "…" after its last character. A value inherited from a layout or
+ * master placeholder keeps the anchor of all the lines and cuts the text at the frame edge,
+ * with no ellipsis, for both values. `horzOverflow="clip"` cuts the text at the frame's left
+ * and right edges.
  * @internal
  */
 export function textOverflow(
   body: BodyProps,
   lines: readonly Line[],
-  frameHeight: number,
-  columnWidth: number,
+  frame: OverflowFrame,
   measurer: TextMeasurer
 ): TextOverflow | undefined {
+  const { height, contentHeight, columnWidth } = frame;
   // The left and right edges of a line's column. An unwrapped line has none: the ellipsis
   // follows it.
   const columnOf = (line: Line): Column => {
@@ -52,14 +74,13 @@ export function textOverflow(
     return [left, left + columnWidth];
   };
   const clipX = body.horzOverflow === 'clip';
-  const clipY = body.vertOverflow === 'clip';
-  // Mirrored vertical text (`columnLines`) places its lines from the other side of the frame.
-  const mirrored = body.vert === 'wordArtVert' || body.vert === 'mongolianVert';
-  const [top, bottom] = mirrored ? [body.bIns, body.tIns] : [body.tIns, body.bIns];
+  const inherited = !!body.vertOverflow && !!body.vertOverflowInherited;
+  const clipY = inherited;
+  const inner = Math.max(0, height - body.tIns - body.bIns);
+  const shown =
+    body.vertOverflow && !inherited ? fittingLines(body, lines, inner, contentHeight) : undefined;
   const painted =
-    body.vertOverflow === 'ellipsis'
-      ? ellipsize(lines, top, frameHeight - bottom, columnOf, measurer)
-      : undefined;
+    shown && body.vertOverflow === 'ellipsis' ? markLast(shown, columnOf, measurer) : shown;
   if (!clipX && !clipY && !painted) return undefined;
   return { clipX, clipY, ...(painted ? { painted } : {}) };
 }
@@ -77,32 +98,62 @@ const isText = (r: GlyphRun): boolean => r.kind === 'text' && !r.picture;
 const showsText = (l: Line): boolean => l.runs.some((r) => isText(r) && /[^ \t\n\v]/.test(r.text));
 
 /**
- * The lines that show with `vertOverflow="ellipsis"`, or undefined when every line fits. A line
- * fits when its line box is inside the text area, from `top` to `bottom` (the frame less its
- * insets). Lines keep their anchored places. The last line that shows a character ends with an
- * ellipsis, which marks that there is text that is not visible (20.1.10.84): an empty line after
- * it shows nothing to mark. When no line fits, the first line shows, so the text is never
- * wholly gone.
+ * The lines that show when the body's own `vertOverflow` hides the lines that do not fit, or
+ * undefined when every line fits. A single column shows its first lines whose height fits the
+ * text area (`inner`), as a block anchored by `anchor`; the first line shows when none fits.
+ * Columns and mirrored vertical text keep their places and show the lines inside the text area.
  */
-function ellipsize(
+function fittingLines(
+  body: BodyProps,
   lines: readonly Line[],
-  top: number,
-  bottom: number,
+  inner: number,
+  contentHeight: number
+): Line[] | undefined {
+  if (lines.length === 0) return undefined;
+  const mirrored = body.vert === 'wordArtVert' || body.vert === 'mongolianVert';
+  if (body.numCol > 1 || mirrored) {
+    // Mirrored text places its lines from the other side of the frame (`columnLines`).
+    const top = mirrored ? body.bIns : body.tIns;
+    const end = top + inner;
+    const fits = (l: Line): boolean =>
+      l.top >= top - FIT_TOLERANCE && l.top + l.height <= end + FIT_TOLERANCE;
+    if (lines.every(fits)) return undefined;
+    const kept = lines.filter(fits);
+    return kept.length > 0 ? kept : [lines[0]];
+  }
+  // The places before anchoring: anchoring moved every line by `shift`.
+  const shift = body.tIns + anchorOffset(body.anchor, inner, contentHeight);
+  let count = 0;
+  while (
+    count < lines.length &&
+    lines[count].top - shift + lines[count].height <= inner + FIT_TOLERANCE
+  )
+    count += 1;
+  if (count === lines.length) return undefined;
+  const n = Math.max(1, count);
+  const block = lines[n - 1].top - shift + lines[n - 1].height;
+  const dy = body.tIns + anchorOffset(body.anchor, inner, block) - shift;
+  const kept = lines.slice(0, n);
+  return dy === 0 ? kept : shiftLines(kept, dy);
+}
+
+/**
+ * `lines` with an ellipsis at the end of the last line that shows a character. It marks that
+ * there is text that is not visible (20.1.10.84): an empty line after it shows nothing to mark.
+ */
+function markLast(
+  lines: readonly Line[],
   columnOf: (line: Line) => Column,
   measurer: TextMeasurer
-): Line[] | undefined {
-  const fits = (l: Line): boolean =>
-    l.top >= top - FIT_TOLERANCE && l.top + l.height <= bottom + FIT_TOLERANCE;
-  if (lines.every(fits)) return undefined;
-  const shown = lines.filter(fits);
-  if (shown.length === 0 && lines.length > 0) shown.push(lines[0]);
-  let last = shown.length - 1;
-  while (last >= 0 && !showsText(shown[last])) last -= 1;
+): Line[] {
+  const out = [...lines];
+  let last = out.length - 1;
+  while (last >= 0 && !showsText(out[last])) last -= 1;
   if (last >= 0) {
-    const [left, right] = columnOf(shown[last]);
-    shown[last] = withEllipsis(shown[last], left, right, measurer);
+    const [left, right] = columnOf(out[last]);
+    out[last] = withEllipsis(out[last], left, right, measurer);
   }
-  return shown;
+  return out;
 }
 
 /**
@@ -240,8 +291,8 @@ function ellipsisAdvance(face: ResolvedFace, sizePt: number, measurer: TextMeasu
 }
 
 /**
- * The lines that paint: with an ellipsis, the lines that fit; with a vertical clip, the lines
- * that reach into the frame. Every line otherwise.
+ * The lines that show: with the body's own `vertOverflow`, the lines that fit; with an
+ * inherited one, the lines that reach into the frame. Every line otherwise.
  * @internal
  */
 export function paintedLines(layout: TextLayout): readonly Line[] {
@@ -274,8 +325,9 @@ export function textClip(
 }
 
 /**
- * `layout` as paint draws it: its painted lines (`paintedLines`) in place of all its lines.
- * Its `overflow` stays, for the clip (`textClip`).
+ * `layout` as paint draws it: the lines that show (`paintedLines`) in place of all its lines.
+ * A line that an inherited value cuts paints whole, and the clip (`textClip`) hides its cut
+ * part. Its `overflow` stays, for the clip.
  * @internal
  */
 export function paintedLayout(layout: TextLayout): TextLayout {

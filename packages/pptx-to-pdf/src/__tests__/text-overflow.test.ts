@@ -54,12 +54,14 @@ describe('text overflow in the PDF', () => {
     for (let i = 1; i <= 8; i += 1) expect(text).toContain(`Row ${i} words`);
   });
 
-  test('clip cuts the text to the frame and leaves out the lines below it', async () => {
+  test('own clip draws the whole lines that fit and leaves out the others', async () => {
     const plain = await page('');
     const clipped = await page(' vertOverflow="clip"');
-    expect(clipped.clips).toBe(plain.clips + 1);
+    // Whole lines only: no line is cut, so no clip path is needed.
+    expect(clipped.clips).toBe(plain.clips);
     expect(clipped.text).toContain('Row 1 words');
     expect(clipped.text).not.toContain('Row 8 words');
+    expect(clipped.text).not.toContain('\u2026');
   });
 
   test('horzOverflow clip cuts the text at the sides of the frame', async () => {
@@ -73,7 +75,7 @@ describe('text overflow in the PDF', () => {
       '<a:effectLst><a:outerShdw blurRad="0" dist="38100" dir="2700000" algn="tl" rotWithShape="0">' +
       '<a:srgbClr val="000000"><a:alpha val="50000"/></a:srgbClr></a:outerShdw></a:effectLst>';
     const plain = await page('', shadow);
-    const clipped = await page(' vertOverflow="clip"', shadow);
+    const clipped = await page(' horzOverflow="clip"', shadow);
     // One clip for the text, and one for its silhouette, which the shadow fills.
     expect(clipped.clips).toBe(plain.clips + 2);
   });

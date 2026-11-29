@@ -69,19 +69,13 @@ function verticalSlide(): FixtureSlide {
 /** Horizontal overflow: unwrapped lines, a long word, both axes, and wrapped prose with an ellipsis. */
 function horizontalSlide(): FixtureSlide {
   const noWrap = (attrs: string): string => body(attrs).replace('wrap="square"', 'wrap="none"');
-  const centered = '<a:pPr algn="ctr"/>';
   return {
     layout: 'blank',
     shapes:
-      // Unwrapped lines wider than the shape: clipped and not clipped.
-      box({ id: 2, x: 0.4, y: 0.4, cx: 2.6, cy: 1.4, text: lines('Hclip unwrapped long', 3, 16), bodyPr: noWrap(' horzOverflow="clip"') }) +
+      // Unwrapped lines wider than the shape, not clipped.
       box({ id: 3, x: 0.4, y: 2.3, cx: 2.6, cy: 1.4, text: lines('Hover unwrapped long', 3, 16), bodyPr: noWrap(' horzOverflow="overflow"') }) +
-      // Centered unwrapped lines spill on both sides; clip cuts both sides.
-      box({ id: 4, x: 5.4, y: 0.4, cx: 2.4, cy: 1.4, text: para(r('Centered clipped line spills both ways', 16), centered) + para(r('Second centered clipped row', 16), centered), bodyPr: noWrap(' horzOverflow="clip" anchor="ctr"') }) +
       // One word wider than the shape: it does not fit into a line.
       box({ id: 5, x: 9.2, y: 0.4, cx: 2.2, cy: 1.4, text: para(r('Wide', 18)) + para(r('Incomprehensibilities', 28)), bodyPr: body(' horzOverflow="clip"') }) +
-      // Both axes clip.
-      box({ id: 6, x: 5.4, y: 2.3, cx: 2.4, cy: 1.2, text: lines('Both clipped axes row', 5, 16), bodyPr: noWrap(' horzOverflow="clip" vertOverflow="clip"') }) +
       // Unwrapped lines with an ellipsis.
       box({ id: 7, x: 9.2, y: 2.3, cx: 2.6, cy: 1.2, text: lines('Ellipsis unwrapped row', 5, 16), bodyPr: noWrap(' vertOverflow="ellipsis"') }) +
       // Wrapped prose with an ellipsis: the last line that fits ends inside the paragraph.
@@ -90,6 +84,26 @@ function horizontalSlide(): FixtureSlide {
       box({ id: 9, x: 4.6, y: 4.4, cx: 3.6, cy: 1.5, text: para(r(PROSE.replace('Several', 'Many'), 16, 'Liberation Sans')), bodyPr: body(' anchor="ctr" vertOverflow="ellipsis"', [0, 0, 0, 0]) }) +
       // Wrapped prose that is clipped, bottom anchor, large insets.
       box({ id: 10, x: 8.8, y: 4.4, cx: 3.6, cy: 1.8, text: para(r(PROSE.replace('Several', 'Some'), 16, 'Liberation Serif')), bodyPr: body(' anchor="b" vertOverflow="clip"', [0.3, 0.35, 0.3, 0.4]) }),
+  };
+}
+
+/**
+ * Horizontal clips, on a slide of their own: each cuts through its lines. A clip keeps the cut
+ * text in a reference PDF's text layer, and a browser's print leaves the hidden glyphs out, so
+ * the editor lane checks these lines by pixels (a known gap of this slide).
+ */
+function horizontalClipSlide(): FixtureSlide {
+  const noWrap = (attrs: string): string => body(attrs).replace('wrap="square"', 'wrap="none"');
+  const centered = '<a:pPr algn="ctr"/>';
+  return {
+    layout: 'blank',
+    shapes:
+      // Unwrapped lines wider than the shape: clip cuts them at the frame's right edge.
+      box({ id: 2, x: 0.4, y: 0.4, cx: 2.6, cy: 1.4, text: lines('Hclip unwrapped long', 3, 16), bodyPr: noWrap(' horzOverflow="clip"') }) +
+      // Centered unwrapped lines spill on both sides; clip cuts both sides.
+      box({ id: 3, x: 5.4, y: 0.4, cx: 2.4, cy: 1.4, text: para(r('Centered clipped line spills both ways', 16), centered) + para(r('Second centered clipped row', 16), centered), bodyPr: noWrap(' horzOverflow="clip" anchor="ctr"') }) +
+      // Both axes clip: whole lines that fit, cut at the sides.
+      box({ id: 4, x: 5.4, y: 2.3, cx: 2.4, cy: 1.2, text: lines('Both clipped axes row', 5, 16), bodyPr: noWrap(' horzOverflow="clip" vertOverflow="clip"') }),
   };
 }
 
@@ -112,20 +126,23 @@ function transformSlide(): FixtureSlide {
 }
 
 /** A layout body placeholder with its own overflow values. */
-const layoutPlaceholder = (id: number, idx: number, x: number, attrs: string): string =>
+const layoutPlaceholder = (id: number, idx: number, x: number, attrs: string, cy = 1.2): string =>
   `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Text Placeholder ${id}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>` +
   `<p:nvPr><p:ph type="body" idx="${idx}"/></p:nvPr></p:nvSpPr>` +
-  `<p:spPr><a:xfrm><a:off x="${Math.round(x * IN)}" y="${Math.round(0.6 * IN)}"/><a:ext cx="${Math.round(3.6 * IN)}" cy="${Math.round(1.6 * IN)}"/></a:xfrm>` +
+  `<p:spPr><a:xfrm><a:off x="${Math.round(x * IN)}" y="${Math.round(0.6 * IN)}"/><a:ext cx="${Math.round(3.6 * IN)}" cy="${Math.round(cy * IN)}"/></a:xfrm>` +
   `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${solid(FILLS[idx % FILLS.length])}${OUTLINE}</p:spPr>` +
   `<p:txBody><a:bodyPr${attrs}><a:noAutofit/></a:bodyPr><a:lstStyle>` +
-  '<a:lvl1pPr marL="0" indent="0"><a:buNone/><a:defRPr sz="1600"/></a:lvl1pPr></a:lstStyle>' +
+  // Wide paragraph gaps: each frame edge falls between two lines, so every line is wholly in
+  // or wholly out of the frame, and no glyph is cut.
+  '<a:lvl1pPr marL="0" indent="0"><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="2400"/></a:spcBef>' +
+  '<a:buNone/><a:defRPr sz="1600"/></a:lvl1pPr></a:lstStyle>' +
   '<a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>';
 
 const LAYOUTS: readonly FixtureLayout[] = [
   {
     name: 'Overflow Placeholders',
     shapes:
-      layoutPlaceholder(2, 10, 0.4, ' vertOverflow="ellipsis"') +
+      layoutPlaceholder(2, 10, 0.4, ' vertOverflow="ellipsis"', 1.08) +
       layoutPlaceholder(3, 11, 4.8, ' anchor="ctr" vertOverflow="clip"') +
       layoutPlaceholder(4, 12, 9.2, ' vertOverflow="clip"'),
   },
@@ -173,5 +190,5 @@ function inheritedSlide(): FixtureSlide {
 }
 
 export function textOverflowDeck(): FixtureOptions {
-  return { layouts: LAYOUTS, slides: [verticalSlide(), horizontalSlide(), transformSlide(), inheritedSlide()] };
+  return { layouts: LAYOUTS, slides: [verticalSlide(), horizontalSlide(), transformSlide(), inheritedSlide(), horizontalClipSlide()] };
 }

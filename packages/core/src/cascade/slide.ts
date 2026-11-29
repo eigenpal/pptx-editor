@@ -154,7 +154,7 @@ function nonVisualProps(el: Element): Element | undefined {
   return child(nv, { ns, local: 'cNvPr' });
 }
 
-function readBodyProps(chain: readonly Element[]): BodyProps {
+function readBodyProps(chain: readonly Element[], own?: Element): BodyProps {
   const pick = (name: string): string | undefined => {
     for (let i = chain.length - 1; i >= 0; i -= 1) {
       const v = attr(chain[i], name);
@@ -207,7 +207,7 @@ function readBodyProps(chain: readonly Element[]): BodyProps {
     spcCol: Math.max(0, num('spcCol', 0)),
     autofit,
     spcFirstLastPara: pick('spcFirstLastPara') === '1',
-    ...textOverflowOf(pick), // Inherited along the placeholder chain.
+    ...textOverflowOf(pick, (name) => attr(own, name)),
     ...(warp ? { warp } : {}),
   };
 }
@@ -303,7 +303,8 @@ function resolveText(
         })
       )
   );
-  return { ...(txBody ? { nodeId: txBody.id } : {}), body: readBodyProps(bodyChain), paragraphs };
+  const body = readBodyProps(bodyChain, ownBody);
+  return { ...(txBody ? { nodeId: txBody.id } : {}), body, paragraphs };
 }
 
 function styleFontRef(style: Element | undefined, scope: SlideScope): FontRef | undefined {

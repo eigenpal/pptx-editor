@@ -85,10 +85,15 @@ export function columnLines(lines: readonly Line[], vert: string, frameHeight: n
 
 /**
  * Whether a body's lines do not depend on its box height: not laid out in the swapped frame,
- * one column (columns flow by height), and no ellipsis (the lines that show depend on it).
+ * one column (columns flow by height), and no own `vertOverflow` (the lines that show depend
+ * on it).
  */
 export function heightIndependent(body: BodyProps): boolean {
-  return body.numCol <= 1 && !ROTATED_VERT.has(body.vert) && body.vertOverflow !== 'ellipsis';
+  return (
+    body.numCol <= 1 &&
+    !ROTATED_VERT.has(body.vert) &&
+    (!body.vertOverflow || !!body.vertOverflowInherited)
+  );
 }
 
 /**

@@ -140,6 +140,11 @@ describe('text overflow: parse', () => {
     expect(body(1)?.anchor).toBe('ctr');
     // The slide sets `overflow`: the layout's `clip` does not apply.
     expect(body(2)?.vertOverflow).toBeUndefined();
+    // The values come from the layout, not from the slide's own `a:bodyPr`.
+    expect(body(0)?.vertOverflowInherited).toBe(true);
+    expect(body(1)?.vertOverflowInherited).toBe(true);
+    const own = resolveSlide(deck, 0)!.elements[3];
+    expect(own.kind === 'shape' && own.text?.body.vertOverflowInherited).toBeUndefined();
   });
 
   test('a table cell reads a:tcPr@horzOverflow', () => {
@@ -162,50 +167,42 @@ describe('text overflow: layout', () => {
     }
   });
 
-  test('clip cuts the text at the top and bottom of the frame, not at its sides', () => {
-    for (const id of [5, 6, 7]) {
-      const t = textOf(layout, id);
+  // Reference PDF of `text-overflow`, slide 1: with its own `clip` or `ellipsis`, each anchor
+  // shows lines 1 to 3, whole, as a block anchored in the text area; nothing cuts a line.
+  test('own clip shows the first lines that fit, as a block anchored in the text area', () => {
+    const [CLt, CLctr, CLb] = [5, 6, 7].map((id) => textOf(layout, id));
+    for (const t of [CLt, CLctr, CLb]) {
       expect(t.lines).toHaveLength(6);
-      expect(t.overflow).toEqual({ clipX: false, clipY: true });
-      const clip = textClip(t)!;
-      expect([clip.y, clip.height]).toEqual([0, t.box.height]);
-      expect(clip.x).toBeLessThan(-t.box.width);
-      // A line wholly outside the frame does not paint.
-      for (const l of paintedLines(t)) {
-        expect(l.top).toBeLessThan(t.box.height);
-        expect(l.top + l.height).toBeGreaterThan(0);
-      }
+      expect(t.overflow?.clipY).toBe(false);
+      expect(textClip(t)).toBeUndefined();
+      const painted = paintedLines(t);
+      expect(painted.map((l) => l.paragraph)).toEqual([0, 1, 2]);
+      const [top, bottom] = inner(t, 0.2, 0.3);
+      expect(painted[0].top).toBeGreaterThanOrEqual(top - 1);
+      expect(painted.at(-1)!.top + painted.at(-1)!.height).toBeLessThanOrEqual(bottom + 1);
+      for (const l of painted) expect(lineText(l)).not.toContain(OVERFLOW_ELLIPSIS);
     }
+    // The block anchors: top at the top inset, bottom at the bottom inset, middle between.
+    const [top, bottom] = inner(CLt, 0.2, 0.3);
+    expect(paintedLines(CLt)[0].top).toBeCloseTo(top, -1);
+    const last = paintedLines(CLb).at(-1)!;
+    expect(last.top + last.height).toBeCloseTo(bottom, -1);
+    const mid = paintedLines(CLctr)[0].top;
+    expect(mid).toBeGreaterThanOrEqual(paintedLines(CLt)[0].top);
+    expect(mid).toBeLessThanOrEqual(paintedLines(CLb)[0].top);
   });
 
-  test('ellipsis paints the lines inside the text area, and marks the last one', () => {
-    const shown = [8, 9, 10].map((id) => {
+  test('own ellipsis shows the same lines and marks the last one', () => {
+    for (const id of [8, 9, 10]) {
       const t = textOf(layout, id);
-      const painted = paintedLines(t);
       // The caret still reaches every line.
       expect(t.lines).toHaveLength(6);
-      expect(painted.length).toBeGreaterThan(0);
-      expect(painted.length).toBeLessThan(6);
-      const [top, bottom] = inner(t, 0.2, 0.3);
-      for (const l of painted) {
-        expect(l.top).toBeGreaterThanOrEqual(top - 1);
-        expect(l.top + l.height).toBeLessThanOrEqual(bottom + 1);
-      }
-      const last = painted[painted.length - 1];
-      expect(lineText(last).endsWith(OVERFLOW_ELLIPSIS)).toBe(true);
+      const painted = paintedLines(t);
+      expect(painted.map((l) => l.paragraph)).toEqual([0, 1, 2]);
+      expect(lineText(painted[2]).endsWith(`line 3 text${OVERFLOW_ELLIPSIS}`)).toBe(true);
       for (const l of painted.slice(0, -1)) expect(lineText(l)).not.toContain(OVERFLOW_ELLIPSIS);
-      // Nothing clips: the lines that show fit.
       expect(textClip(t)).toBeUndefined();
-      return painted.map((l) => l.start + l.paragraph * 1000);
-    });
-    // The anchor keeps the lines in place: top shows the first lines, bottom the last ones.
-    const paragraphs = [8, 9, 10].map((id) =>
-      paintedLines(textOf(layout, id)).map((l) => l.paragraph)
-    );
-    expect(paragraphs[0][0]).toBe(0);
-    expect(paragraphs[2][paragraphs[2].length - 1]).toBe(5);
-    expect(paragraphs[1][0]).toBeGreaterThan(0);
-    expect(shown[0]).not.toEqual(shown[2]);
+    }
   });
 
   test('the ellipsis follows the last visible character in its run format', () => {
@@ -241,21 +238,16 @@ describe('text overflow: layout', () => {
   });
 
   test('horzOverflow clip cuts the left and right of the frame', () => {
-    const h = slideLayout(deck, 1);
-    for (const id of [2, 4, 5]) {
+    const h = slideLayout(deck, 4);
+    for (const id of [2, 3, 4]) {
       const t = textOf(h, id);
       const clip = textClip(t)!;
       expect([clip.x, clip.width]).toEqual([0, t.box.width]);
       expect(clip.y).toBeLessThan(-t.box.height);
     }
-    expect(textClip(textOf(h, 3))).toBeUndefined();
-    const both = textClip(textOf(h, 6))!;
-    expect(both).toEqual({
-      x: 0,
-      y: 0,
-      width: textOf(h, 6).box.width,
-      height: textOf(h, 6).box.height,
-    });
+    expect(textClip(textOf(slideLayout(deck, 1), 3))).toBeUndefined();
+    // Both axes: the own vertical clip shows whole lines (2 of 5), cut at the sides.
+    expect(paintedLines(textOf(h, 4)).map((l) => l.paragraph)).toEqual([0, 1]);
   });
 
   test('autofit shrinks first: fewer lines hide at 70 % than at 100 %', () => {
@@ -292,25 +284,41 @@ describe('text overflow: layout', () => {
     const v = slideLayout(deck, 2);
     const clip = textOf(v, 4);
     expect(clip.rotation).toBe(90);
-    expect(textClip(clip)!.height).toBe(clip.box.height);
     // The turned frame is as tall as the shape is wide.
     expect(clip.box.height).toBeCloseTo(1.4 * IN, -1);
+    // Reference PDF, slide 3: 5 of 8 lines show in each vertical shape, whole.
+    expect(paintedLines(clip)).toHaveLength(5);
     const ellipsis = textOf(v, 5);
-    expect(paintedLines(ellipsis).length).toBeLessThan(ellipsis.lines.length);
-    expect(lineText(paintedLines(ellipsis).at(-1)!).endsWith(OVERFLOW_ELLIPSIS)).toBe(true);
-    expect(textOf(v, 6).rotation).toBe(270);
+    expect(paintedLines(ellipsis)).toHaveLength(5);
+    expect(lineText(paintedLines(ellipsis).at(-1)!)).toBe(
+      `Vert ellipsis line 5 text${OVERFLOW_ELLIPSIS}`
+    );
+    // `vert270` with a middle anchor shows the first 5 lines too.
+    const turned = textOf(v, 6);
+    expect(turned.rotation).toBe(270);
+    expect(paintedLines(turned).map((l) => l.paragraph)).toEqual([0, 1, 2, 3, 4]);
   });
 
   test('a turned shape keeps its overflow: the frame turns with the shape', () => {
     const v = slideLayout(deck, 2);
-    expect(textOf(v, 2).overflow?.clipY).toBe(true);
-    expect(paintedLines(textOf(v, 3)).length).toBeLessThan(6);
+    expect(paintedLines(textOf(v, 2)).map((l) => l.paragraph)).toEqual([0, 1, 2]);
+    expect(lineText(paintedLines(textOf(v, 3)).at(-1)!)).toBe(
+      `Turned ellipsis line 3 text${OVERFLOW_ELLIPSIS}`
+    );
   });
 
-  test('a layout placeholder ellipsis and clip apply to the slide placeholder', () => {
+  // Reference PDF, slide 4: an inherited value keeps the anchor of all the lines and cuts the
+  // text at the frame edge, with no ellipsis, for `clip` and `ellipsis` alike.
+  test('a value inherited from a layout placeholder cuts at the frame and keeps the anchor', () => {
     const p = slideLayout(deck, 3);
-    expect(paintedLines(textOf(p, 2)).length).toBeLessThan(8);
-    expect(textOf(p, 3).overflow?.clipY).toBe(true);
+    for (const id of [2, 3]) {
+      const t = textOf(p, id);
+      expect(t.overflow).toEqual({ clipX: false, clipY: true });
+      expect(paintedLines(t).some((l) => lineText(l).includes(OVERFLOW_ELLIPSIS))).toBe(false);
+      expect(textClip(t)).toMatchObject({ y: 0, height: t.box.height });
+    }
+    // The middle anchor stays: lines 1 and 8 lie wholly outside the frame and paint nothing.
+    expect(paintedLines(textOf(p, 3)).map((l) => l.paragraph)).not.toContain(0);
     expect(textOf(p, 4).overflow).toBeUndefined();
   });
 
@@ -550,22 +558,21 @@ describe('text overflow: paint and editing', () => {
   const texts = (root: Element): string[] =>
     [...root.querySelectorAll('text')].map((t) => t.textContent ?? '');
 
-  test('the SVG paint cuts clipped text to a viewport and leaves out hidden lines', () => {
+  test('the SVG paint leaves out hidden lines and cuts inherited clips with a clip path', () => {
     const layout = slideLayout(deck, 0);
     const root = svgOf(layout);
-    const clips = root.querySelectorAll('[data-pptx-text-clip]');
-    expect(clips.length).toBe(3);
-    for (const c of clips) expect(c.getAttribute('overflow')).toBe('hidden');
+    expect(root.querySelectorAll('[data-pptx-text-clip]').length).toBe(0);
     const all = texts(root).join('|');
     expect(all).toContain(OVERFLOW_ELLIPSIS);
-    // Each hidden line of the top-anchored ellipsis shape is gone; its first line paints.
-    const top = textOf(layout, 8);
-    const hidden = top.lines.filter(
-      (l) => !paintedLines(top).some((p) => p.start === l.start && p.paragraph === l.paragraph)
-    );
-    expect(hidden.length).toBeGreaterThan(0);
-    for (const l of hidden) expect(all).not.toContain(lineText(l));
-    expect(all).toContain('ELt line 1 text');
+    for (const tag of ['CLt', 'CLctr', 'CLb', 'ELt', 'ELctr', 'ELb']) {
+      expect(all).toContain(`${tag} line 1 text`);
+      expect(all).not.toContain(`${tag} line 4 text`);
+    }
+    const placeholders = svgOf(slideLayout(deck, 3));
+    const clips = placeholders.querySelectorAll('[data-pptx-text-clip]');
+    // Two inherited placeholder clips and two table cells with `horzOverflow="clip"`.
+    expect(clips.length).toBe(4);
+    for (const c of clips) expect(c.getAttribute('clip-path')).toMatch(/^url\(#/);
   });
 
   test('the shape being edited paints all its lines; other shapes stay cut', () => {
