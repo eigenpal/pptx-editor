@@ -62,7 +62,7 @@ function roundTrip(e: PptxEditorInstance): void {
 }
 
 describe('text editing', () => {
-  test('typing, Enter, and Backspace edit the canonical tree and undo as one step', async () => {
+  test('typing, Enter, and Backspace edit the canonical tree and undo in two steps', async () => {
     const e = await open();
     const id = shapeId(e, 'Shape 2');
     e.setSelection({
@@ -82,11 +82,12 @@ describe('text editing', () => {
     e.input('deleteBackward');
     e.input('deleteBackward');
     expect(slideText(e)).toBe('Hello, dear world');
-    // Five intent-scoped entries: the typed word, Enter, "X", and two deletes.
-    for (let i = 0; i < 4; i += 1) e.exec({ type: 'undo' });
-    expect(slideText(e)).toBe('Hello, dear world');
+    // Two entries: the typing with its Enter, and the run of deletes.
+    e.exec({ type: 'undo' });
+    expect(slideText(e)).toBe('Hello, dearX world');
     e.exec({ type: 'undo' });
     expect(slideText(e)).toBe('Hello world');
+    expect(e.snapshot().canUndo).toBe(false);
     roundTrip(e);
   });
 

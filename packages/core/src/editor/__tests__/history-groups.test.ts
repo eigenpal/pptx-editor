@@ -6,7 +6,6 @@ import { buildPptx, para, run, shape } from '../../../../../scripts/fixtures/bui
 import { attr, elements, find, textOf, xmlPartOf, type Element } from '../../store/index.ts';
 import type { EditorSelection } from '../../contracts/index.ts';
 import { createPptxEditor, runToolbarCommand, type PptxEditorInstance } from '../index.ts';
-import { EditorHistoryGroups } from '../history-groups.ts';
 
 const IN = 914_400;
 
@@ -66,7 +65,7 @@ describe('typing burst', () => {
     expect(e.snapshot().selection).toEqual(caret(id, 5));
   });
 
-  test('a caret move or a paragraph break between characters starts a new step', async () => {
+  test('typing at another place starts a new step; a paragraph break joins the burst', async () => {
     const e = await open();
     const id = byName(e, 'T').id;
     e.setSelection(caret(id, 0));
@@ -77,94 +76,94 @@ describe('typing burst', () => {
     expect(text(e)).toBe('acb');
     expect(e.input('paragraph').ok).toBe(true);
     e.input('text', 'd');
-    expect(undoAll(e)).toBe(4);
-    expect(text(e)).toBe('');
-  });
-
-  test('a typed sentence undoes one word at a time, with the spaces after each word', async () => {
-    const e = await open();
-    const id = byName(e, 'T').id;
-    e.setSelection(caret(id, 0));
-    for (const ch of 'Hello world long line') expect(e.input('text', ch).ok).toBe(true);
     const steps: string[] = [];
     while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
-    expect(steps).toEqual(['Hello world long ', 'Hello world ', 'Hello ', '']);
-    expect(e.exec({ type: 'redo' }).ok).toBe(true);
-    expect(text(e)).toBe('Hello ');
-    expect(e.snapshot().selection).toEqual(caret(id, 6));
+    expect(steps).toEqual(['ab', '']);
   });
 
-  test('punctuation stays with its word; composed text joins the word it continues', async () => {
+  test('a sentence with pauses, words, and a line break is one step', async () => {
     const e = await open();
     const id = byName(e, 'T').id;
     e.setSelection(caret(id, 0));
-    // A composition commits its text in one input (composition.ts).
-    for (const data of ['Hi', ',', ' ', 'th', 'ere', '.']) e.input('text', data);
-    expect(text(e)).toBe('Hi, there.');
-    expect(e.exec({ type: 'undo' }).ok).toBe(true);
-    expect(text(e)).toBe('Hi, ');
+    for (const ch of 'Hello world') e.input('text', ch);
+    expect(e.input('lineBreak').ok).toBe(true);
+    for (const ch of 'long line') e.input('text', ch);
+    expect(undoAll(e)).toBe(1);
+    expect(text(e)).toBe('');
+    expect(e.exec({ type: 'redo' }).ok).toBe(true);
+    expect(e.snapshot().selection).toEqual(caret(id, 21));
+  });
+
+  test('a caret that moves away and comes back continues the burst', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection(caret(id, 0));
+    e.setSelection(caret(id, 2));
+    for (const ch of 'cd') e.input('text', ch);
+    expect(text(e)).toBe('abcd');
     expect(undoAll(e)).toBe(1);
   });
-});
 
-describe('typing groups by word', () => {
-  test('a word after whitespace or punctuation opens a new token', () => {
-    const g = new EditorHistoryGroups();
-    const tokens = [...'ab c-d'].map((ch) => g.typing('n', ch));
-    expect(new Set(tokens).size).toBe(3);
-    expect(tokens[0]).toBe(tokens[1]);
-    expect(tokens[1]).toBe(tokens[2]); // The space joins the word before it.
-    expect(tokens[3]).not.toBe(tokens[2]);
-    expect(tokens[4]).toBe(tokens[3]);
-    expect(tokens[5]).not.toBe(tokens[4]);
+  test('a selection of the shape alone keeps the burst; another selection ends it', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab') e.input('text', ch);
+    e.setSelection({ kind: 'shapes', nodeIds: [id] });
+    e.setSelection(caret(id, 2));
+    for (const ch of 'cd') e.input('text', ch);
+    e.setSelection({ kind: 'none' });
+    e.setSelection(caret(id, 4));
+    for (const ch of 'ef') e.input('text', ch);
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['abcd', '']);
   });
 
-  test('another text body, or a boundary, opens a new token', () => {
-    const g = new EditorHistoryGroups();
-    const a = g.typing('n', 'a');
-    expect(g.typing('m', 'b')).not.toBe(a);
-    const c = g.typing('m', 'c');
-    g.boundary();
-    expect(g.typing('m', 'd')).not.toBe(c);
+  test('a run of deletes is one step, apart from the typing before and after it', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'abcdef') e.input('text', ch);
+    for (let i = 0; i < 3; i += 1) expect(e.input('deleteBackward').ok).toBe(true);
+    for (const ch of 'xy') e.input('text', ch);
+    e.setSelection(caret(id, 0));
+    for (let i = 0; i < 2; i += 1) expect(e.input('deleteForward').ok).toBe(true);
+    expect(text(e)).toBe('cxy');
+    const steps: string[] = [];
+    while (e.exec({ type: 'undo' }).ok) steps.push(text(e));
+    expect(steps).toEqual(['abcxy', 'abc', 'abcdef', '']);
   });
 
-  test('text that ends in a space ends its word: the next word opens a new token', () => {
-    const g = new EditorHistoryGroups();
-    const a = g.typing('n', 'one ');
-    expect(g.typing('n', ' ')).toBe(a);
-    expect(g.typing('n', 'two')).not.toBe(a);
+  test('text typed over a range is one step with the replace', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'Start word') e.input('text', ch);
+    e.setSelection({
+      kind: 'text',
+      nodeId: id,
+      anchor: { paragraph: 0, offset: 6 },
+      focus: { paragraph: 0, offset: 10 },
+    });
+    for (const ch of 'xyz') e.input('text', ch);
+    expect(text(e)).toBe('Start xyz');
+    expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect(text(e)).toBe('Start word');
+    expect(undoAll(e)).toBe(1);
   });
 
-  test('a word with an apostrophe or a decimal point stays one word', () => {
-    for (const typed of ["don't stop", '3.14 pi', 'e.g. this']) {
-      const g = new EditorHistoryGroups();
-      const tokens = [...typed].map((ch) => g.typing('n', ch));
-      const space = typed.indexOf(' ');
-      expect(new Set(tokens.slice(0, space + 1)).size).toBe(1);
-      expect(tokens[space + 1]).not.toBe(tokens[space]);
-    }
-  });
-
-  test('one input that holds a space and a word opens a new token', () => {
-    const g = new EditorHistoryGroups();
-    const a = g.typing('n', 'hello');
-    expect(g.typing('n', ' world')).not.toBe(a);
-  });
-
-  test('a word that follows a word with no space between them joins it', () => {
-    // Dictionary segments of a word typed half way can differ from those of the whole word.
-    const g = new EditorHistoryGroups();
-    const tokens = [...'สวัสดีครับ'].map((ch) => g.typing('n', ch));
-    expect(new Set(tokens).size).toBe(1);
-  });
-
-  test('the first word joins a burst that starts with whitespace or punctuation', () => {
-    const g = new EditorHistoryGroups();
-    const a = g.typing('n', ',');
-    expect(g.typing('n', ' ')).toBe(a);
-    expect(g.typing('n', 'w')).toBe(a);
-    expect(g.typing('n', ' ')).toBe(a);
-    expect(g.typing('n', 'x')).not.toBe(a);
+  test('a format armed at the caret does not end the burst', async () => {
+    const e = await open();
+    const id = byName(e, 'T').id;
+    e.setSelection(caret(id, 0));
+    for (const ch of 'ab ') e.input('text', ch);
+    expect(e.exec({ type: 'toggleBold' }).ok).toBe(true);
+    for (const ch of 'cd') e.input('text', ch);
+    expect(text(e)).toBe('ab cd');
+    expect(undoAll(e)).toBe(1);
   });
 });
 

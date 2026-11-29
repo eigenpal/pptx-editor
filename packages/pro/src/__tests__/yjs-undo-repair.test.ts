@@ -220,10 +220,7 @@ describe('undo of a single author', () => {
     a.setSelection({ kind: 'text', nodeId: item.element.nodeId, anchor: end, focus: end });
     for (let i = 0; i < 60; i += 1) expect(a.input('text', ' more words here').ok).toBe(true);
     expect(body()).not.toBe(before);
-    // Typing undoes one word at a time: each input above is a step of its own.
-    let steps = 0;
-    while (a.exec({ type: 'undo' }).ok) steps += 1;
-    expect(steps).toBe(60);
+    expect(a.exec({ type: 'undo' }).ok).toBe(true);
     expect(fingerprint(a)).toBe(fingerprint(b));
     // The same body: the box's own `a:normAutofit`, with no scale left from the typing.
     expect(body()).toContain('<a:normAutofit/>');

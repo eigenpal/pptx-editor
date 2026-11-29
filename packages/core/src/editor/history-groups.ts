@@ -5,8 +5,14 @@
 // `packages/core/src/contracts/editor-scope.ts` and
 // `packages/core/src/editor/editor-history-group-registry.ts`. DOCX Editor commit adf0e178.
 
-import { segmentWords } from '@eigenpal/ooxml-core';
-import type { EditorCommand, HistoryGroup } from '../contracts/index.ts';
+import type {
+  EditorCommand,
+  EditorSelection,
+  HistoryGroup,
+  TextPoint,
+} from '../contracts/index.ts';
+import { comparePoints } from '../automation/commands/text-model.ts';
+import type { TextInputKind } from './text-input.ts';
 import type { PptxPackage, HistoryGroup as StoreHistoryGroup } from '../store/index.ts';
 
 /** One pointer drag: its store token, and the package when it started. */
@@ -17,6 +23,9 @@ interface Drag {
   readonly base: PptxPackage | null;
 }
 
+/** A text edit that the editor groups: typing, or deletes in one direction. */
+export type TextRunKind = 'typing' | 'deleteBackward' | 'deleteForward';
+
 const NO_DRAG: Drag = { surface: null, gesture: '', token: Symbol('drag'), base: null };
 
 /** The handles and gestures of one editor, and the store token of each. */
@@ -24,13 +33,14 @@ export class EditorHistoryGroups {
   // Handles this editor minted, by handle. A handle from another editor is not here.
   readonly #tokens = new WeakMap<HistoryGroup, StoreHistoryGroup>();
   readonly #closers = new Set<() => void>();
-  #typing: {
-    readonly nodeId: string;
+  // A typing burst or a run of deletes in one text body, and where its last edit left the
+  // caret. The next edit of the same kind that starts there continues it.
+  #run: {
+    readonly kind: TextRunKind;
+    readonly node: string;
+    readonly body: string;
+    readonly end: string;
     readonly token: StoreHistoryGroup;
-    // Whether the burst holds a word, and the end of the text typed in it: the context that
-    // tells whether new text continues the last word (`don` + `'t`, `3.` + `14`).
-    readonly hasWord: boolean;
-    readonly tail: string;
   } | null = null;
   #nudge: StoreHistoryGroup | null = null;
   #drag: Drag = NO_DRAG;
@@ -72,33 +82,60 @@ export class EditorHistoryGroups {
   }
 
   /**
-   * The token of the typing burst in `nodeId` that `data` joins. A burst in another text body
-   * starts anew, and so does a second word: a word typed after whitespace or punctuation, in a
-   * burst that already holds a word. One undo then removes one word with the spaces and
-   * punctuation typed after it (the maintained presentation-editing spec, "Undo typing"). The
-   * first word joins the burst, so a replace and the word typed over it stay one step. Words
-   * are Unicode word segments (`segmentWords`), the same segments a double click selects. They
-   * are read with the text typed just before `data`, so a word with an apostrophe or a decimal
-   * point (`don't`, `3.14`) stays one word. A word that follows another word with no whitespace
-   * or punctuation between them joins it.
+   * The token of a text edit of `kind` in the text body `body` of the shape `node`, from the
+   * caret `from` to the caret `to` (keys that compare by value). An edit that starts where the
+   * last edit of the same kind in the same body ended continues its run, so the run is one undo
+   * step. A pause, a line break, or a caret that moves away and comes back does not end a
+   * typing burst. A delete, a typing edit at another place, another text body, or another
+   * command does.
    */
-  typing(nodeId: string, data = ''): StoreHistoryGroup {
-    const t = this.#typing?.nodeId === nodeId ? this.#typing : null;
-    const tail = t?.tail ?? '';
-    const text = tail + data;
-    // The segments of `data`, read with the text typed before it. A word in `data` starts anew
-    // only after whitespace or punctuation: scripts without spaces (Thai, Chinese) segment by
-    // dictionary, and a word typed half way can read as two words.
-    const all = segmentWords(text);
-    const segments = all.filter((s) => s.utf16To > tail.length);
-    const startsWord = all.some(
-      (s, i) => s.wordLike && s.utf16From >= tail.length && i > 0 && !all[i - 1]!.wordLike
-    );
-    const joins = t !== null && (!startsWord || !t.hasWord);
-    const token = joins ? t.token : Symbol('typing');
-    const hasWord = (joins && t.hasWord) || segments.some((s) => s.wordLike);
-    this.#typing = { nodeId, token, hasWord, tail: tailOf(text) };
+  text(kind: TextRunKind, node: string, body: string, from: string, to: string): StoreHistoryGroup {
+    const r = this.#run;
+    const joins = r !== null && r.kind === kind && r.body === body && r.end === from;
+    const token = joins ? r.token : Symbol(kind);
+    this.#run = { kind, node, body, end: to, token };
     return token;
+  }
+
+  /**
+   * The token of a text edit of `kind` at the text selection `sel` that leaves the caret at
+   * `at`. Typing and line breaks are one burst, one undo step, while each edit starts where the
+   * last one ended: a pause, or a caret that moves away and comes back, does not end it. Text
+   * typed over a range starts a new burst that holds the replace. A run of deletes in one
+   * direction is one step of its own. An edit that is a step of its own (`own`: a system
+   * replacement or a break that starts a list) and a word or line delete get no token.
+   */
+  textEdit(
+    kind: TextInputKind,
+    sel: Extract<EditorSelection, { kind: 'text' }>,
+    at: TextPoint,
+    own: boolean
+  ): StoreHistoryGroup | undefined {
+    const run: TextRunKind | null = own
+      ? null
+      : kind === 'deleteBackward' || kind === 'deleteForward'
+        ? kind
+        : kind === 'text' || kind === 'paragraph' || kind === 'lineBreak'
+          ? 'typing'
+          : null;
+    if (!run || comparePoints(sel.anchor, sel.focus) !== 0) this.boundary();
+    if (!run) return undefined;
+    const body = JSON.stringify([sel.nodeId, sel.cell ?? null, sel.diagramNode ?? null]);
+    return this.text(run, sel.nodeId, body, JSON.stringify(sel.focus), JSON.stringify(at));
+  }
+
+  /**
+   * The selection changed to `next`. A caret or text range, or the run's own shape alone, keeps
+   * the text run: the next edit continues it when it starts where the run ended. Another
+   * selection ends the run. Both end the nudge series.
+   */
+  selected(next: EditorSelection): void {
+    const node = this.#run?.node;
+    const keeps =
+      next.kind === 'text' ||
+      (next.kind === 'shapes' && next.nodeIds.length === 1 && next.nodeIds[0] === node);
+    if (keeps) this.endNudges();
+    else this.boundary();
   }
 
   /** The token of consecutive nudges of one selection. */
@@ -119,12 +156,17 @@ export class EditorHistoryGroups {
     return this.#drag;
   }
 
+  /** End the nudge series: the selection moved. A text run continues where it ended. */
+  endNudges(): void {
+    this.#nudge = null;
+  }
+
   /**
-   * End the typing burst and the nudge series: the selection moved, or another command ran.
+   * End the text run and the nudge series: another command ran, or an undo or a redo.
    * The store closes its open group on its own when a command with another token commits.
    */
   boundary(nudge = true): void {
-    this.#typing = null;
+    this.#run = null;
     if (nudge) this.#nudge = null;
   }
 }
@@ -137,16 +179,4 @@ export function nextPasteSeries(command: EditorCommand, series: PasteSeries): Pa
   if (command.type !== 'paste') return series;
   const count = command.payload === series.payload ? series.count + 1 : 1;
   return { payload: command.payload, count };
-}
-
-// Enough context for the word rules (UAX #29) and for dictionary segmentation of a short phrase.
-const TAIL = 32;
-
-/** The last `TAIL` code units of `text`, not starting inside a surrogate pair. */
-function tailOf(text: string): string {
-  if (text.length <= TAIL) return text;
-  let from = text.length - TAIL;
-  const unit = text.charCodeAt(from);
-  if (unit >= 0xdc00 && unit <= 0xdfff) from += 1;
-  return text.slice(from);
 }

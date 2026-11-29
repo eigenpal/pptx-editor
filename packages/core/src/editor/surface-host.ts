@@ -177,8 +177,6 @@ export interface ShortcutHost {
   fitZoom(): void;
   /** Put the format painter or crop mode away; true when one was on. */
   cancelTools(): boolean;
-  /** Close the typing burst: the next edit is an undo step of its own. */
-  boundary(): void;
   /** Whether AutoCorrect started a list at the caret, with no change since. */
   autoListed(): boolean;
 }
@@ -223,7 +221,7 @@ export function createShortcut(h: ShortcutHost): Shortcut {
     if (selection.kind !== 'text') return;
     const item = textItemOf(h.layout(), selection);
     if (!item?.text) return;
-    h.boundary();
+    // The typing burst stays open: typing again where it ended continues it (`groups.text`).
     const vertical =
       (key === 'ArrowUp' || key === 'ArrowDown') && !(e.altKey || e.ctrlKey || e.metaKey);
     const x = !vertical

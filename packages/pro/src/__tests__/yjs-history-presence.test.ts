@@ -177,27 +177,30 @@ describe('collaboration-owned undo', () => {
     expect(a.editor.exec({ type: 'undo' }).ok).toBe(false);
   });
 
-  test('typed words undo one at a time and keep concurrent peer typing in the same paragraph', async () => {
+  test('two adjacent typing bursts undo apart and keep concurrent peer typing in the paragraph', async () => {
     const { a, b, sync } = await pair();
     const at = (e: PptxEditorInstance, offset: number) => {
       const anchor = { paragraph: 0, offset };
       e.setSelection({ kind: 'text', nodeId: shapes(e)[0].id, anchor, focus: anchor });
     };
-    sync.pause();
     at(a.editor, 5);
-    for (const ch of ' big world') expect(a.editor.input('text', ch).ok).toBe(true);
+    expect(a.editor.exec({ type: 'setAlign', align: 'ctr' }).ok).toBe(true);
+    sync.pause();
+    for (const ch of ' big') expect(a.editor.input('text', ch).ok).toBe(true);
+    // A command that changes nothing ends the burst and writes nothing: the second burst's
+    // characters follow the first one's in one Yjs item.
+    expect(a.editor.exec({ type: 'setAlign', align: 'ctr' }).ok).toBe(true);
+    for (const ch of ' world') expect(a.editor.input('text', ch).ok).toBe(true);
     at(b.editor, 0);
     for (const ch of 'Hi ') expect(b.editor.input('text', ch).ok).toBe(true);
     sync.flush();
     expect(texts(b.editor)[0]).toBe('Hi Hello big world');
-    // One undo removes one word that A typed; the text that B typed stays.
-    // Yjs merges A's adjacent characters into one item: the undo reads only its own word.
-    const steps: string[] = [];
-    while (a.editor.exec({ type: 'undo' }).ok) steps.push(texts(b.editor)[0]);
-    expect(steps).toEqual(['Hi Hello big ', 'Hi Hello']);
-    expect(a.editor.exec({ type: 'redo' }).ok).toBe(true);
-    expect(texts(a.editor)[0]).toBe('Hi Hello big ');
-    expect(a.editor.exec({ type: 'redo' }).ok).toBe(true);
+    // Each undo reads only its own burst, and the text that B typed stays.
+    expect(a.editor.exec({ type: 'undo' }).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('Hi Hello big');
+    expect(a.editor.exec({ type: 'undo' }).ok).toBe(true);
+    expect(texts(b.editor)[0]).toBe('Hi Hello');
+    while (a.editor.exec({ type: 'redo' }).ok);
     expect(texts(b.editor)[0]).toBe('Hi Hello big world');
     expect(fingerprint(a.editor)).toBe(fingerprint(b.editor));
   });

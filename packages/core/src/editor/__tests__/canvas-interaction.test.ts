@@ -174,7 +174,7 @@ describe('Tab through the shapes', () => {
 });
 
 describe('redo keeps the caret', () => {
-  test('type, Enter, type, Backspace; undo four times; redo restores a caret that types', async () => {
+  test('type, Enter, type, Backspace; undo twice; redo restores a caret that types', async () => {
     const e = await open();
     const id = idOf(e, 'T');
     e.setSelection({ kind: 'text', nodeId: id, anchor: caret(0, 0), focus: caret(0, 0) });
@@ -182,14 +182,16 @@ describe('redo keeps the caret', () => {
     expect(e.input('paragraph').ok).toBe(true);
     for (const ch of 'xy') expect(e.input('text', ch).ok).toBe(true);
     expect(e.input('deleteBackward').ok).toBe(true);
-    for (let i = 0; i < 4; i += 1) expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    // The typing with its Enter is one step, and the delete is another.
+    for (let i = 0; i < 2; i += 1) expect(e.exec({ type: 'undo' }).ok).toBe(true);
+    expect(e.snapshot().canUndo).toBe(false);
     expect(textOf(find(find(tree(e), 'p:sp')!, 'p:txBody'))).toBe('Hello worldSecond line');
     expect(e.exec({ type: 'redo' }).ok).toBe(true);
     expect(e.snapshot().selection).toEqual({
       kind: 'text',
       nodeId: id,
-      anchor: caret(0, 4),
-      focus: caret(0, 4),
+      anchor: caret(1, 2),
+      focus: caret(1, 2),
     });
     expect(e.input('text', 'Q').ok).toBe(true);
     e.destroy();
