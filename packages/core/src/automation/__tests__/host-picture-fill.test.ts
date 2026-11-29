@@ -21,7 +21,7 @@ const PNG =
 
 function open(bytes: Uint8Array = buildPptx(pictureShapeFillDeck())): AutomationHost {
   const opened = createServerAutomationHost(bytes);
-  if (!opened.ok) throw new Error(opened.error.code);
+  if (!opened.ok) throw new Error(JSON.stringify(opened.error));
   return opened.host;
 }
 
