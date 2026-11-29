@@ -6,7 +6,7 @@
 
 import type { EditorSelection } from '../contracts/index.ts';
 import type { LayoutItem, SlideLayout } from '../layout/index.ts';
-import { editedText } from './surface-hit.ts';
+import { editedText } from './surface-geometry.ts';
 
 /** Whether `item` is the shape whose text is edited: by its id, or by its diagram node. */
 type Edited = (item: LayoutItem) => boolean;

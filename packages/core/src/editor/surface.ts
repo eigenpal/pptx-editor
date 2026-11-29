@@ -669,7 +669,7 @@ export class SlideSurface {
     // A click on a shape's text places the caret there; its border moves it. A viewer's click
     // places it only in linked text, where the link panel then opens; it edits nothing.
     const textItem = id && !multi && !moveAll ? itemById(layout, id) : undefined;
-    const at = textItem && this.#inText(textItem, p) ? pointAt(textItem, p.x, p.y) : undefined;
+    const at = textItem && this.#inText(textItem, p) ? pointAt(textItem, p.x, p.y, sel) : undefined;
     const caret =
       at && textItem && (!this.editor.readOnly() || linkedAt(textItem, at)) ? at : undefined;
     if (id && caret) {
@@ -791,7 +791,7 @@ export class SlideSurface {
 
   /** The point is on linked text of `item`, where a viewer's click opens the link panel. */
   #onLink(item: LayoutItem, p: { x: number; y: number }): boolean {
-    return this.#inText(item, p) && linkedAtPoint(item, p.x, p.y);
+    return this.#inText(item, p) && linkedAtPoint(item, p.x, p.y, this.editor.selection());
   }
 
   #onPointerMove = (e: PointerEvent): void => {

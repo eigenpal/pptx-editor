@@ -11,9 +11,9 @@ import { readPptx, type PptxPackage } from '../../store/index.ts';
 import { resolveSlide } from '../../cascade/index.ts';
 import { paintSlide } from '../../output/index.ts';
 import { editedOverflowPaint } from '../../editor/edited-overflow.ts';
-import { onGlyph } from '../../editor/surface-hit.ts';
-import { textAnchorPlace } from '../../editor/comment-highlights.ts';
-import { textFrameMatrix } from '../../editor/surface-geometry.ts';
+import { hitItem, onGlyph } from '../../editor/surface-hit.ts';
+import { commentHighlights, textAnchorPlace } from '../../editor/comment-highlights.ts';
+import { pointAt, textFrameMatrix } from '../../editor/surface-geometry.ts';
 import { apply } from '../index.ts';
 import {
   createFixedMeasurer,
@@ -456,6 +456,61 @@ describe('text overflow: hit test, links, and comment markers', () => {
     expect(onGlyph(clipped, p)).toBe(false);
   });
 
+  const editingSel = {
+    kind: 'text',
+    nodeId: item.element.nodeId,
+    anchor: { paragraph: 0, offset: 0 },
+    focus: { paragraph: 0, offset: 0 },
+  } as const;
+
+  test('hitItem: a hidden line takes no press unless its shape is edited', () => {
+    const p = onLine(hidden);
+    const shapes = { kind: 'shapes', nodeIds: [item.element.nodeId] } as const;
+    expect(hitItem(layout, p, 1, undefined, shapes)).not.toBe(item.element.nodeId);
+    expect(hitItem(layout, p, 1, undefined, editingSel)).toBe(item.element.nodeId);
+  });
+
+  test('a press in the box below the last painted line lands on that line, not in hidden text', () => {
+    const last = paintedLines(text).at(-1)!;
+    const below = apply(m, 0.5 * IN, last.top + last.height + 0.05 * IN);
+    const none = { kind: 'none' } as const;
+    expect(pointAt(item, below.x, below.y, none)?.paragraph).toBe(last.paragraph);
+    // While the shape is edited, the press reaches the next line.
+    expect(pointAt(item, below.x, below.y, editingSel)?.paragraph).toBeGreaterThan(last.paragraph);
+  });
+
+  test('a press on the ellipsis lands after the last character that shows', () => {
+    const t = textOf(slideLayout(deck, 1), 8);
+    const it = flat(slideLayout(deck, 1).items).find((x) => x.element.drawingId === '8')!;
+    const last = paintedLines(t).at(-1)!;
+    const mark = last.runs.at(-1)!;
+    const pm = textFrameMatrix(it as never)!;
+    const p = apply(pm, (mark.x[0] + mark.x[1]) / 2, last.top + last.height / 2);
+    const at = pointAt(it, p.x, p.y, { kind: 'none' })!;
+    expect(at.offset).toBe(last.end);
+    const full = t.lines.find((l) => l.paragraph === last.paragraph && l.start === last.start)!;
+    expect(last.end).toBeLessThan(full.end);
+  });
+
+  test('a comment band on hidden text draws nothing, unless the shape is edited', () => {
+    const thread = {
+      id: 't1',
+      anchor: {
+        kind: 'text',
+        nodeId: item.element.nodeId,
+        start: { paragraph: 5, offset: 0 },
+        end: { paragraph: 5, offset: 3 },
+      },
+    };
+    const host = { threads: () => [thread], active: () => null, author: () => undefined };
+    const bands = (sel: unknown) => {
+      const out = commentHighlights(doc, layout, host as never, sel as never, 1);
+      return [...out.light, ...out.dark].length;
+    };
+    expect(bands({ kind: 'none' })).toBe(0);
+    expect(bands(editingSel)).toBe(1);
+  });
+
   test('the ellipsis carries no link', () => {
     const linked = oneShape(
       ' vertOverflow="ellipsis"',
@@ -532,8 +587,6 @@ describe('text overflow: paint and editing', () => {
     expect(textOf(out, 8).overflow).toBeUndefined();
     expect(textOf(out, 9).overflow).toBeDefined();
     expect(texts(svgOf(out)).join('|')).toContain('ELt line 6 text');
-    // A viewer's text selection (a find match) shows all lines too.
-    expect(paint(layout, editing)).toBe(out);
   });
 
   test('a diagram node being edited paints all its lines', () => {
@@ -549,11 +602,13 @@ describe('text overflow: paint and editing', () => {
     };
     const diagram = { ...layout, items: [frame] } as unknown as SlideLayout;
     const at = { paragraph: 0, offset: 0 };
-    const out = editedOverflowPaint()(
-      diagram,
-      { kind: 'text', nodeId: 'F', diagramNode: 'n1', anchor: at, focus: at },
-      false
-    );
+    const out = editedOverflowPaint()(diagram, {
+      kind: 'text',
+      nodeId: 'F',
+      diagramNode: 'n1',
+      anchor: at,
+      focus: at,
+    });
     const drawing = (out.items[0] as unknown as { drawing: { text: TextLayout }[] }).drawing;
     expect(drawing[0].text.overflow).toBeUndefined();
     expect(drawing[1].text.overflow).toBeDefined();

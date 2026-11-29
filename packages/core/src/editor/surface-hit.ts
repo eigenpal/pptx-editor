@@ -11,7 +11,7 @@ import {
   type LayoutItem,
   type SlideLayout,
 } from '../layout/index.ts';
-import { textFrameMatrix } from './surface-geometry.ts';
+import { editedText, textFrameMatrix } from './surface-geometry.ts';
 import { isLineItem, scopeItems } from '../automation/commands/placement.ts';
 import { placeholderTakesText } from '../cascade/placeholders.ts';
 import type { EditorSelection } from '../contracts/index.ts';
@@ -92,11 +92,6 @@ export function hitItem(
 function onText(item: LayoutItem, p: Point, editing?: string): boolean {
   if (item.kind === 'group') return item.children.some((child) => onText(child, p, editing));
   return onGlyph(item, p, editing);
-}
-
-/** The shape whose text `sel` edits: it paints, and takes presses on, all its lines. @internal */
-export function editedText(sel: EditorSelection): string | undefined {
-  return sel.kind === 'text' && !sel.cell ? sel.nodeId : undefined;
 }
 
 /** The border band width: 8 screen pixels, in slide EMU. */

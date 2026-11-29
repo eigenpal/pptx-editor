@@ -161,11 +161,19 @@ function withEllipsis(line: Line, left: number, right: number, measurer: TextMea
   }
 }
 
-/** `line` with `runs`, and with the equation marks of the runs that are left only. */
+/**
+ * `line` with `runs`, the last of them the ellipsis: the equation marks of the runs that are
+ * left, and caret stops up to the last character that is left, so a press on the ellipsis
+ * lands after that character, not in the text it hides.
+ */
 function withRuns(line: Line, runs: readonly GlyphRun[]): Line {
-  if (!line.marks) return { ...line, runs };
+  let end = line.start;
+  for (const r of runs.slice(0, -1)) if (isText(r)) end = Math.max(end, r.start + r.text.length);
+  const caretX = line.caretX.slice(0, end - line.start + 1);
+  const cut = { ...line, runs, end, caretX: caretX.length > 0 ? caretX : line.caretX };
+  if (!line.marks) return cut;
   const kept = new Set(runs.map((r) => r.runIndex));
-  return { ...line, runs, marks: line.marks.filter((m) => kept.has(m.runIndex)) };
+  return { ...cut, marks: line.marks.filter((m) => kept.has(m.runIndex)) };
 }
 
 /** The x where a line's text starts: its first unit, after a bullet. */

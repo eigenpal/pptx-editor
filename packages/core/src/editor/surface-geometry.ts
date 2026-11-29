@@ -2,11 +2,12 @@
 // and the caret line of a point. Shared by the surface, the selection painters, and the slide
 // show. Moved out of `surface.ts` (the 1000-line cap).
 
-import type { TextPoint } from '../contracts/index.ts';
+import type { EditorSelection, TextPoint } from '../contracts/index.ts';
 import {
   apply,
   invert,
   multiply,
+  paintedLines,
   type LayoutItem,
   type Line,
   type Matrix,
@@ -27,13 +28,28 @@ export function textFrameMatrix(item: Extract<LayoutItem, { kind: 'shape' }>): M
   return multiply(multiply(item.textMatrix, [1, 0, 0, 1, b.x, b.y]), rot);
 }
 
-/** The caret point nearest to a slide-space position inside a shape's text. */
-export function pointAt(item: LayoutItem, sx: number, sy: number): TextPoint | undefined {
+/** The shape whose text `sel` edits: it paints, and takes presses on, all its lines. @internal */
+export function editedText(sel: EditorSelection): string | undefined {
+  return sel.kind === 'text' && !sel.cell ? sel.nodeId : undefined;
+}
+
+/**
+ * The caret point nearest to a slide-space position inside a shape's text. With `sel`, a shape
+ * that `sel` does not edit takes the point among the lines that paint only: text that the
+ * overflow hides (`a:bodyPr@vertOverflow`) takes no press.
+ */
+export function pointAt(
+  item: LayoutItem,
+  sx: number,
+  sy: number,
+  sel?: EditorSelection
+): TextPoint | undefined {
   if (item.kind !== 'shape' || !item.text) return undefined;
   const m = textFrameMatrix(item);
   if (!m) return undefined;
   const p = apply(invert(m), sx, sy);
-  const lines = item.text.lines;
+  const lines =
+    sel && editedText(sel) !== item.element.nodeId ? paintedLines(item.text) : item.text.lines;
   if (lines.length === 0) return { paragraph: 0, offset: 0 };
   // The line nearest to the point across the lines, then along them: lines need not be in
   // place order (`mongolianVert` and `wordArtVert` mirror them, columns restart at the top).
@@ -182,7 +198,12 @@ export function linkedAt(item: LayoutItem, point: TextPoint): boolean {
 }
 
 /** The slide point `(sx, sy)` is on linked text of `item` (`linkedAt` at the point there). */
-export function linkedAtPoint(item: LayoutItem, sx: number, sy: number): boolean {
-  const at = pointAt(item, sx, sy);
+export function linkedAtPoint(
+  item: LayoutItem,
+  sx: number,
+  sy: number,
+  sel?: EditorSelection
+): boolean {
+  const at = pointAt(item, sx, sy, sel);
   return !!at && linkedAt(item, at);
 }
