@@ -29,10 +29,14 @@ const REFERENCE: readonly (readonly [number, number, number])[] = [
   [14, -8, 0], [24, -33, 7], [36, -60, 21], [16, -45, 6], [22, -20, 3],
 ]; // prettier-ignore
 
-/** [size (pt), offset (%), reference drop (pt)]: exact drops on a half point. */
+/** [size (pt), offset (%), reference drop (pt)]: exact drops on a half point (slide 4). */
 const HALF_POINTS: readonly (readonly [number, number, number])[] = [
   [6, -25, 0], [10, -25, 2], [14, -25, 3], [18, -25, 3], [22, -25, 5], [26, -25, 5], [30, -25, 7],
   [34, -25, 8], [38, -25, 9], [42, -25, 10],
+  [5, -50, 2], [7, -50, 3], [9, -50, 3], [11, -50, 5], [13, -50, 5], [15, -50, 7], [17, -50, 8],
+  [19, -50, 9], [21, -50, 10],
+  [15, -10, 0], [25, -10, 2], [35, -10, 3], [45, -10, 3],
+  [5, -30, 0], [15, -30, 3], [25, -30, 7], [35, -30, 10],
 ]; // prettier-ignore
 
 function shapeXml(bodyPr: string, size: number): string {
@@ -56,7 +60,9 @@ describe('subscript baselines', () => {
 
   test('at a half point the rule rounds up; the reference does so except at 1.5, 4.5, and 6.5 pt', () => {
     const off = HALF_POINTS.filter(([size, offset, ref]) => drop(size, offset) !== ref);
-    expect(off.map(([size]) => size)).toEqual([6, 18, 26]);
+    const exact = ([size, offset]: readonly [number, number, number]) => (-offset * size) / 100;
+    expect([...new Set(off.map(exact))].sort()).toEqual([1.5, 4.5, 6.5]);
+    expect(off).toHaveLength(HALF_POINTS.filter((c) => [1.5, 4.5, 6.5].includes(exact(c))).length);
     for (const [size, offset, ref] of off) expect(drop(size, offset) - ref).toBe(1);
   });
 
@@ -92,6 +98,13 @@ describe('subscript baselines', () => {
     );
     const line = (shape as { text?: TextLayout } | undefined)!.text!.lines[0];
     expect(line.runs.find((g) => g.text === 'sub')!.rise).toBe(-3 * EMU_PER_PT);
+  });
+
+  test('a half point is exact before it is rounded: 50 pt at -29 % drops 14 pt', () => {
+    // 29 / 100 * 50 is 14.499999999999998 in binary floating point; 29 * 50 / 100 is 14.5.
+    expect(drop(50, -29)).toBe(14);
+    expect(drop(25, -58)).toBe(14);
+    expect(scriptRise(29, 50)).toBe(15 * EMU_PER_PT);
   });
 
   test('a small offset never raises a subscript, and no offset gives no rise', () => {
