@@ -157,6 +157,28 @@ export function moveMark(mark: LineMark, dx: number): LineMark {
 }
 
 /**
+ * The left and right edges that a line draws, for `centerTextBox`: its text (`text`, or null
+ * when it draws no text) widened to its bullet (`marker`). A right-to-left line ends at its
+ * `rtlEdge`, not at the column width, so `cut` moves its extent as if it ended at the column
+ * width: then a line from inset to inset does not move.
+ * @internal
+ */
+export function drawnExtent(
+  text: readonly [number, number] | null,
+  marker: GlyphRun | null,
+  cut: number
+): [number, number] | null {
+  let lo = text?.[0] ?? Infinity;
+  let hi = text?.[1] ?? -Infinity;
+  if (marker) {
+    const [a, b] = [marker.x[0], marker.x[marker.x.length - 1]];
+    lo = Math.min(lo, a, b);
+    hi = Math.max(hi, a, b);
+  }
+  return lo <= hi ? [lo + cut, hi + cut] : null;
+}
+
+/**
  * Lines moved so that the smallest box that holds their text is centered in the column:
  * `a:bodyPr@anchorCtr` (CT_TextBodyProperties, ECMA-376 Part 1, 21.1.2.1.1) and
  * `a:tcPr@anchorCtr` (CT_TableCellProperties, 21.1.3.17). That box spans the text that the lines

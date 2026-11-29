@@ -14,6 +14,7 @@ import {
   anchorOffset,
   centerTextBox,
   columnLines,
+  drawnExtent,
   frameInsets,
   moveLine,
   moveMark,
@@ -902,23 +903,15 @@ export function layoutTextOn(
       while (first0 < contentEnd && isTrailingSpace(units[first0].code)) first0 += 1;
       let shown = hanging ? width + units[contentEnd - 1].advance : width;
       if (extra) for (let i = 0; i < contentEnd - range.start; i += 1) shown += extra[i];
-      let extent: [number, number] | null = null;
-      if (first0 < contentEnd)
-        extent = bidiLine
-          ? p.rtl
-            ? [origin - shown, origin]
-            : [origin, origin + shown]
-          : [caretX[first0 - range.start], caretX[contentEnd - range.start]];
-      if (marker) {
-        const [a, b] = [marker.x[0], marker.x[marker.x.length - 1]];
-        const lo = Math.min(a, b, extent?.[0] ?? Infinity);
-        const hi = Math.max(a, b, extent?.[1] ?? -Infinity);
-        extent = [lo, hi];
-      }
-      // A right-to-left line ends at `rtlEdge`, not at the column width: its extent is measured
-      // as if it ended at the column width, so that a line from inset to inset does not move.
-      const cut = p.rtl ? colW - rtlEdge : 0;
-      lineExtent.push(extent && [extent[0] + cut, extent[1] + cut]);
+      const text: [number, number] | null =
+        first0 >= contentEnd
+          ? null
+          : bidiLine
+            ? p.rtl
+              ? [origin - shown, origin]
+              : [origin, origin + shown]
+            : [caretX[first0 - range.start], caretX[contentEnd - range.start]];
+      lineExtent.push(drawnExtent(text, marker, p.rtl ? colW - rtlEdge : 0));
       lines.push({
         paragraph: pi,
         top: y,
