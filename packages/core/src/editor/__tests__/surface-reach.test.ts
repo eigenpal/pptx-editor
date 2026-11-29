@@ -153,6 +153,14 @@ describe('reachRoom', () => {
     });
   });
 
+  test('below the fit, a view that shows the reach beside the slide takes no room', () => {
+    // At 50%, the 640 px slide leaves 180 px a side in a 1000 px view: an inch (48 px) and the
+    // handles fit there. In a 760 px view (60 px a side) they do not.
+    const reach = { ...none, right: IN };
+    expect(reachRoom(reach, SLIDE, AT_100 / 2, PAD, { x: 1000, y: 600 }).x).toBe(0);
+    expect(reachRoom(reach, SLIDE, AT_100 / 2, PAD, { x: 760, y: 600 }).x).toBe(48 + 48 - 24);
+  });
+
   test('a picture that bleeds a hair past the edge takes no room', () => {
     // 7 px out at 100%: a fitted view keeps no scroll bars.
     expect(reachRoom({ ...none, right: 7 * 9_525 }, SLIDE, AT_100, PAD)).toEqual({ x: 0, y: 0 });

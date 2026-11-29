@@ -101,22 +101,26 @@ const SMALL_REACH = 8;
  * A reach under `SMALL_REACH` pixels adds none. Both sides of an axis take the larger reach: a
  * slide that fits the view stays centered. The room reaches at most the slide's larger side
  * past the edge: the surface paints text that far at least (`surfaceView`), so no part in reach
- * shows blank. @internal
+ * shows blank. A `view` (the scroll box's client size, CSS pixels) that shows the reach and the
+ * handles beside the centered slide already, as below the fit zoom, needs no room. @internal
  */
 export function reachRoom(
   reach: SlideReach,
   slide: { readonly width: number; readonly height: number },
   scale: number,
-  padding: { readonly x: number; readonly y: number }
+  padding: { readonly x: number; readonly y: number },
+  view?: { readonly x: number; readonly y: number }
 ): { x: number; y: number } {
   const most = Math.max(slide.width, slide.height);
-  const side = (a: number, b: number, pad: number): number => {
+  const side = (a: number, b: number, pad: number, size: number, shown?: number): number => {
     const far = Math.min(Math.max(a, b, 0), most) * scale;
-    return far >= SMALL_REACH ? Math.max(0, Math.ceil(far + HANDLE_ROOM - pad)) : 0;
+    if (far < SMALL_REACH) return 0;
+    if (shown !== undefined && far + HANDLE_ROOM <= (shown - size * scale) / 2) return 0;
+    return Math.max(0, Math.ceil(far + HANDLE_ROOM - pad));
   };
   return {
-    x: side(reach.left, reach.right, padding.x / 2),
-    y: side(reach.top, reach.bottom, padding.y / 2),
+    x: side(reach.left, reach.right, padding.x / 2, slide.width, view?.x),
+    y: side(reach.top, reach.bottom, padding.y / 2, slide.height, view?.y),
   };
 }
 
@@ -163,6 +167,8 @@ export class WorkArea {
   #slide: string | null = null;
   /** The next `place` centers the slide (`center`). */
   #center = false;
+  /** The layout and scale last placed: a resized view places them again (`refit`). */
+  #last: { layout: SlideLayout; scale: number } | null = null;
   readonly #host: HTMLElement;
   readonly #stage: HTMLElement;
   readonly #root: HTMLElement;
@@ -196,13 +202,14 @@ export class WorkArea {
   }
 
   /**
-   * The padding or the scroll bars may have changed: read them again. At the fit zoom, the
-   * slide centers in the resized view.
+   * The view, the padding, or the scroll bars may have changed: size the room again. At the fit
+   * zoom, the slide centers in the resized view.
    */
   refit(fitting: boolean): void {
     this.#padding = null;
-    this.#settle();
-    if (fitting) this.#write({}, 'center');
+    const last = this.#last;
+    if (last) this.place(last.layout, last.scale, fitting ? 'center' : null, fitting);
+    else this.#settle();
   }
 
   /**
@@ -211,13 +218,16 @@ export class WorkArea {
    * once per layout.
    */
   place(layout: SlideLayout, scale: number, placement: ViewPlacement, fitting: boolean): void {
+    this.#last = { layout, scale };
     if (this.#measured?.layout !== layout) this.#measured = { layout, reach: slideReach(layout) };
     const { reach } = this.#measured;
     const fresh = this.#slide !== layout.slide.partName;
     this.#slide = layout.slide.partName;
     const out = reach.left > 0 || reach.top > 0 || reach.right > 0 || reach.bottom > 0;
+    const h = this.#host;
+    const view = { x: h.clientWidth, y: h.clientHeight };
     const target = out
-      ? reachRoom(reach, layout.slide, scale, (this.#padding ??= surfacePadding(this.#root)))
+      ? reachRoom(reach, layout.slide, scale, (this.#padding ??= surfacePadding(this.#root)), view)
       : { x: 0, y: 0 };
     const center = this.#center || placement === 'center' || (fresh && fitting);
     this.#center = false;
