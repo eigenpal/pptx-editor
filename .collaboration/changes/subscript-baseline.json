@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Text layout puts a subscript run a whole number of points below the line baseline. This changes laid-out, painted, and PDF positions only. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/layout/__tests__/script-baseline.test.ts",
+    "packages/core/src/layout/text/__tests__/line-metrics.test.ts"
+  ]
+}

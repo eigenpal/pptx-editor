@@ -1,59 +1,64 @@
-// Subscript baselines (`a:rPr@baseline` < 0, ECMA-376 Part 1, 21.1.2.3.9). The cases are the
-// 13 subscripts of the reference PDFs of `caps-scripts`, `font-effects`, and `text-runs`: the
-// unrounded line baseline of the line model, and the drop that the PDF glyph origins show.
+// Subscript baselines (`a:rPr@baseline` < 0, `CT_TextCharacterProperties`, ECMA-376 Part 1,
+// 21.1.2.3.9). The cases are drops that the glyph origins of the reference PDFs show:
+// `caps-scripts`, `font-effects`, and `text-runs` (Carlito), and `subscript-baselines` (Carlito,
+// Liberation Sans, Liberation Serif, and Liberation Mono). Each drop is from the baseline of the
+// rest of the line.
 
 import { describe, expect, test } from 'bun:test';
 import { buildPptx } from '../../../../../scripts/fixtures/builder.ts';
 import { readPptx } from '../../store/index.ts';
 import { resolveSlide } from '../../cascade/index.ts';
 import { createFixedMeasurer, layoutSlide, type TextLayout } from '../index.ts';
-import { roundToWholePoint, subscriptRise } from '../text/line-metrics.ts';
+import { scriptRise } from '../text/line-metrics.ts';
 
 const EMU_PER_PT = 12_700;
 
-/** [unrounded baseline from the text top (pt), exact drop (pt), reference drop (pt)]. */
+/** [size (pt), offset (%), reference drop (pt)]: exact drops not within 0.1 pt of a half point. */
 const REFERENCE: readonly (readonly [number, number, number])[] = [
-  // caps-scripts, 10 to 60 pt at -25 %.
-  [8.16, 2.5, 2],
-  [22.224, 3.5, 3],
-  [40.608, 4.5, 3],
-  [64.944, 6, 5],
-  [97.392, 8, 7],
-  [141.744, 11, 10],
-  [202.32, 15, 14],
-  // caps-scripts, 18 pt at -10 %, -25 %, and -50 %.
-  [116.448, 1.8, 1],
-  [141.888, 4.5, 3],
-  [167.328, 9, 8],
-  // font-effects, 18 pt at -25 % and -40 %.
-  [34.128, 4.5, 3],
-  [34.128, 7.2, 6],
-  // text-runs, 18 pt at -25 %.
-  [107.568, 4.5, 3],
-];
+  // caps-scripts, font-effects, text-runs.
+  [24, -25, 5], [32, -25, 7], [44, -25, 10], [60, -25, 14], [18, -10, 1], [18, -40, 6], [18, -50, 8],
+  // subscript-baselines, slide 1: four fonts, 8 to 72 pt.
+  [8, -5, 0], [12, -12, 0], [16, -20, 2], [20, -25, 4], [28, -33, 8], [36, -45, 15], [48, -60, 28],
+  [72, -80, 57], [8, -25, 1], [12, -33, 3], [16, -45, 6], [20, -60, 11], [28, -80, 21], [36, -5, 1],
+  [48, -12, 5], [72, -20, 13], [8, -60, 4], [12, -80, 9], [16, -5, 0], [20, -12, 1], [28, -20, 5],
+  [36, -25, 8], [48, -33, 15], [72, -45, 31], [8, -12, 0], [12, -20, 1], [16, -25, 3], [20, -33, 6],
+  [28, -45, 12], [36, -60, 21], [48, -80, 37], [72, -5, 3],
+  // subscript-baselines, slides 2 and 3: spacing, anchors, columns, and table cells.
+  [20, -30, 5], [16, -40, 5], [22, -15, 2], [24, -25, 5], [40, -20, 7], [12, -50, 5], [26, -10, 2],
+  [26, -70, 17], [30, -33, 9], [44, -45, 19], [22, -30, 6], [26, -30, 7], [28, -30, 7], [28, -50, 13],
+  [14, -8, 0], [24, -33, 7], [36, -60, 21], [16, -45, 6], [22, -20, 3],
+]; // prettier-ignore
+
+/** [size (pt), offset (%), reference drop (pt)]: exact drops on a half point. */
+const HALF_POINTS: readonly (readonly [number, number, number])[] = [
+  [6, -25, 0], [10, -25, 2], [14, -25, 3], [18, -25, 3], [22, -25, 5], [26, -25, 5], [30, -25, 7],
+  [34, -25, 8], [38, -25, 9], [42, -25, 10],
+]; // prettier-ignore
+
+const drop = (size: number, offset: number): number => 0 - scriptRise(offset, size) / EMU_PER_PT;
 
 describe('subscript baselines', () => {
-  test('every reference subscript drops as the PDF shows', () => {
-    for (const [baseline, exact, drop] of REFERENCE)
-      expect(subscriptRise(exact * EMU_PER_PT, baseline * EMU_PER_PT)).toBe(-drop * EMU_PER_PT);
+  test('a subscript drops its offset rounded to a whole point, less 1 pt, as the PDFs show', () => {
+    for (const [size, offset, ref] of REFERENCE)
+      expect([size, offset, drop(size, offset)]).toEqual([size, offset, ref]);
   });
 
-  test('the subscript baseline lies on the whole-point grid of the text top', () => {
-    for (const [baseline, exact] of REFERENCE) {
-      const placed = roundToWholePoint(baseline * EMU_PER_PT);
-      const sub = placed - subscriptRise(exact * EMU_PER_PT, baseline * EMU_PER_PT);
-      expect(Math.abs(sub % EMU_PER_PT)).toBe(0);
-    }
+  test('at a half point the rule rounds up; the reference does so except at 1.5, 4.5, and 6.5 pt', () => {
+    const off = HALF_POINTS.filter(([size, offset, ref]) => drop(size, offset) !== ref);
+    expect(off.map(([size]) => size)).toEqual([6, 18, 26]);
+    for (const [size, offset, ref] of off) expect(drop(size, offset) - ref).toBe(1);
   });
 
-  test('a small offset never raises a subscript', () => {
-    expect(subscriptRise(0.1 * EMU_PER_PT, 10.4 * EMU_PER_PT)).toBe(0);
-    expect(subscriptRise(0, 10.6 * EMU_PER_PT)).toBe(0);
+  test('a small offset never raises a subscript, and no offset gives no rise', () => {
+    expect(scriptRise(-5, 8)).toBe(0);
+    expect(scriptRise(-1, 10)).toBe(0);
+    expect(Object.is(scriptRise(0, 18), 0)).toBe(true);
+    expect(Object.is(scriptRise(-5, 8), 0)).toBe(true);
   });
 
-  test('layout puts a subscript run on the grid, above its exact drop', () => {
+  test('layout puts a subscript run a whole number of points below the line baseline', () => {
     const run = (baseline: number, text: string): string =>
-      `<a:r><a:rPr lang="en-US" sz="1800"${baseline ? ` baseline="${baseline}"` : ''}/><a:t>${text}</a:t></a:r>`;
+      `<a:r><a:rPr lang="en-US" sz="2000"${baseline ? ` baseline="${baseline}"` : ''}/><a:t>${text}</a:t></a:r>`;
     const shapes =
       '<p:sp><p:nvSpPr><p:cNvPr id="2" name="S"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>' +
       '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="6000000" cy="4000000"/></a:xfrm>' +
@@ -63,13 +68,9 @@ describe('subscript baselines', () => {
     if (!r.ok) throw new Error('open failed');
     const layout = layoutSlide(resolveSlide(r.pkg, 0)!, createFixedMeasurer());
     const shape = layout.items.find((it) => it.kind === 'shape');
-    const text = (shape as { text?: TextLayout } | undefined)?.text;
-    const line = text!.lines[0];
-    const sub = line.runs.find((g) => g.text === 'sub')!;
+    const line = (shape as { text?: TextLayout } | undefined)!.text!.lines[0];
     expect(line.runs.find((g) => g.text === 'H')!.rise).toBe(0);
-    // 25 % of 18 pt is 4.5 pt. The subscript drops a whole number of points, less than that.
-    expect(Math.abs(sub.rise % EMU_PER_PT)).toBe(0);
-    expect(-sub.rise).toBeLessThan(4.5 * EMU_PER_PT);
-    expect(-sub.rise).toBeGreaterThanOrEqual(3 * EMU_PER_PT);
+    // 25 % of 20 pt is 5 pt: the reference drops 4 pt (`subscript-baselines`, slide 1).
+    expect(line.runs.find((g) => g.text === 'sub')!.rise).toBe(-4 * EMU_PER_PT);
   });
 });

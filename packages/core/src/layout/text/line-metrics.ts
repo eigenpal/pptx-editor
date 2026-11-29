@@ -227,67 +227,25 @@ export const SCRIPT_SIZE_SCALE = 2 / 3;
  * The rise of a run with a `baseline` offset (a percentage of the run size), in EMU:
  * positive is up. ECMA-376 Part 1, 21.1.2.3.9 (rPr, `CT_TextCharacterProperties`) gives
  * `baseline` as a percentage of the font size (`ST_Percentage`, 20.1.10.40), and no grid.
- * A superscript rises the offset rounded to a whole point, half up: the
- * reference PDFs of `caps-scripts`, `font-effects`, and `text-runs` put every superscript
- * baseline a whole number of points from the text top, on the grid of the line baselines
- * (`roundToWholePoint`), at 10 % to 80 % and 10 to 60 pt (15 baselines, within 0.12 pt).
- * A subscript returns the exact drop here. The line placement puts it on the grid from the
- * unrounded line baseline (`subscriptRise`).
+ * The rise is measured from the line baseline, which is on the whole-point grid
+ * (`placeBaseline`), so a whole-point rise keeps the script on that grid.
+ *
+ * A superscript rises the offset rounded to a whole point, half up. Source: the reference
+ * PDFs of `caps-scripts`, `font-effects`, and `text-runs` (15 superscripts, 10 % to 80 %,
+ * 10 to 60 pt, within 0.12 pt).
+ *
+ * A subscript drops the offset rounded to a whole point, half up, less 1 pt, and never rises.
+ * Source: the glyph origins of the reference PDFs of `subscript-baselines`, `caps-scripts`,
+ * `font-effects`, and `text-runs` (155 subscripts; four fonts, 5 to 72 pt, -5 % to -80 %,
+ * autofit, columns, and table cells). The drop depends on the offset alone, not on the font,
+ * the size, or the line position. The rule gives every subscript whose exact drop is not
+ * within 0.1 pt of a half point. At a half point the reference rounds down for 1.5, 4.5,
+ * and 6.5 pt (18 pt at -25 % drops 3 pt) and up for the others, so the rule is 1 pt off
+ * there (see the "Superscript and subscript" approximation).
  * @internal
  */
 export function scriptRise(baseline: number, runSizePt: number): number {
   const pt = (baseline / 100) * runSizePt;
-  return (baseline > 0 && WHOLE_POINT_BASELINES ? Math.round(pt) : pt) * EMU_PER_PT;
-}
-
-/**
- * How much less than its exact offset a subscript drops, in points, before it rounds to the
- * grid (`subscriptRise`). Measured on the glyph origins of the reference PDFs of
- * `caps-scripts`, `font-effects`, and `text-runs` (13 subscripts, 10 to 60 pt, -10 % to
- * -50 %): every value from 1.13 to 1.16 pt puts all 13 baselines within 0.12 pt. No
- * constant fits when the drop starts from the rounded baseline.
- * @internal
- */
-export const SUBSCRIPT_LIFT_PT = 1.14;
-
-/**
- * The rise (EMU, negative is down) of a subscript that drops `drop` EMU, on a line whose
- * unrounded baseline is `baseline` EMU from the text top (its column top with columns). The
- * subscript baseline is the unrounded line baseline plus the drop less `SUBSCRIPT_LIFT_PT`,
- * rounded to a whole point from the text top, as the line baseline is (`placeBaseline`). The
- * rise is measured from the rounded line baseline, and a subscript never rises.
- *
- * ECMA-376 does not say this. Reference PDFs of `caps-scripts`, `font-effects`, and
- * `text-runs` (Carlito, 90 % line spacing): the subscripts drop 2, 3, 3, 5, 7, 10, and 14 pt
- * below the line baseline at 10, 14, 18, 24, 32, 44, and 60 pt at -25 %, where the exact
- * drops are 2.5, 3.5, 4.5, 6, 8, 11, and 15 pt. At 18 pt they drop 1, 3, 6, and 8 pt at -10 %,
- * -25 %, -40 %, and -50 %. The rule gives all 13, within 0.12 pt.
- * @internal
- */
-export function subscriptRise(drop: number, baseline: number): number {
-  if (!WHOLE_POINT_BASELINES) return -drop;
-  const placed = roundToWholePoint(baseline);
-  const sub = roundToWholePoint(baseline + drop - SUBSCRIPT_LIFT_PT * EMU_PER_PT);
-  return Math.min(0, placed - sub);
-}
-
-/**
- * `runs` of a line with each subscript text run at its `subscriptRise`. `baseline` is the
- * unrounded line baseline from the text top (its column top with columns). A subscript run
- * comes in with its exact drop (`scriptRise`). `sources` are the runs of the paragraph: an
- * equation glyph keeps the rise of its equation layout.
- * @internal
- */
-export function placeSubscripts<
-  R extends {
-    readonly rise: number;
-    readonly runIndex: number;
-    readonly props: { readonly baseline: number };
-  },
->(runs: readonly R[], baseline: number, sources: readonly { readonly kind: string }[]): R[] {
-  return runs.map((r) =>
-    r.props.baseline < 0 && r.runIndex >= 0 && sources[r.runIndex]?.kind !== 'math'
-      ? { ...r, rise: subscriptRise(-r.rise, baseline) }
-      : r
-  );
+  if (!WHOLE_POINT_BASELINES || pt === 0) return pt * EMU_PER_PT;
+  return (pt > 0 ? Math.round(pt) : Math.min(0, 1 - Math.round(-pt))) * EMU_PER_PT;
 }

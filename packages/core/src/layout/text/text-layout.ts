@@ -46,7 +46,6 @@ import {
   scriptRise,
   SMALL_CAPS_SCALE,
   placeBaseline,
-  placeSubscripts,
   placeColumn,
 } from './line-metrics.ts';
 
@@ -291,9 +290,8 @@ function buildSegments(
     const runSize = autofitSizePt(props.size / 100, fontScale);
     const baseSize = runSize * scriptScale;
     const face = faceFor(props, measurer);
-    // A superscript rises a whole number of points (`scriptRise`), so it stays on the
-    // whole-point grid of the baselines. A subscript keeps its exact drop until its line is
-    // placed (`subscriptRise`).
+    // A script rises or drops a whole number of points (`scriptRise`), so it stays on the
+    // whole-point grid of the baselines.
     const rise = scriptRise(props.baseline, runSize);
     const spacing = (props.spacing / 100) * EMU_PER_PT;
     if (run.kind === 'math' && run.math) {
@@ -940,12 +938,8 @@ export function layoutTextOn(
   // What autofit reads: with columns, the bottom of the lowest line, so an overflowing last
   // column counts.
   let needed = y;
-  // A subscript takes its rise from the unrounded baseline here, where the column offset is
-  // known (`placeSubscripts`).
-  const scripts = (line: Line, offset: number): readonly GlyphRun[] =>
-    placeSubscripts(line.runs, line.baseline - offset, body.paragraphs[line.paragraph].runs);
   if (columns <= 1 || innerH <= 0)
-    placed = lines.map((l) => ({ ...l, baseline: placeBaseline(l.baseline), runs: scripts(l, 0) }));
+    placed = lines.map((line) => ({ ...line, baseline: placeBaseline(line.baseline) }));
   else {
     placed = [];
     let col = 0;
@@ -963,7 +957,7 @@ export function layoutTextOn(
         baseline: placeBaseline(line.baseline - offset),
         caretX: line.caretX.map((v) => v + dx),
         ...(line.bidi ? { bidi: shiftLineBidi(line.bidi, dx) } : {}),
-        runs: scripts(line, offset).map((r) => ({ ...r, x: r.x.map((v) => v + dx) })),
+        runs: line.runs.map((r) => ({ ...r, x: r.x.map((v) => v + dx) })),
         ...(line.marks ? { marks: line.marks.map((m) => moveMark(m, dx)) } : {}),
       });
     }

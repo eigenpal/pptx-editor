@@ -2,4 +2,4 @@
 '@pptx-editor.dev/core': patch
 ---
 
-A subscript now sits on the whole-point grid of the line baselines, about 1 pt above its exact `baseline` offset, as in the reference PDFs. The editor and the PDF export both use the rule.
+A subscript now drops its `baseline` offset rounded to a whole point, less 1 pt, as in the reference PDFs. It stays on the whole-point grid of the line baselines. The editor and the PDF export both use the rule.
