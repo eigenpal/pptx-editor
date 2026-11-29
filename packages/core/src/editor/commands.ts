@@ -23,6 +23,7 @@ import {
   ungroupShapes,
 } from '../automation/commands/group-commands.ts';
 import { placeShapes } from '../automation/commands/connector-edits.ts';
+import { duplicateCopies } from '../automation/commands/duplicate-copies.ts';
 import { CommandRefusal, OpBatch } from '../automation/commands/op-batch.ts';
 import { parentOf, removeUnusedHyperlink } from '../automation/commands/package-edits.ts';
 import { linkSpec } from '../automation/commands/slide-links.ts';
@@ -36,7 +37,6 @@ import {
 import {
   alignBoxes,
   deleteShapes,
-  duplicateShapes,
   insertImage,
   insertLine,
   insertShape,
@@ -626,10 +626,10 @@ export function compile(
       const ids = selectedIds(ctx.selection);
       if (!ids.length) throw new CommandRefusal('disabled.noSelection');
       const part = slidePart(ctx);
-      const out = duplicateShapes(batch, part, ids);
-      writeCopiedTableMarkers(batch, part, out);
+      const layout = ctx.session.layout(ctx.slide)?.items ?? [];
+      const out = duplicateCopies(batch, part, ids, command.items, layout);
       const group = scopeOf(ctx.selection);
-      if (group) refitGroup(batch, part, group, ctx.session.layout(ctx.slide)?.items ?? []);
+      if (group) refitGroup(batch, part, group, layout);
       return { batch, effect: { label: 'duplicate', selection: shapesSelection(out, group) } };
     }
     case 'delete': {

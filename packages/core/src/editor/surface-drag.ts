@@ -7,6 +7,11 @@
 // (surface-crop.ts) and table grid line drags (surface-table.ts) are not shape drags: they
 // write on each move.
 //
+// A move drag with the copy modifier (`dragModifiers`) is a copy: the preview paints the
+// moved shapes over the originals, which stay, and the release writes the copies at the new
+// boxes (`duplicate` with `items`) as one transaction and one undo step. The modifier can go
+// down or up during the drag: the preview, and the copy pointer, follow it.
+//
 // `ShapeDrag` holds the drag from press to release. Escape, the window losing focus, an undo,
 // or a change to a dragged shape (a peer's edit) cancels it: the preview goes and nothing is
 // written. An edit to another shape keeps the drag; its smart guides follow the new layout.
@@ -113,13 +118,50 @@ export interface Drag {
   readonly gesture: string;
   /** The smart guide targets: the other shapes, from the layout the drag last saw. */
   snap: SnapContext;
+  /** The targets of a copy: the other shapes and the dragged shapes, which stay. */
+  copySnap: SnapContext;
   /** The boxes the last pointer move previews, which the release writes. */
   pending: readonly TransformItem[] | null;
   /** Each previewed shape laid out at its new box (drag-preview.ts). */
   shown: ReadonlyMap<string, LayoutItem>;
   /** The slide's items when the drag started: connector ends glue to them. */
   readonly slideItems: readonly LayoutItem[];
+  /** The last step was a copy: the originals stay, and the release writes copies. */
+  copy: boolean;
+  /** The pointer passed the drag's slop: from then on each move steps the drag. */
+  live: boolean;
+  /** The last move step put the shapes back where they were: the release writes nothing. */
+  still: boolean;
 }
+
+/** The modifier keys of a pointer or a key event. */
+export interface ModifierState {
+  readonly altKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+}
+
+/** What the modifier keys of a drag do. */
+export interface DragModifiers {
+  /** A move drag places copies and leaves the originals. */
+  readonly copy: boolean;
+  /** Smart guides, connector glue, and segment merges are off. */
+  readonly free: boolean;
+}
+
+/**
+ * The drag modifiers on a platform. On macOS, Option copies and Cmd turns snapping off (Ctrl
+ * there is a right-click). Elsewhere, Ctrl copies and Alt turns snapping off.
+ */
+export function dragModifiers(e: ModifierState, apple: boolean): DragModifiers {
+  return apple ? { copy: e.altKey, free: e.metaKey } : { copy: e.ctrlKey, free: e.altKey };
+}
+
+/** The keys whose press or release changes a drag in progress. */
+const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift']);
+
+const NO_SNAP: SnapContext = { targets: [], slide: { width: 0, height: 0 } };
 
 /** A drag of the items `ids` by `handle`, or null when none of them is on the slide. */
 export function startDrag(
@@ -140,10 +182,14 @@ export function startDrag(
     start,
     bounds: unionBounds(items.map((i) => i.item)),
     gesture,
-    snap: layout ? snapContext(layout, ids) : { targets: [], slide: { width: 0, height: 0 } },
+    snap: layout ? snapContext(layout, ids) : NO_SNAP,
+    copySnap: layout ? snapContext(layout, ids, true) : NO_SNAP,
     pending: null,
     shown: new Map(),
     slideItems: layout?.items ?? [],
+    copy: false,
+    live: false,
+    still: false,
   };
 }
 
@@ -160,6 +206,13 @@ export interface StepInput {
    * guides are off, in EMU; null or absent: never. Without it, a bend is hard to take out.
    */
   readonly mergeTo?: number | null;
+  /** A move places copies and leaves the originals (the copy modifier is down). */
+  readonly copy?: boolean;
+  /**
+   * How far the pointer moves before a move with the copy modifier starts, in EMU: a shaky
+   * click places no copy and moves nothing (`ShapeDrag.move`).
+   */
+  readonly copyFrom?: number;
 }
 
 /** The boxes after the pointer moved to `p`, and the smart guides they snapped to. */
@@ -171,9 +224,14 @@ export function dragStep(
   let dx = p.x - d.start.x;
   let dy = p.y - d.start.y;
   let guides: readonly SnapGuide[] = [];
+  d.copy = d.handle === 'move' && !!input.copy;
+  d.still = false;
   if (d.handle === 'move') {
-    const s = snapMove(d.snap, d.bounds, dx, dy, input.shift, input.snapTo);
+    const s = snapMove(d.copy ? d.copySnap : d.snap, d.bounds, dx, dy, input.shift, input.snapTo);
     ({ dx, dy, guides } = s);
+    // Snapped back to the start: no copy, and no edit.
+    d.still = dx === 0 && dy === 0;
+    if (d.still) d.copy = false;
     const items = d.items.map(({ item, box }) => {
       const dp = deltaToParent(item, dx, dy);
       return toFile(item, { ...box, x: box.x + dp.x, y: box.y + dp.y });
@@ -295,6 +353,19 @@ export interface DragHost {
   layout(): SlideLayout | undefined;
   /** Write the boxes on release, in file coordinates: one undo step. */
   transform(items: readonly TransformItem[], gesture: string): void;
+  /**
+   * Write copies of the dragged shapes at the boxes on release, and select them: one undo
+   * step. Without it, a copy drag moves the shapes.
+   */
+  duplicate?(items: readonly TransformItem[]): void;
+  /** The step input for the modifier keys `e`, when one goes down or up during a drag. */
+  stepInput?(e: ModifierState): StepInput;
+  /** The drag's pointer changed (`ShapeDrag.pointer`). */
+  pointerChanged?(): void;
+  /** The drag ended with no edit: Escape, focus loss, or an edit under it. */
+  canceled?(): void;
+  /** The pointer passed the slop: the press is a drag, not a click. */
+  started?(): void;
   relayout?: Relayout;
   paintLayout?: (layout: SlideLayout) => SlideLayout;
   /** The painted slide, where the preview goes. */
@@ -326,17 +397,21 @@ export class ShapeDrag {
   #guides: readonly DragGuide[] = [];
   /** The angle that the turn of several shapes previews, in degrees on the slide. */
   #turn = 0;
+  /** The last pointer move: a modifier key steps the drag again there. */
+  #last: { p: Point; slop: number } | null = null;
 
   constructor(
     readonly host: DragHost,
     readonly doc: Document
   ) {
     doc.addEventListener('keydown', this.#onKeyDown, true);
+    doc.addEventListener('keyup', this.#onKeyUp, true);
     doc.defaultView?.addEventListener('blur', this.#onBlur);
   }
 
   dispose(): void {
     this.doc.removeEventListener('keydown', this.#onKeyDown, true);
+    this.doc.removeEventListener('keyup', this.#onKeyUp, true);
     this.doc.defaultView?.removeEventListener('blur', this.#onBlur);
     // A drag in progress ends here; a preview writes nothing.
     this.#end();
@@ -353,13 +428,20 @@ export class ShapeDrag {
 
   /**
    * Keep the drag's pointer on the whole surface, off the handle too: the rotate pointer
-   * (`pptx-surface--rotating`), or a segment's resize pointer (`pptx-surface--segment-x`, `-y`).
+   * (`pptx-surface--rotating`), the copy pointer (`pptx-surface--copying`), or a segment's
+   * resize pointer (`pptx-surface--segment-x`, `-y`).
    */
   pointer(classes: DOMTokenList): void {
     classes.toggle('pptx-surface--rotating', this.rotating);
+    classes.toggle('pptx-surface--copying', this.copying);
     const axis = this.segmentAxis;
     classes.toggle('pptx-surface--segment-x', axis === 'x');
     classes.toggle('pptx-surface--segment-y', axis === 'y');
+  }
+
+  /** The drag previews copies: the release writes them (see the file comment). */
+  get copying(): boolean {
+    return !!this.#drag?.copy && !!this.#drag.pending;
   }
 
   /** The axis a connector segment drag moves along, or null for another drag. */
@@ -402,20 +484,42 @@ export class ShapeDrag {
     const layout = this.host.layout();
     this.#drag = startDrag(layout, handle, ids, start, gesture);
     this.#announce = null;
+    this.#last = null;
     const shapes = new Map(this.#drag?.items.map((i) => [i.item.element.nodeId, i.item]));
     this.#seen = { layout, shapes };
   }
 
-  /** A pointer move to `p`: preview the new boxes, once the pointer moved `slop` EMU. */
+  /**
+   * A pointer move to `p`: preview the new boxes, once the pointer moved `slop` EMU, or
+   * `copyFrom` with the copy modifier. From then on, each move steps the drag.
+   */
   move(layout: SlideLayout, p: Point, slop: number, input: StepInput): void {
     const d = this.#drag;
-    if (!d || Math.abs(p.x - d.start.x) + Math.abs(p.y - d.start.y) < slop) return;
+    if (!d) return;
+    this.#last = { p, slop };
+    const copy = input.copy && d.handle === 'move' ? (input.copyFrom ?? 0) : 0;
+    // The distance on the screen: a diagonal wobble is as short as a straight one.
+    if (!d.live && Math.hypot(p.x - d.start.x, p.y - d.start.y) < Math.max(slop, copy)) return;
+    if (!d.live) this.host.started?.();
+    d.live = true;
     const step = dragStep(d, p, input);
     this.#guides = step.guides;
     this.#turn = turnAngle(centerOf(d.bounds), d.start, p, input.shift);
     preview(d, step.items, this.host.relayout);
     this.#show(layout);
     this.host.overlay(previewLayout(layout, d));
+    this.host.pointerChanged?.();
+  }
+
+  /** A modifier key went down or up: step the drag again at the last pointer point. */
+  #restep(e: KeyboardEvent): void {
+    const last = this.#last;
+    const layout = this.host.layout();
+    if (!this.#drag || !last || !layout || !this.host.stepInput || !MODIFIER_KEYS.has(e.key))
+      return;
+    // A modifier during a drag is the drag's: a released Alt opens no browser menu.
+    e.preventDefault();
+    if (!e.repeat) this.move(layout, last.p, last.slop, this.host.stepInput(e));
   }
 
   /** Before a render of `layout`: a drag whose shapes changed ends (see the file comment). */
@@ -423,7 +527,8 @@ export class ShapeDrag {
     const d = this.#drag;
     if (!d || this.#seen?.layout === layout) return;
     if (this.#changed(layout)) return this.#drop();
-    if (layout) d.snap = snapContext(layout, [...(this.#seen?.shapes.keys() ?? [])]);
+    const ids = [...(this.#seen?.shapes.keys() ?? [])];
+    if (layout) [d.snap, d.copySnap] = [snapContext(layout, ids), snapContext(layout, ids, true)];
   }
 
   /** After the slide was painted again: the preview goes on the new painting. */
@@ -458,7 +563,9 @@ export class ShapeDrag {
     // The preview goes first: a refused edit repaints nothing, and the shapes must not stay
     // where the preview put them.
     this.#end();
-    if (d.pending?.length) this.host.transform(d.pending, d.gesture);
+    const write = d.pending?.length && !d.still;
+    if (write && d.copy && this.host.duplicate) this.host.duplicate(d.pending!);
+    else if (write) this.host.transform(d.pending!, d.gesture);
     const guides = this.#guides.length > 0;
     this.#guides = [];
     if (guides || d.pending) this.host.repaint();
@@ -521,6 +628,7 @@ export class ShapeDrag {
   #drop(): void {
     if (this.#drag?.pending)
       this.#announce = { text: this.host.label('canvas.dragCanceled'), state: 'new' };
+    if (this.#drag) this.host.canceled?.();
     this.#end();
     this.#guides = [];
   }
@@ -528,15 +636,22 @@ export class ShapeDrag {
   #end(): void {
     this.#drag = null;
     this.#seen = null;
+    this.#last = null;
     this.#preview.clear();
   }
 
   /** Escape during a shape drag drops its preview and writes nothing. */
   #onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || !this.#drag) return;
+    if (!this.#drag) return;
+    if (e.key !== 'Escape') return this.#restep(e);
     e.preventDefault();
     e.stopPropagation();
     this.cancel();
+  };
+
+  /** A modifier key released during a drag changes it, as a press does. */
+  #onKeyUp = (e: KeyboardEvent): void => {
+    if (this.#drag) this.#restep(e);
   };
 
   /** The window lost focus during a shape drag: it ends as Escape ends it. */

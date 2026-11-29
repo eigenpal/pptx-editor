@@ -503,6 +503,15 @@ describe('every shape mint, on both peers at once', () => {
       command: () => ({ type: 'insertTable', rows: 2, cols: 2 }),
     },
     { name: 'duplicate', own: [['A'], ['A']], command: () => ({ type: 'duplicate' }) },
+    {
+      // A copy drag: both peers drop a copy of A at a new box, in one transaction each.
+      name: 'duplicate at a drag box',
+      own: [['A'], ['A']],
+      command: (e) => ({
+        type: 'duplicate',
+        items: [{ nodeId: byName(e, 'A'), x: 2 * IN, y: 3 * IN, cx: IN, cy: IN, rot: 0 }],
+      }),
+    },
     { name: 'copy and paste', own: [['A', 'B'], ['C']], command: paste },
     {
       name: 'group',

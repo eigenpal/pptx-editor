@@ -139,6 +139,9 @@ export function createSurfaceHost(base: SurfaceHostBase, s: SurfaceHostState): S
       const base = s.groups.drag(s.surface(), gesture, session.store.package).base ?? undefined;
       s.gestureEdit({ type: 'setTransforms', items }, gesture, base);
     },
+    // A copy drag: the copies and their boxes are one command, one undo step, and they become
+    // the selection. A refusal says why, as Duplicate does.
+    duplicate: (items) => base.run({ type: 'duplicate', items }),
     crop: (crop, gesture) => s.gestureEdit({ type: 'cropImage', crop }, gesture),
     adjust: (values, gesture) => s.gestureEdit({ type: 'setAdjustments', values }, gesture),
     painting: () => s.painter.mode !== 'off',

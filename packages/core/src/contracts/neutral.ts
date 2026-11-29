@@ -193,7 +193,11 @@ export type EditorCommand =
     }
   | { readonly type: 'order'; readonly move: OrderMove }
   | { readonly type: 'alignObjects'; readonly align: ObjectAlign }
-  | { readonly type: 'duplicate' }
+  /**
+   * Duplicate the selected shapes: each copy 0.25 in down and right, or at the box of the
+   * `items` entry that names its original (a copy drag's boxes, in file coordinates).
+   */
+  | { readonly type: 'duplicate'; readonly items?: readonly TransformItem[] }
   | { readonly type: 'delete' }
   /**
    * Home > New Slide: add a slide after the current one. `layoutId` (`SlideLayoutSummary.id`)
