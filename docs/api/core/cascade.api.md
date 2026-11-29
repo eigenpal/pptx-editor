@@ -85,6 +85,7 @@ export interface BodyProps {
     // (undocumented)
     readonly vert: string;
     readonly vertOverflow?: 'clip' | 'ellipsis';
+    readonly vertOverflowInherited?: true;
     readonly warp?: TextWarp;
     // (undocumented)
     readonly wrap: 'square' | 'none';
