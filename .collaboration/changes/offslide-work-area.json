@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The editing surface widens its work area by how far the slide's shapes reach past the slide edge, keeps the slide's size and place on screen, and keeps the painted coordinates of slides past 2^24 EMU in the GPU raster range. This changes editor chrome, scroll, and painted output only. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/editor/__tests__/surface-reach.test.ts",
+    "packages/core/src/output/__tests__/raster-range.test.ts"
+  ]
+}
