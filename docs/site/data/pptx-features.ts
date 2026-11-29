@@ -284,7 +284,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Choose no autofit, shrink text on overflow, or resize the shape to fit. Autofit recalculates after edits, with approximate results for rotated text, multiple columns, and nonrectangular shapes. Titles shrink to 90% at most, then overflow. Text that does not fit is clipped or ends with an ellipsis when the file asks for it; while you edit the text, all of it shows. You cannot set the overflow in the editor. The editing API reports overflow with `textFrame.getTextFit()`.',
+      'Choose no autofit, shrink text on overflow, or resize the shape to fit. Autofit recalculates after edits, with approximate results for rotated text, multiple columns, and nonrectangular shapes. Titles shrink to 90% at most, then overflow. Text that does not fit shows the lines that fit, clipped or ending with an ellipsis, when the file asks for it; while you edit the text, all of it shows. You cannot set the overflow in the editor. The editing API reports overflow with `textFrame.getTextFit()`.',
   },
   {
     id: 'paragraphs.text-direction-columns',

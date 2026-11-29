@@ -92,17 +92,22 @@ In `eaVert` text bodies, East Asian characters SHALL be drawn upright while the 
 
 ### Requirement: Text overflow
 
-The renderer SHALL apply `a:bodyPr@vertOverflow` (`ST_TextVertOverflowType`, ECMA-376 Part 1, 20.1.10.84) and `@horzOverflow` (`ST_TextHorzOverflowType`, 20.1.10.69), with placeholder inheritance, and `a:tcPr@horzOverflow` of a table cell. `clip` SHALL cut the text paint at the edges of the text frame on that axis. `ellipsis` SHALL paint only the lines inside the text area, at their anchored places, and SHALL end the last of them with U+2026. A line too full for the ellipsis SHALL lose characters from its end. Autofit shrink SHALL apply before the overflow. The SVG paint and the PDF export SHALL draw the same lines and the same clip. The shape whose text is selected (an edit, or a find match or a link click also in viewing mode) SHALL paint all its lines, so the caret, the selection, and find matches stay in view. Text that does not paint SHALL take no press and follow no link.
+The renderer SHALL apply `a:bodyPr@vertOverflow` (`ST_TextVertOverflowType`, ECMA-376 Part 1, 20.1.10.84) and `@horzOverflow` (`ST_TextHorzOverflowType`, 20.1.10.69), with placeholder inheritance, and `a:tcPr@horzOverflow` of a table cell, as reference PDFs show. When the body's own `a:bodyPr` sets `clip` or `ellipsis`, only the first lines whose height fits the text area SHALL paint, whole, as a block placed by `anchor`; `ellipsis` SHALL end the last of them with U+2026 after its last character. A value inherited from a layout or master placeholder SHALL keep the anchor of all lines and cut the text at the frame edge, with no ellipsis. `horzOverflow="clip"` SHALL cut the text at the frame's left and right edges. Autofit shrink SHALL apply first. The SVG paint and the PDF export SHALL draw the same lines and the same clip. The shape whose text is selected (an edit, or a find match or a link click also in viewing mode) SHALL paint all its lines. Text that does not show SHALL take no press and follow no link.
 
-#### Scenario: Clipped text
+#### Scenario: Own clip
 
-- **WHEN** a shape with `vertOverflow="clip"` has more lines than its frame holds
-- **THEN** the text paint stops at the top and bottom of the frame, and no line wholly outside the frame paints
+- **WHEN** a middle-anchored shape with its own `vertOverflow="clip"` has more lines than its text area holds
+- **THEN** the first lines that fit paint whole, centered as a block, and the other lines do not paint
 
-#### Scenario: Ellipsis
+#### Scenario: Own ellipsis
 
-- **WHEN** a top-anchored shape with `vertOverflow="ellipsis"` has more lines than its text area holds
-- **THEN** the lines that fit paint, the last of them ends with an ellipsis, and the other lines do not paint
+- **WHEN** a bottom-anchored shape with its own `vertOverflow="ellipsis"` has more lines than its text area holds
+- **THEN** the first lines that fit paint at the bottom of the text area, and the last of them ends with an ellipsis
+
+#### Scenario: Inherited clip
+
+- **WHEN** a slide placeholder inherits `vertOverflow="ellipsis"` from its layout placeholder
+- **THEN** its lines keep their anchor, the text is cut at the frame edge, and no ellipsis paints
 
 #### Scenario: Editing hidden text
 
