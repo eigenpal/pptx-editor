@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Up and Down carry the goal x of the local caret from one table cell to the next, and choose the cell under the caret in a merged row. This changes local caret navigation only and writes no document change. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged.",
+  "tests": [
+    "packages/core/src/editor/__tests__/text-navigation.test.ts",
+    "packages/core/src/editor/__tests__/table-review-fixes.test.ts"
+  ]
+}

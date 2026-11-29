@@ -66,6 +66,33 @@ Each user action SHALL be one history entry, and typing SHALL group by intent.
 - **THEN** recovery places the source text body and typing into that cell before another edit
 - **AND** text already observed by the deletion does not qualify the paragraph for recovery
 
+### Requirement: Caret goal column
+
+A run of Up and Down presses SHALL keep the caret's goal x across lines and across table cells. Another caret key, a click, a new selection, or an edit SHALL start a new goal.
+
+#### Scenario: Up and Down past a short table cell
+
+- **WHEN** the caret is at offset 15 of a long cell, the cell below holds short text, and the cell below that holds long text
+- **AND** a user presses Down two times
+- **THEN** the caret is at the same slide x in the third cell
+- **AND** two Up presses put the caret back at offset 15 of the first cell
+
+#### Scenario: Up and Down through merged cells and margins
+
+- **WHEN** the caret is above the second column of a cell merged across two columns, and a user presses Down
+- **THEN** the caret goes to the cell under the caret, not to the merge's first column
+- **AND** cells with different left and right margins keep the goal at one slide x
+
+#### Scenario: Up at the table edge
+
+- **WHEN** the caret is on the first line of the first row and a user presses Up
+- **THEN** the caret and the goal stay
+
+#### Scenario: Up and Down into vertical text
+
+- **WHEN** Up or Down moves the caret into or out of a cell of vertical or stacked text
+- **THEN** the run starts a new goal from the caret in that cell
+
 ### Requirement: Group scope
 
 The editor SHALL let a user enter a group and edit its children, and SHALL keep the group's bounds fitted to its children.
