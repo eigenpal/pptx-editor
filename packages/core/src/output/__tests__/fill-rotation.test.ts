@@ -17,7 +17,7 @@ import { unturnedFillFrame, type FillBox } from '../fill-frame.ts';
 
 // `rotWithShape="0"` (ECMA-376 Part 1, 20.1.8.33 gradFill, CT_GradientFillProperties; 19.3.1.4
 // and 20.1.8.14 blipFill, CT_BlipFillProperties): the fill does not turn with its shape. It draws
-// square to the slide, over the shape's bounding box on the slide (`unturnedFillFrame`).
+// square to the slide, over the bounds of the shape's geometry on the slide (`unturnedFillFrame`).
 
 const IN = 914_400;
 const R_IMAGE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
@@ -200,6 +200,24 @@ describe('the frame of a fill that does not turn', () => {
     const c = unturnedFillFrame(linear(false), { matrix: round, paths: [circle] }, 2000, 2000)!;
     expect(c.w).toBeCloseTo(2000, -1);
     expect(c.h).toBeCloseTo(2000, -1);
+  });
+
+  test('outline-only paths and geometry with no area fall back to the box', () => {
+    const m = boxMatrix(xfrm(90));
+    const line = (fill: string) =>
+      ({
+        fill,
+        stroke: true,
+        commands: [
+          { op: 'M', x: 0, y: 0 },
+          { op: 'L', x: 3000, y: 0 },
+        ],
+      }) as unknown as GeometryPath;
+    for (const paths of [[line('none')], [line('norm')], []]) {
+      const f = unturnedFillFrame(linear(false), { matrix: m, paths }, 3000, 1000)!;
+      expect(f.w).toBeCloseTo(1000, 6);
+      expect(f.h).toBeCloseTo(3000, 6);
+    }
   });
 
   test("a group's turn counts with the shape's own", () => {

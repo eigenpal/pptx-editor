@@ -72,8 +72,10 @@ function bezierExtremes(p: readonly number[]): number[] {
     } else {
       const disc = b * b - 4 * a * c;
       if (disc >= 0) {
-        const r = Math.sqrt(disc);
-        roots.push((-b + r) / (2 * a), (-b - r) / (2 * a));
+        // The stable form: no cancellation when `a` is small against `b`.
+        const q = -(b + Math.sign(b || 1) * Math.sqrt(disc)) / 2;
+        roots.push(q / a);
+        if (q !== 0) roots.push(c / q);
       }
     }
     for (const t of roots.filter(inside)) {
@@ -156,7 +158,9 @@ export function unturnedFillFrame(
       { op: 'Z' },
     ],
   } as GeometryPath;
-  const bounds = slideBounds(filled, m) ?? slideBounds([rect], m)!;
+  // Geometry with no area (a lone point, a line) falls back to the box.
+  const own = slideBounds(filled, m);
+  const bounds = own && own.x1 > own.x0 && own.y1 > own.y0 ? own : slideBounds([rect], m)!;
   const fw = bounds.x1 - bounds.x0;
   const fh = bounds.y1 - bounds.y0;
   if (!(fw > 0) || !(fh > 0)) return undefined;

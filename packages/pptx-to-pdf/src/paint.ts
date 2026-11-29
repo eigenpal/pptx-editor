@@ -373,9 +373,11 @@ async function drawGeometry(
   const boxed = ownFill(el.fill, scope).fill;
   // Only a shape's fill: the editor draws a `p:pic` the same way, its image clipped to the
   // geometry, so a picture's geometry past its box differs from nothing.
+  // A fill with `rotWithShape="0"` on a turned box paints its whole frame (`unturnedFillFrame`).
   const boxOnly =
     item.kind === 'shape' &&
-    (boxed.type === 'picture' || (boxed.type === 'path' && boxed.path !== 'circle'));
+    (boxed.type === 'picture' || (boxed.type === 'path' && boxed.path !== 'circle')) &&
+    !unturnedFillFrame(boxed, fillBox(item), w, h);
   // Only an outline that draws: a picture with `a:ln/a:noFill` has none to split.
   const line = item.paintLine ?? el.line;
   if (item.kind === 'picture' && line && line.fill.type !== 'none' && paths.length > 1)

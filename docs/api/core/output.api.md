@@ -115,9 +115,8 @@ export function elementsWithAttribute(root: Element, name: string): Element[];
 
 // @internal
 export interface FillBox {
-    readonly flipH: boolean;
-    readonly flipV: boolean;
     readonly matrix: Matrix;
+    readonly paths?: readonly GeometryPath[];
 }
 
 // @internal
