@@ -177,12 +177,31 @@ export function moveTextSelection(
   selection: TextSelection,
   key: string,
   extend: boolean,
-  mods: CaretModifiers = {}
+  mods: CaretModifiers = {},
+  goalX?: number
 ): TextSelection {
   const at = !extend && collapseTextRange(selection, key, item);
   const modified = !!(mods.altKey || mods.ctrlKey || mods.metaKey);
-  const focus = at && !modified ? at : moveCaret(item, at || selection.focus, key, mods);
+  const from = at || selection.focus;
+  const edge = extend && !modified ? edgeLineExtent(item, from, key) : null;
+  const focus = at && !modified ? at : (edge ?? moveCaret(item, from, key, mods, goalX));
   return { ...selection, anchor: extend ? selection.anchor : focus, focus };
+}
+
+/**
+ * Shift+Up on the first line extends to the start of the text, and Shift+Down on the last line to
+ * its end. A plain Up or Down there leaves the caret in place, so the table keys can take it to
+ * the next cell. In a table cell, the table keys run first: Shift there starts a cell range. Measured in the desktop presentation application on macOS, 2026-11-29 (PR #198).
+ */
+function edgeLineExtent(item: ShapeItem, focus: TextPoint, key: string): TextPoint | null {
+  if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
+  const lines = item.text?.lines ?? [];
+  const li = lineIndexAt(lines, focus.paragraph, focus.offset);
+  if (li < 0 || lines[li + (key === 'ArrowUp' ? -1 : 1)]) return null;
+  if (key === 'ArrowUp') return { paragraph: 0, offset: 0 };
+  const lens = item.text?.paragraphLengths ?? [0];
+  const last = Math.max(0, lens.length - 1);
+  return { paragraph: last, offset: lens[last] ?? 0 };
 }
 
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
@@ -200,6 +219,17 @@ export interface CaretModifiers {
 }
 
 /**
+ * The x of a caret on its laid-out line, in EMU: the goal x that a run of Up and Down presses
+ * keeps, so a short line between two long ones does not pull the caret to its end. Undefined
+ * when the layout has no line there.
+ */
+export function caretGoalX(item: ShapeItem, focus: TextPoint): number | undefined {
+  const lines = item.text?.lines ?? [];
+  const line = lines[lineIndexAt(lines, focus.paragraph, focus.offset)];
+  return line && caretXOn(line, focus.offset, focus.affinity);
+}
+
+/**
  * The caret after a navigation key, with the key map of DOCX Editor's
  * `packages/core/src/editor/surface-input.ts`. Left and Right step one character (a whole emoji, a
  * whole field). With Alt (macOS) or Ctrl (other platforms) they step to the start of the word
@@ -208,17 +238,19 @@ export interface CaretModifiers {
  * next paragraph; both keys are accepted on every platform. With Cmd alone they go to the line
  * edges, for keyboards without Home and End: the start and the end of a left-to-right line, and
  * the visual edge on the arrow's side of a line in visual order. Up and Down keep the x position
- * on the next line; with Alt (macOS) or Ctrl alone they go to the start of the paragraph (Up, or
- * of the one before when the caret is there already) or of the next paragraph (Down, or the end of
- * the last). Home and End go to the edges of the laid-out line (`lineEdge`). Home and End with
- * Ctrl or Cmd, and Up and Down with Cmd, go to the start or the end of the text body. DOCX Editor
- * commit adf0e178.
+ * on the next line (`goalX`, when given: the x where a run of Up and Down presses started), and
+ * stay in place on the first and the last line; with Alt (macOS) or Ctrl alone they go to the
+ * start of the paragraph (Up, or of the one before when the caret is there already) or of the next
+ * paragraph (Down, or the end of the last). Home and End go to the edges of the laid-out line
+ * (`lineEdge`). Home and End with Ctrl or Cmd, and Up and Down with Cmd, go to the start or the
+ * end of the text body. DOCX Editor commit adf0e178.
  */
 export function moveCaret(
   item: ShapeItem,
   focus: TextPoint,
   pressed: string,
-  mods: CaretModifiers = {}
+  mods: CaretModifiers = {},
+  goalX?: number
 ): TextPoint {
   const lens = item.text?.paragraphLengths ?? [0];
   const accel = !!(mods.ctrlKey || mods.metaKey);
@@ -265,7 +297,7 @@ export function moveCaret(
     const li = lineIndexAt(lines, paragraph, offset);
     const target = lines[li + (key === 'ArrowUp' ? -1 : 1)];
     if (target && li >= 0) {
-      const x = caretXOn(lines[li], offset, focus.affinity) ?? 0;
+      const x = goalX ?? caretXOn(lines[li], offset, focus.affinity) ?? 0;
       const onBidi = bidiVerticalTarget(item, target, x);
       if (onBidi) return onBidi;
       let best = 0;
