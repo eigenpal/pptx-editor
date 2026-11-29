@@ -58,6 +58,7 @@ import { layerKey, partContent, relsKey, sameKey } from './resolve-keys.ts';
 import { resolveFrameTable } from './table.ts';
 import { resolveThreeD, threeDOf } from './three-d.ts';
 import { readTextWarp } from './text-warp.ts';
+import { textOverflowOf } from './text-overflow.ts';
 import {
   diagramParts,
   MAX_DIAGRAM_GROUP_DEPTH,
@@ -206,6 +207,7 @@ function readBodyProps(chain: readonly Element[]): BodyProps {
     spcCol: Math.max(0, num('spcCol', 0)),
     autofit,
     spcFirstLastPara: pick('spcFirstLastPara') === '1',
+    ...textOverflowOf(pick), // Inherited along the placeholder chain.
     ...(warp ? { warp } : {}),
   };
 }

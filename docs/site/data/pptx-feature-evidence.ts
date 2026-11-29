@@ -66,7 +66,10 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
     fixtures: ['bullets-numbering', 'paragraph-format', 'svg-tab-stops'],
     approximations: ['line-model', 'tab-stops'],
   },
-  'paragraphs.autofit': { fixtures: ['autofit', 'line-model'], approximations: ['line-model'] },
+  'paragraphs.autofit': {
+    fixtures: ['autofit', 'line-model', 'text-overflow'],
+    approximations: ['line-model'],
+  },
   'paragraphs.text-direction-columns': {
     fixtures: ['vertical-columns', 'vertical-east-asian', 'text-direction'],
     approximations: ['line-model', 'script-fonts', 'ea-vert', 'word-art-vert', 'other-vert'],

@@ -90,6 +90,25 @@ In `eaVert` text bodies, East Asian characters SHALL be drawn upright while the 
 - **WHEN** a text body with `vert="eaVert"` contains Japanese text
 - **THEN** each ideograph is drawn upright, stacked top to bottom
 
+### Requirement: Text overflow
+
+The renderer SHALL apply `a:bodyPr@vertOverflow` (`ST_TextVertOverflowType`, ECMA-376 Part 1, 20.1.10.84) and `@horzOverflow` (`ST_TextHorzOverflowType`, 20.1.10.69), with placeholder inheritance, and `a:tcPr@horzOverflow` of a table cell. `clip` SHALL cut the text paint at the edges of the text frame on that axis. `ellipsis` SHALL paint only the lines inside the text area, at their anchored places, and SHALL end the last of them with U+2026. A line too full for the ellipsis SHALL lose characters from its end. Autofit shrink SHALL apply before the overflow. The SVG paint and the PDF export SHALL draw the same lines and the same clip. The shape being edited SHALL paint all its lines, so the caret, the selection, and find matches stay in view.
+
+#### Scenario: Clipped text
+
+- **WHEN** a shape with `vertOverflow="clip"` has more lines than its frame holds
+- **THEN** the text paint stops at the top and bottom of the frame, and no line wholly outside the frame paints
+
+#### Scenario: Ellipsis
+
+- **WHEN** a top-anchored shape with `vertOverflow="ellipsis"` has more lines than its text area holds
+- **THEN** the lines that fit paint, the last of them ends with an ellipsis, and the other lines do not paint
+
+#### Scenario: Editing hidden text
+
+- **WHEN** the caret is in a shape with `vertOverflow="ellipsis"`
+- **THEN** every line of the shape paints until the edit ends
+
 ### Requirement: Outer shadows
 
 The renderer SHALL draw `a:outerShdw` as the shape's content scaled by `sx`/`sy` and skewed by `kx`/`ky` about the `algn` point, offset by `dist` at `dir`, blurred by `blurRad`, in the shape's frame when `rotWithShape` is true and in the slide's frame otherwise.

@@ -34,6 +34,7 @@ import { justifyExtra } from './justify.ts';
 import { leadingOffset, paragraphAlignment, rtlLeadingEdge } from './paragraph-alignment.ts';
 import { bidiPieces, paragraphBidiOf, type ParagraphBidi } from './rtl-paragraph.ts';
 import type { WarpedRun } from './text-warp.ts';
+import { textOverflow, type TextOverflow } from './overflow.ts';
 import type { PathCommand } from '@eigenpal/ooxml-core';
 import {
   autofitSizePt,
@@ -186,6 +187,8 @@ export interface TextLayout {
    * flat layout, for the caret and the selection.
    */
   readonly warped?: readonly WarpedRun[];
+  /** Text that does not fit the frame: what clips and what paints (`paintedLines`, `textClip`). */
+  readonly overflow?: TextOverflow;
 }
 
 interface Segment {
@@ -976,16 +979,20 @@ export function layoutTextOn(
     width: outerW,
     height: outerH,
   };
+  const outLines = finalLines.map((line) => ({
+    ...line,
+    runs: line.runs.map((run) => shapeRtlRun(run, measurer)),
+  }));
+  // A fit check reads the height only: its layout needs no overflow.
+  const overflow = untilOverflow ? undefined : textOverflow(bp, outLines, outerH, colW, measurer);
   return {
     box: frame,
     rotation,
     upright: vert === 'eaVert' ? 'eastAsian' : stackedVert ? 'all' : 'none',
-    lines: finalLines.map((line) => ({
-      ...line,
-      runs: line.runs.map((run) => shapeRtlRun(run, measurer)),
-    })),
+    lines: outLines,
     contentHeight: needed + bp.tIns + bp.bIns,
     paragraphLengths,
     substitutions: [...substitutions],
+    ...(overflow ? { overflow } : {}),
   };
 }

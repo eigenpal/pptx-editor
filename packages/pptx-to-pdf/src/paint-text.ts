@@ -35,8 +35,10 @@ import type { ResolvedFill } from '@pptx-editor.dev/core/cascade';
 import {
   isIdeographic,
   lineUnderlines,
+  paintedLayout,
   runGlyphs,
   strikeoutBars,
+  textClip,
   type GlyphRun,
   type PathCommand,
   type TextLayout,
@@ -83,7 +85,10 @@ function fontFor(faceId: string, family: string, p: PageOps): EmbeddedFace | nul
   return font;
 }
 
-/** Enter the text frame: its box offset, then its rotation about the box center. */
+/**
+ * Enter the text frame: its box offset, then its rotation about the box center, then the text
+ * clip of the layout's overflow (`textClip`), as the SVG paint cuts it.
+ */
 function enterFrame(layout: TextLayout, p: PageOps): void {
   const box = layout.box;
   p.push(pushGraphicsState(), concatTransformationMatrix(1, 0, 0, 1, box.x, box.y));
@@ -93,6 +98,11 @@ function enterFrame(layout: TextLayout, p: PageOps): void {
     p.push(concatTransformationMatrix(1, 0, 0, 1, cx, cy));
     p.push(concatTransformationMatrix(Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0));
     p.push(concatTransformationMatrix(1, 0, 0, 1, -cx, -cy));
+  }
+  const c = textClip(layout);
+  if (c) {
+    p.push(moveTo(c.x, c.y), lineTo(c.x + c.width, c.y), lineTo(c.x + c.width, c.y + c.height));
+    p.push(lineTo(c.x, c.y + c.height), closePath(), clipPath(), endPath());
   }
 }
 
@@ -131,7 +141,9 @@ function uprightOrigin(
 }
 
 /** Draw a text layout in its frame's space. `scope` resolves group fills. */
-export async function drawText(layout: TextLayout, p: PageOps, scope: FillScope): Promise<void> {
+export async function drawText(all: TextLayout, p: PageOps, scope: FillScope): Promise<void> {
+  // The lines that paint: an ellipsis or a vertical clip leaves out what cannot show.
+  const layout = paintedLayout(all);
   enterFrame(layout, p);
   if (layout.warped) {
     await drawWarped(layout, layout.warped, p, scope);
@@ -562,11 +574,12 @@ function textBounds(layout: TextLayout): { x: number; y: number; w: number; h: n
  * nothing (no fill) casts nothing, as in the SVG paint.
  */
 export function fillTextOutlines(
-  layout: TextLayout,
+  all: TextLayout,
   p: PageOps,
   scope: FillScope,
   strokeToo = false
 ): void {
+  const layout = paintedLayout(all);
   enterFrame(layout, p);
   // Warped text casts the warped glyphs.
   for (const w of layout.warped ?? []) {

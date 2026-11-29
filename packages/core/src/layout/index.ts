@@ -44,6 +44,14 @@ export * from './font-composition.ts';
 export * from './font-resolver.ts';
 export { deferFonts } from './defer-fonts.ts';
 export type { WarpedRun } from './text/text-warp.ts';
+// Internal: the text overflow that the SVG paint and `pptx-to-pdf` both draw.
+export {
+  OVERFLOW_ELLIPSIS,
+  paintedLayout,
+  paintedLines,
+  textClip,
+  type TextOverflow,
+} from './text/overflow.ts';
 export { runGlyphs, type RunGlyph } from './text/bidi-line.ts';
 
 export type { PositionedGlyph } from './text/shaped-run.ts';

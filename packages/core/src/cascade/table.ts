@@ -27,6 +27,7 @@ import {
   type ResolvedLine,
 } from './paint-props.ts';
 import { tableStyleFor } from './table-styles.ts';
+import { textOverflowOf } from './text-overflow.ts';
 import { entryParts } from './picture-bullet.ts';
 import { colorElement, levelEntries, resolveParagraph, syntheticElement } from './text-style.ts';
 import type { Theme } from './theme.ts';
@@ -197,6 +198,8 @@ function cellBody(tcPr: Element | undefined): BodyProps {
     spcCol: 0,
     autofit: { kind: 'none' },
     spcFirstLastPara: false,
+    // `a:tcPr@horzOverflow` (CT_TableCellProperties, ECMA-376 Part 1, 21.1.3.17).
+    ...textOverflowOf((name) => (name === 'horzOverflow' ? attr(tcPr, name) : undefined)),
   };
 }
 

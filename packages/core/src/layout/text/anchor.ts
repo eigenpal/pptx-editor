@@ -85,10 +85,10 @@ export function columnLines(lines: readonly Line[], vert: string, frameHeight: n
 
 /**
  * Whether a body's lines do not depend on its box height: not laid out in the swapped frame,
- * and one column (columns flow by height).
+ * one column (columns flow by height), and no ellipsis (the lines that show depend on it).
  */
 export function heightIndependent(body: BodyProps): boolean {
-  return body.numCol <= 1 && !ROTATED_VERT.has(body.vert);
+  return body.numCol <= 1 && !ROTATED_VERT.has(body.vert) && body.vertOverflow !== 'ellipsis';
 }
 
 /**
@@ -106,6 +106,7 @@ export function placeTextLayout(
   const dy =
     anchorOffset(body.anchor, inner(rect.height), content) -
     anchorOffset(body.anchor, inner(text.box.height), content);
+  // The clipped axes are the frame's (`textClip`), so they move with it.
   return {
     ...text,
     box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },

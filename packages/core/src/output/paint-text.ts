@@ -8,8 +8,10 @@ import {
   dashArray,
   isIdeographic,
   lineUnderlines,
+  paintedLayout,
   strokeCap,
   strikeoutBars,
+  textClip,
   type GlyphRun,
   type PathCommand,
   type TextLayout,
@@ -460,11 +462,13 @@ export function textShows(layout: TextLayout, shows: Shows): boolean {
  */
 export function paintText(
   doc: Document,
-  layout: TextLayout,
+  all: TextLayout,
   ctx: PaintContext,
   shows?: Shows,
   frame?: string
 ): SVGElement {
+  // The lines that paint: an ellipsis or a vertical clip leaves out what cannot show.
+  const layout = paintedLayout(all);
   const box = layout.box;
   // One group places the body (the frame's transform, then the box, then its rotation) and
   // scales points to EMU: browsers clamp very large font sizes, so text paints in points. The
@@ -484,7 +488,7 @@ export function paintText(
   // Warped glyphs lie where the warp maps them, not in their lines' boxes: every one paints.
   if (layout.warped) {
     paintWarped(doc, layout, layout.warped, group, bounds, ctx);
-    return group;
+    return clipped(doc, layout, group);
   }
   for (const line of layout.lines) {
     if (shows && !shows(lineCorners(layout, line))) continue;
@@ -628,5 +632,33 @@ export function paintText(
     }
     if (line.marks) paintMarks(doc, line, group, bounds, ctx);
   }
+  return clipped(doc, layout, group);
+}
+
+/**
+ * `group` with its content cut to the text clip (`textClip`): a nested viewport, which a
+ * printed page clips with a path, as `keepInside` clips a picture.
+ */
+function clipped(doc: Document, layout: TextLayout, group: SVGElement): SVGElement {
+  const clip = textClip(layout);
+  if (!clip) return group;
+  const pt = (emu: number): string => num(emu / EMU_PER_PT);
+  const inner = svg(doc, 'g', { transform: `translate(${pt(-clip.x)} ${pt(-clip.y)})` });
+  while (group.firstChild) inner.appendChild(group.firstChild);
+  group.appendChild(
+    svg(
+      doc,
+      'svg',
+      {
+        x: pt(clip.x),
+        y: pt(clip.y),
+        width: pt(clip.width),
+        height: pt(clip.height),
+        overflow: 'hidden',
+        'data-pptx-text-clip': '1',
+      },
+      [inner]
+    )
+  );
   return group;
 }
