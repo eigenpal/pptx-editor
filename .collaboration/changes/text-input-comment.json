@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "A code comment in the local caret navigation changes. No code, shared operation, room metadata, repair rule, or document model changes.",
+  "tests": ["packages/core/src/editor/__tests__/text-navigation.test.ts"]
+}
