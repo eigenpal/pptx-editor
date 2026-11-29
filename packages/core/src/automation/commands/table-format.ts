@@ -2,7 +2,15 @@
 // fill, borders, margins, anchor) and table properties (`a:tblPr`, 21.1.3.15: the style id and
 // the style options). Each edit compiles to ops on one batch.
 
-import { attr, child, elements, NS, textOf, type Element } from '../../store/index.ts';
+import {
+  attr,
+  child,
+  elements,
+  NS,
+  textOf,
+  type Element,
+  type NodeSpec,
+} from '../../store/index.ts';
 import type {
   ColorChoice,
   LineDash,
@@ -77,14 +85,14 @@ function replaceTcPrChild(
   part: string,
   tcId: string,
   group: readonly string[],
-  xml: string | null
+  xml: string | NodeSpec | null
 ): void {
   const id = ensureTcPr(batch, part, tcId);
   for (const c of elements(batch.element(part, id)))
     if (c.ns === NS.a && group.includes(c.local))
       batch.push({ op: 'removeNode', part, node: c.id });
   if (!xml) return;
-  const spec = specFromXml(xml);
+  const spec = typeof xml === 'string' ? specFromXml(xml) : xml;
   const rank = TCPR_ORDER.indexOf(spec.local);
   let index = 0;
   batch.element(part, id).children.forEach((c, i) => {
@@ -239,7 +247,7 @@ export function setCellEdge(
   m: TableModel,
   block: CellRange,
   line: CellLine,
-  xml: (name: CellLine) => string
+  xml: (name: CellLine) => string | NodeSpec
 ): void {
   const writes = new Map<string, { tc: Element; line: CellLine }>();
   const write = (r: number, c: number, name: CellLine): void => {

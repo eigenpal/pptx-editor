@@ -2,6 +2,8 @@
 // fill, and outline. Each lowers to the editor's own edits (`commands/`) where one exists.
 
 import { setLineEnds } from './commands/style-commands.ts';
+import { colorElementOf, setColorOpacity } from './commands/color-alpha.ts';
+import { patchShapeFormatProperties } from './commands/format-detail.ts';
 import { layoutSlide, createFixedMeasurer, type TextMeasurer } from '../layout/index.ts';
 import {
   attr,
@@ -585,11 +587,22 @@ export function setFill(
           : null;
       if (!color)
         throw new AutomationFailure('unsupported-content', 'the fill is not solid', 'transparency');
+      const opacity = 1 - numberIn(fill.transparency, 'transparency', 0, 1);
+      // The color element stays as it is, with its theme link and transforms; only its alpha
+      // changes (see color-alpha.ts). An inherited fill is copied into the shape first.
+      const ownFill = child(ctx.batch.element(at.part, props.id), 'a:solidFill');
+      const own = colorElementOf(ownFill);
+      if (own) return setColorOpacity(ctx.batch, at.part, own, opacity);
+      if (!ownFill && (at.el.kind === 'sp' || at.el.kind === 'pic'))
+        return patchShapeFormatProperties(ctx.batch, at.part, at.el.id, {
+          kind: 'solid',
+          opacity,
+        });
       return replaceFill(
         ctx,
         at.part,
         props,
-        `<a:solidFill>${colorSpec(color, 'color', fill.transparency)}</a:solidFill>`
+        `<a:solidFill>${colorSpec(color, 'color', 1 - opacity)}</a:solidFill>`
       );
     }
     badArgument('fill');
@@ -710,6 +723,19 @@ export function setLine(
     const fills = ['noFill', 'solidFill', 'gradFill', 'pattFill'];
     if (line.visible === false) lineChild(ctx, at.part, lnId, fills, '<a:noFill/>');
     else if (line.color !== undefined || line.transparency !== undefined || line.visible === true) {
+      // Without a new color, an own solid line color keeps its element, theme link, and
+      // transforms; a transparency changes only its alpha (see color-alpha.ts).
+      const own = colorElementOf(child(ctx.batch.element(at.part, lnId), 'a:solidFill'));
+      if (line.color === undefined && own) {
+        if (line.transparency !== undefined)
+          setColorOpacity(
+            ctx.batch,
+            at.part,
+            own,
+            1 - numberIn(line.transparency, 'transparency', 0, 1)
+          );
+        return;
+      }
       const color = line.color ?? current?.color ?? '#000000';
       const transparency = line.transparency ?? current?.transparency ?? undefined;
       lineChild(

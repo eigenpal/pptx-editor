@@ -6,6 +6,7 @@ import { attr, boolAttr, child, elements, intAttr, NS, type Element } from '../s
 import { tableStyleFor } from '../cascade/table-styles.ts';
 import { refitTable } from './commands/table-fit.ts';
 import { setCellAnchor, setCellFillXml } from './commands/table-format.ts';
+import { colorElementOf, setColorOpacity } from './commands/color-alpha.ts';
 import {
   blockOf,
   cellBodyAsSaved,
@@ -536,7 +537,16 @@ export function setTableCellFill(
         : null;
     if (!color)
       throw new AutomationFailure('unsupported-content', 'the fill is not solid', 'transparency');
-    xml = `<a:solidFill>${colorSpec(color, 'color', fill.transparency)}</a:solidFill>`;
+    const transparency = numberIn(fill.transparency, 'transparency', 0, 1);
+    // An own color keeps its element, theme link, and transforms; only its alpha changes (see
+    // color-alpha.ts). A fill from the table style takes the color the cell shows.
+    const tc = ctx.batch.element(m.part, m.tcs[block.r0]![block.c0]!.id);
+    const own = colorElementOf(child(child(tc, 'a:tcPr'), 'a:solidFill'));
+    if (own) {
+      edit(() => setColorOpacity(ctx.batch, m.part, own, 1 - transparency));
+      return { kind: 'applied' };
+    }
+    xml = `<a:solidFill>${colorSpec(color, 'color', transparency)}</a:solidFill>`;
   } else badArgument('fill');
   edit(() => setCellFillXml(ctx.batch, m, block, xml));
   return { kind: 'applied' };

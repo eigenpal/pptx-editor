@@ -21,6 +21,7 @@ import { CommandRefusal, type OpBatch } from './op-batch.ts';
 import { effectListOf, inheritedEffects, themePartFor, withRefColor } from './effect-commands.ts';
 import { colorXml, isColorChoice } from './style-commands.ts';
 import { specFromXml } from './shape-commands.ts';
+import { setColorOpacity } from './color-alpha.ts';
 
 type FormatNode = Element | NodeSpec;
 // A batch can override an inherited fill, then edit a stop returned before that override.
@@ -264,30 +265,7 @@ function patchColor(
     });
     current = batch.element(part, id);
   }
-  if (alpha !== undefined) {
-    checked(alpha, 1);
-    const transforms = elements(current).filter(
-      (c) => c.ns === NS.a && ['alpha', 'alphaMod', 'alphaOff'].includes(c.local)
-    );
-    // A single alpha is updated in place, so concurrent numeric edits share its identity.
-    if (transforms.length === 1 && transforms[0]!.local === 'alpha')
-      set(batch, part, transforms[0]!, 'val', alpha * 100_000);
-    else {
-      for (const c of transforms) batch.push({ op: 'removeNode', part, node: c.id });
-      batch.insert({
-        op: 'insertNode',
-        part,
-        parent: current.id,
-        index: batch.element(part, current.id).children.length,
-        spec: {
-          ns: NS.a,
-          local: 'alpha',
-          prefix: 'a',
-          attrs: [{ ns: '', local: 'val', value: String(Math.round(alpha * 100_000)) }],
-        },
-      });
-    }
-  }
+  if (alpha !== undefined) setColorOpacity(batch, part, current, checked(alpha, 1));
 }
 
 /** Copy an inherited fill into the shape's own properties, after its geometry. */
