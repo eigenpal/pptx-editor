@@ -127,10 +127,10 @@ describe('whole points', () => {
     expect(roundToWholePoint(53.568 * EMU_PER_PT)).toBe(54 * EMU_PER_PT);
   });
 
-  test('a superscript rises whole points, half up; a subscript drops the exact offset', () => {
+  test('a superscript rises whole points, half up; a subscript drops 1 pt less', () => {
     expect(scriptRise(30, 32)).toBe(10 * EMU_PER_PT);
     expect(scriptRise(25, 18)).toBe(5 * EMU_PER_PT);
-    expect(scriptRise(-25, 18)).toBe(-4.5 * EMU_PER_PT);
+    expect(scriptRise(-25, 24)).toBe(-5 * EMU_PER_PT);
     expect(scriptRise(0, 18)).toBe(0);
   });
 });

@@ -225,16 +225,36 @@ export const SCRIPT_SIZE_SCALE = 2 / 3;
 
 /**
  * The rise of a run with a `baseline` offset (a percentage of the run size), in EMU:
- * positive is up. A superscript rises the offset rounded to a whole point, half up: the
- * reference PDFs of `caps-scripts`, `font-effects`, and `text-runs` put every superscript
- * baseline a whole number of points from the text top, on the grid of the line baselines
- * (`roundToWholePoint`), at 10 % to 80 % and 10 to 60 pt (15 baselines, within 0.12 pt).
- * A subscript drops the exact offset. The reference PDFs put a subscript 0.5 to 1.6 pt higher
- * than that, and no rule of the line model explains it (see the "Superscript and subscript"
- * approximation).
+ * positive is up. ECMA-376 Part 1, 21.1.2.3.9 (rPr, `CT_TextCharacterProperties`) gives
+ * `baseline` as a percentage of the font size (`ST_Percentage`, 20.1.10.40), and no grid.
+ * The rise is measured from the line baseline, which is on the whole-point grid
+ * (`placeBaseline`), so a whole-point rise keeps the script on that grid.
+ *
+ * The offset in points is the percentage times the size, divided by 100, so that a half point
+ * from whole-point sizes and whole percentages is exact before it is rounded.
+ *
+ * A superscript rises the offset rounded to a whole point, half up. Source: the reference
+ * PDFs of `caps-scripts`, `font-effects`, and `text-runs` (15 superscripts, 10 % to 80 %,
+ * 10 to 60 pt, within 0.12 pt).
+ *
+ * A subscript first rounds its percentage to a whole percent, half away from zero. It then
+ * drops the offset rounded to a whole point, half up, less 1 pt, and never rises. Source: the
+ * glyph origins of the reference PDFs of `subscript-baselines`, `caps-scripts`,
+ * `font-effects`, and `text-runs` (155 subscripts; four fonts, 5 to 72 pt, -5 % to -80 %,
+ * autofit, columns, and table cells). The drop depends on the offset in points alone, not on
+ * the font or the line position. Six subscripts at -24.5 %, -24.722 %, -24.833 %,
+ * -25.167 %, -25.278 %, and -25.5 % drop as at the whole percent. The rule gives every
+ * subscript whose drop is not on a half point. At a half point the reference rounds down for
+ * 1.5, 4.5, and 6.5 pt (18 pt at -25 % drops 3 pt) and up for the others, so the rule puts
+ * those subscripts 1 pt low (see the "Superscript and subscript" approximation). Rounding in
+ * other units (EMU, twips, device pixels from 72 to 4800 dpi), round half to even, and rounding
+ * the script size first do not explain the half points.
  * @internal
  */
 export function scriptRise(baseline: number, runSizePt: number): number {
-  const pt = (baseline / 100) * runSizePt;
-  return (baseline > 0 && WHOLE_POINT_BASELINES ? Math.round(pt) : pt) * EMU_PER_PT;
+  const pt = (baseline * runSizePt) / 100;
+  if (!WHOLE_POINT_BASELINES || pt === 0) return pt * EMU_PER_PT;
+  if (pt > 0) return Math.round(pt) * EMU_PER_PT;
+  const drop = (Math.round(-baseline) * runSizePt) / 100;
+  return Math.min(0, 1 - Math.round(drop)) * EMU_PER_PT;
 }

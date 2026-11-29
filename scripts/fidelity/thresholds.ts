@@ -209,6 +209,7 @@ export const FIXTURE_KNOWN_GAPS: KnownGapList = {
     'slide-size-rounding': 0,
     'slide-structure': 7,
     spacing: 18,
+    'subscript-baselines': 276,
     'svg-tab-stops': 13,
     'table-editing': 14,
     tables: 46,
@@ -231,6 +232,9 @@ export const FIXTURE_KNOWN_GAPS: KnownGapList = {
     'picture-editing/1': ['pixels'],
     'picture-editing/2': ['pixels'],
     'pictures/1': ['pixels'],
+    'subscript-baselines/2': ['baseline'],
+    'subscript-baselines/3': ['baseline'],
+    'subscript-baselines/4': ['line-breaks', 'baseline', 'extra-text'],
   },
 };
 
@@ -297,6 +301,7 @@ export const FIXTURE_EXPORT_KNOWN_GAPS: KnownGapList = {
     'slide-size-rounding': 0,
     'slide-structure': 7,
     spacing: 18,
+    'subscript-baselines': 276,
     'svg-tab-stops': 13,
     'table-editing': 14,
     tables: 46,
@@ -314,5 +319,8 @@ export const FIXTURE_EXPORT_KNOWN_GAPS: KnownGapList = {
     'chart-sizes/7': ['line-position'],
     'charts/6': ['line-position'],
     'equations/2': ['baseline', 'line-position'],
+    'subscript-baselines/2': ['baseline'],
+    'subscript-baselines/3': ['baseline'],
+    'subscript-baselines/4': ['line-breaks', 'baseline', 'extra-text'],
   },
 };

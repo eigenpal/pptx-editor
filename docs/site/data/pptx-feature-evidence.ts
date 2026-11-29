@@ -31,7 +31,7 @@ export const FEATURE_EVIDENCE: Readonly<Record<string, FeatureEvidence>> = {
     approximations: ['gradient-text'],
   },
   'text.caps-baseline': {
-    fixtures: ['text-runs', 'font-effects', 'caps-scripts'],
+    fixtures: ['text-runs', 'font-effects', 'caps-scripts', 'subscript-baselines'],
     approximations: ['line-model', 'script-size'],
   },
   'text.character-spacing': {

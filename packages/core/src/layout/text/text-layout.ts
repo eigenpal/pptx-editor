@@ -290,7 +290,7 @@ function buildSegments(
     const runSize = autofitSizePt(props.size / 100, fontScale);
     const baseSize = runSize * scriptScale;
     const face = faceFor(props, measurer);
-    // A superscript rises a whole number of points (`scriptRise`), so it stays on the
+    // A script rises or drops a whole number of points (`scriptRise`), so it stays on the
     // whole-point grid of the baselines.
     const rise = scriptRise(props.baseline, runSize);
     const spacing = (props.spacing / 100) * EMU_PER_PT;
