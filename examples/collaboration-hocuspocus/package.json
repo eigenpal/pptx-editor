@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@docx-editor.dev/fonts": "^2.38.0",
-    "@hocuspocus/provider": "^4.8.0",
+    "@docx-editor.dev/fonts": "^2.39.0",
+    "@hocuspocus/provider": "^4.9.0",
     "@pptx-editor.dev/core": "workspace:*",
     "@pptx-editor.dev/i18n": "workspace:*",
     "@pptx-editor.dev/pro": "workspace:*",
@@ -21,6 +21,6 @@
     "yjs": "^13.6.32"
   },
   "devDependencies": {
-    "@hocuspocus/server": "^4.8.0"
+    "@hocuspocus/server": "^4.9.0"
   }
 }

@@ -45,7 +45,7 @@
     "office-js"
   ],
   "peerDependencies": {
-    "@napi-rs/canvas": "^1.0.12",
+    "@napi-rs/canvas": "^1.2.0",
     "@pptx-editor.dev/core": "~0.8.0"
   },
   "peerDependenciesMeta": {
@@ -54,7 +54,7 @@
     }
   },
   "devDependencies": {
-    "@napi-rs/canvas": "^1.0.12",
+    "@napi-rs/canvas": "^1.2.0",
     "@pptx-editor.dev/core": "workspace:*"
   },
   "license": "LicenseRef-EigenPal-Pro-Evaluation-1.0",
