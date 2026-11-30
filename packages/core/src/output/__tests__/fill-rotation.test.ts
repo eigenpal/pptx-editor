@@ -202,6 +202,26 @@ describe('the frame of a fill that does not turn', () => {
     expect(c.h).toBeCloseTo(2000, -1);
   });
 
+  test('keeps the fill bounds of a finely sampled ellipse', () => {
+    const samples = 8192;
+    const outline: GeometryPath = {
+      fill: 'norm',
+      stroke: false,
+      commands: Array.from({ length: samples }, (_, i) => {
+        const angle = (2 * Math.PI * i) / samples;
+        return {
+          op: i === 0 ? 'M' : 'L',
+          x: 1500 + 1500 * Math.cos(angle),
+          y: 500 + 500 * Math.sin(angle),
+        };
+      }),
+    };
+    const matrix = boxMatrix(xfrm(90));
+    const f = unturnedFillFrame(linear(false), { matrix, paths: [outline] }, 3000, 1000)!;
+    expect(f.w).toBeCloseTo(1000, 6);
+    expect(f.h).toBeCloseTo(3000, 6);
+  });
+
   test('outline-only paths and geometry with no area fall back to the box', () => {
     const m = boxMatrix(xfrm(90));
     const line = (fill: string) =>

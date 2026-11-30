@@ -28,6 +28,21 @@ describe('WheelPager', () => {
     expect(turns).toEqual([1, 1, 1, 1, 1]);
   });
 
+  test.each([1, -1])('a swipe keeps the distance beyond each turn, direction %i', (step) => {
+    const { turns, p } = pager();
+    for (let i = 0; i < 5; i++) p.wheel(wheel(step * 60, i * 120));
+    expect(turns).toEqual([step, step, step]);
+  });
+
+  test('one large delta leaves only a partial turn', () => {
+    const { turns, p } = pager();
+    p.wheel(wheel(1050, 0));
+    p.wheel(wheel(49, 120));
+    expect(turns).toEqual([1]);
+    p.wheel(wheel(1, 240));
+    expect(turns).toEqual([1, 1]);
+  });
+
   test('a fast spin or fling turns at most one slide in 100 ms, and does not bank', () => {
     const { turns, p } = pager();
     // Ten notches in 100 ms: the first turns, the rest fall in the pause after it.

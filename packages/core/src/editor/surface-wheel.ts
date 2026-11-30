@@ -20,7 +20,8 @@ const TURN_GAP_MS = 100;
 const PAUSE_MS = 250;
 
 /**
- * Turn slides with the wheel on a canvas that has no vertical scroll: one slide for each
+ * Follow p:sldIdLst (CT_SlideIdList, ECMA-376 Part 1, 19.2.1.34). On a canvas with
+ * no vertical scroll, the editor turns one slide for each
  * `TURN_PX` of scroll, so a long swipe goes through several slides. @internal
  */
 export class WheelPager {
@@ -51,11 +52,14 @@ export class WheelPager {
     // A pause, or a scroll the other way, starts the count again.
     if (e.timeStamp - this.#last > PAUSE_MS || delta * this.#sum < 0) this.#sum = 0;
     this.#last = e.timeStamp;
-    // Scroll in the pause after a turn does not bank: a fling ends when the user stops.
-    this.#sum = Math.max(-TURN_PX, Math.min(TURN_PX, this.#sum + delta));
-    if (Math.abs(this.#sum) >= TURN_PX && e.timeStamp - this.#turned >= TURN_GAP_MS) {
+    this.#sum += delta;
+    if (e.timeStamp - this.#turned < TURN_GAP_MS) {
+      // During the pause, keep at most one pending turn.
+      this.#sum = Math.max(-TURN_PX, Math.min(TURN_PX, this.#sum));
+    } else if (Math.abs(this.#sum) >= TURN_PX) {
       const step = this.#sum > 0 ? 1 : -1;
-      this.#sum = 0;
+      // Carry the partial turn. One large event cannot queue more full turns.
+      this.#sum %= TURN_PX;
       this.#turned = e.timeStamp;
       this.#turn(step);
     }

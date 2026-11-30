@@ -2,7 +2,7 @@
 // table layout. Internal to the layout lane (not exported from `layout/index.ts`).
 
 import type { BodyProps } from '../../cascade/index.ts';
-import { shiftLineBidi } from './line-visual-order.ts';
+import { shiftLineBidi, type LineBidi } from './line-visual-order.ts';
 import type { GlyphRun, Line, LineMark, TextLayout } from './text-layout.ts';
 
 /**
@@ -157,19 +157,32 @@ export function moveMark(mark: LineMark, dx: number): LineMark {
 }
 
 /**
- * The left and right edges that a line draws, for `centerTextBox`: its text (`text`, or null
- * when it draws no text) widened to its bullet (`marker`). A right-to-left line ends at its
+ * The left and right edges of the visible units and bullet for a:bodyPr/@anchorCtr
+ * (CT_TextBodyProperties, ECMA-376 Part 1, 21.1.2.1.1). A right-to-left line ends at its
  * `rtlEdge`, not at the column width, so `cut` moves its extent as if it ended at the column
  * width: then a line from inset to inset does not move.
  * @internal
  */
 export function drawnExtent(
-  text: readonly [number, number] | null,
+  caretX: readonly number[],
+  bidi: LineBidi | undefined,
+  first: number,
+  end: number,
   marker: GlyphRun | null,
   cut: number
 ): [number, number] | null {
-  let lo = text?.[0] ?? Infinity;
-  let hi = text?.[1] ?? -Infinity;
+  let lo = Infinity;
+  let hi = -Infinity;
+  if (bidi) {
+    // Logical neighbors can sit at opposite visual edges. Check both edges of each visible unit.
+    for (let i = first; i < end; i += 1) {
+      lo = Math.min(lo, caretX[i], bidi.trailingX[i]);
+      hi = Math.max(hi, caretX[i], bidi.trailingX[i]);
+    }
+  } else if (first < end) {
+    lo = caretX[first];
+    hi = caretX[end];
+  }
   if (marker) {
     const [a, b] = [marker.x[0], marker.x[marker.x.length - 1]];
     lo = Math.min(lo, a, b);

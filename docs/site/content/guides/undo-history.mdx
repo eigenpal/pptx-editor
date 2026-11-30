@@ -4,13 +4,33 @@ description: 'What one undo step holds, what undo and redo restore, and how to m
 category: 'Guides'
 ---
 
-Every edit the user makes is one undo step. Undo restores the slide and the selection from before the step, and redo restores the slide and the selection from after it. Run `editor.exec({ type: 'undo' })` and `editor.exec({ type: 'redo' })`, or check first with `editor.can(command)`.
+Use `undo` to restore the document and selection before the last history step. Use `redo` to restore both after that step. Bind a browser toolbar button to the editor:
+
+```ts
+import type { Editor } from '@pptx-editor.dev/core/contracts';
+
+export function bindUndo(editor: Editor, button: HTMLButtonElement) {
+  const update = () => {
+    button.disabled = !editor.snapshot().canUndo;
+  };
+  const undo = () => editor.exec({ type: 'undo' });
+  update();
+  const unsubscribe = editor.subscribe(update);
+  button.addEventListener('click', undo);
+  return () => {
+    unsubscribe();
+    button.removeEventListener('click', undo);
+  };
+}
+```
+
+Call the returned function when you remove the button. For a redo button, use `canRedo` and the `redo` command.
 
 ## What one undo step holds
 
 | User action | Undo steps |
 | --- | --- |
-| Typing at a caret | One step for the whole burst, while each character goes where the last one went. Enter, a line break, a pause, a format set at the caret, and a caret that moves away and comes back do not end the burst. A peer's edit that moves the caret does not end it either. Typing at another place, a delete, a paste, a cut, a selection outside the text or its own shape, another text box, any other command, undo, and redo end it. |
+| Typing at a caret | One step for consecutive input at the same insertion point, including paragraph and line breaks. Pausing or changing the caret format keeps the step open. Typing elsewhere, deleting, pasting, or cutting starts another step. |
 | Typing over a selected range | One step with the typing that follows it |
 | Backspace or Delete | One step for a run of the same key at the caret. Typing before and after the run are steps of their own. |
 | Pasting or dropping plain text, or cutting text | One step each |
@@ -93,7 +113,7 @@ For adapter examples, see [React hooks](/docs/react/hooks) and [Vue composables]
 
 With the collaboration module from `@pptx-editor.dev/pro`, undo reverts only your own steps, in the room. A group is one step in the room too, also when a collaborator edits the deck in the middle of your gesture. Without the module, a store transaction with the `remote` origin clears the local undo and redo history, because undo restores whole slides and would revert that edit.
 
-## Next steps
+## See also
 
 - See [Tables and cells](/docs/guides/tables) for the table commands, which follow the same undo rules.
 - See [Toolbar customization](/docs/customization/toolbar) for the value slots and `useEditorValueCommand`.

@@ -71,7 +71,18 @@ await context.sync();
 
 The image stretches to the shape. Table cells refuse picture fills. This operation changes a fill. To add a picture shape, use `addPicture`. The API does not fetch an image URL for you.
 
-The fill of a picture shape is its shape fill, not its image. The shape fill shows behind the transparent areas of the image. It can come from the picture, its layout placeholder, or its shape style. `picture.fill` reads and writes that fill, and `picture.fill.clear()` keeps the image.
+## Set the color behind a picture
+
+Use `picture.fill` to set the color visible through transparent pixels. The picture can inherit this fill from its layout placeholder or shape style. Inside `runtime.run`, use the shape id returned by `addLogo`:
+
+```ts
+const picture = context.presentation.slides.getItemAt(0).shapes.getItem(logoId);
+picture.fill.setSolidColor('#4472C4');
+picture.fill.transparency = 0.25;
+await context.sync();
+```
+
+Transparency ranges from 0 (opaque) to 1 (transparent). Call `picture.fill.clear()` and sync to remove the background fill. The picture keeps its image.
 
 ## Configure server rendering
 

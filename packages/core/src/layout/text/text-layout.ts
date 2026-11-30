@@ -897,21 +897,20 @@ export function layoutTextOn(
       if (!bidiLine) caretX.push(x);
       const marker = first && bullet ? placeMarker(bullet, shift) : null;
       const lineRuns = marker ? [...(p.rtl ? markerRuns(marker) : [marker]), ...runs] : runs;
-      // The drawn text: leading spaces and tabs draw nothing. A hanging character draws past
-      // the line end. A bidi line spans its visual extent.
-      let first0 = range.start;
-      while (first0 < contentEnd && isTrailingSpace(units[first0].code)) first0 += 1;
-      let shown = hanging ? width + units[contentEnd - 1].advance : width;
-      if (extra) for (let i = 0; i < contentEnd - range.start; i += 1) shown += extra[i];
-      const text: [number, number] | null =
-        first0 >= contentEnd
-          ? null
-          : bidiLine
-            ? p.rtl
-              ? [origin - shown, origin]
-              : [origin, origin + shown]
-            : [caretX[first0 - range.start], caretX[contentEnd - range.start]];
-      lineExtent.push(drawnExtent(text, marker, p.rtl ? colW - rtlEdge : 0));
+      if (bp.anchorCtr && columns <= 1) {
+        let firstUnit = range.start;
+        while (firstUnit < contentEnd && isTrailingSpace(units[firstUnit].code)) firstUnit += 1;
+        lineExtent.push(
+          drawnExtent(
+            caretX,
+            lineBidi,
+            firstUnit - range.start,
+            contentEnd - range.start,
+            marker,
+            p.rtl ? colW - rtlEdge : 0
+          )
+        );
+      }
       lines.push({
         paragraph: pi,
         top: y,
