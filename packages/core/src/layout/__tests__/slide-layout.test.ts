@@ -189,6 +189,19 @@ describe('anchorCtr, just, and dist anchoring (ECMA-376 Part 1, 21.1.2.1.1, 20.1
     expect(left(on[1]) - left(off[1])).toBeCloseTo(W / 2 - (lo + hi) / 2, 3);
   });
 
+  test('leading spaces preserve the centered positions of bidirectional text and its carets', () => {
+    for (const direction of ['0', '1']) {
+      const props = `<a:pPr rtl="${direction}"/>`;
+      for (const text of ['שלום', 'A שלום']) {
+        const anchored = (value: string) => linesOf(sp(' anchorCtr="1"', p(value, props)))[0];
+        const plain = anchored(text);
+        const padded = anchored(`    ${text}`);
+        expect(padded.caretX.slice(4)).toEqual([...plain.caretX]);
+        expect(padded.bidi!.trailingX.slice(4)).toEqual([...plain.bidi!.trailingX]);
+      }
+    }
+  });
+
   test('a full right-to-left line next to a short left-to-right line does not move', () => {
     const paras =
       p(

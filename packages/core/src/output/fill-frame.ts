@@ -88,14 +88,17 @@ function bezierExtremes(p: readonly number[]): number[] {
 
 /**
  * The bounds on the slide of `paths` under `m`: the end points and the extremes of each curve (an
- * affine map keeps a Bezier a Bezier). Undefined when the paths have no point.
+ * affine map keeps a Bezier a Bezier). Accumulate the bounds of each a:path (CT_Path2D,
+ * ECMA-376 Part 1, 20.1.9.15) as it is read. Undefined when the paths have no point.
  */
 function slideBounds(
   paths: readonly GeometryPath[],
   m: Matrix
 ): { x0: number; y0: number; x1: number; y1: number } | undefined {
-  const xs: number[] = [];
-  const ys: number[] = [];
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
   for (const path of paths) {
     let at = { x: 0, y: 0 };
     let start = at;
@@ -111,17 +114,24 @@ function slideBounds(
             ? [apply(m, cmd.x1, cmd.y1), apply(m, cmd.x2, cmd.y2)]
             : [apply(m, cmd.x1, cmd.y1)];
         const pts = [at, ...ctrl, end];
-        xs.push(...bezierExtremes(pts.map((q) => q.x)));
-        ys.push(...bezierExtremes(pts.map((q) => q.y)));
+        for (const x of bezierExtremes(pts.map((q) => q.x))) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+        }
+        for (const y of bezierExtremes(pts.map((q) => q.y))) {
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
       }
-      xs.push(end.x);
-      ys.push(end.y);
+      x0 = Math.min(x0, end.x);
+      x1 = Math.max(x1, end.x);
+      y0 = Math.min(y0, end.y);
+      y1 = Math.max(y1, end.y);
       at = end;
       if (cmd.op === 'M') start = end;
     }
   }
-  if (xs.length === 0) return undefined;
-  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  return x0 === Infinity ? undefined : { x0, y0, x1, y1 };
 }
 
 /**

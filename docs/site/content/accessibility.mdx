@@ -103,7 +103,7 @@ While you edit text, Tab and Shift+Tab change the list level at the start of a l
 
 In right-to-left and mixed-direction text, Left and Right move the caret one place on screen, not in reading order. Alt/Ctrl+Left and Alt/Ctrl+Right move past one word on screen. Cmd+Left and Cmd+Right move to the left or the right edge of the line. Home and End move to the start and the end of the line in reading order, wherever they show on screen. A selection holds the text between its two ends in reading order, so on a mixed-direction line it can show as several highlighted parts.
 
-The editor makes no automatic capitals, curly quotes, dashes, or spelling corrections of its own. Mobile keyboards, and systems and browsers that offer such changes, apply them. The editor replaces the text that each change targets. Undo removes the change, together with any text you type right after it. When a keyboard deletes several characters or a word in one step, as some mobile keyboards do, the editor deletes those characters at the caret as one undo step. Browser spelling tools and browser extensions that write to the text input change the document in the same way as typing. Many desktop browsers offer no such changes. In those browsers, the editor adds no curly quotes or capitals while you type.
+The browser or keyboard supplies automatic capitalization, smart punctuation, and spelling corrections. Each system text replacement takes one undo step. If you type after a correction, the first undo removes that typing. The next undo restores the original text. A keyboard action that deletes several characters also takes one undo step.
 
 AutoCorrect still makes these changes:
 
