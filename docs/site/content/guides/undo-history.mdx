@@ -11,7 +11,7 @@ import type { Editor } from '@pptx-editor.dev/core/contracts';
 
 export function bindUndo(editor: Editor, button: HTMLButtonElement) {
   const update = () => {
-    button.disabled = !editor.snapshot().canUndo;
+    button.disabled = !editor.can({ type: 'undo' }).ok;
   };
   const undo = () => editor.exec({ type: 'undo' });
   update();
@@ -24,7 +24,7 @@ export function bindUndo(editor: Editor, button: HTMLButtonElement) {
 }
 ```
 
-Call the returned function when you remove the button. For a redo button, use `canRedo` and the `redo` command.
+Call the returned function when you remove the button. For a redo button, pass `{ type: 'redo' }` to both `can` and `exec`.
 
 ## What one undo step holds
 

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { GlobalWindow } from 'happy-dom';
 import { buildPptx, group, shape } from '../../../../../scripts/fixtures/builder.ts';
 import { readPptx } from '../../store/index.ts';
@@ -203,7 +203,7 @@ describe('the frame of a fill that does not turn', () => {
   });
 
   test('keeps the fill bounds of a finely sampled ellipse', () => {
-    const samples = 8192;
+    const samples = 256;
     const outline: GeometryPath = {
       fill: 'norm',
       stroke: false,
@@ -211,15 +211,31 @@ describe('the frame of a fill that does not turn', () => {
         const angle = (2 * Math.PI * i) / samples;
         return {
           op: i === 0 ? 'M' : 'L',
-          x: 1500 + 1500 * Math.cos(angle),
-          y: 500 + 500 * Math.sin(angle),
+          x: 1200 + 800 * Math.cos(angle),
+          y: 400 + 200 * Math.sin(angle),
         };
       }),
     };
     const matrix = boxMatrix(xfrm(90));
-    const f = unturnedFillFrame(linear(false), { matrix, paths: [outline] }, 3000, 1000)!;
-    expect(f.w).toBeCloseTo(1000, 6);
-    expect(f.h).toBeCloseTo(3000, 6);
+    // Check for a whole-path argument list without relying on a runtime-specific stack limit.
+    const min = spyOn(Math, 'min');
+    const max = spyOn(Math, 'max');
+    try {
+      const f = unturnedFillFrame(linear(false), { matrix, paths: [outline] }, 3000, 1000)!;
+      const wholePathCall = [...min.mock.calls, ...max.mock.calls].some(
+        (args) => args.length >= samples
+      );
+      expect(wholePathCall).toBe(false);
+      expect(f.w).toBeCloseTo(400, 6);
+      expect(f.h).toBeCloseTo(1600, 6);
+      const origin = expectMove(matrix, f.toBox);
+      const center = apply(matrix, 1200, 400);
+      expect(origin.x).toBeCloseTo(center.x - 200, 6);
+      expect(origin.y).toBeCloseTo(center.y - 800, 6);
+    } finally {
+      min.mockRestore();
+      max.mockRestore();
+    }
   });
 
   test('outline-only paths and geometry with no area fall back to the box', () => {

@@ -34,6 +34,16 @@ describe('WheelPager', () => {
     expect(turns).toEqual([step, step, step]);
   });
 
+  test.each([1, -1])('a pending turn keeps the partial distance, direction %i', (step) => {
+    const { turns, p } = pager();
+    p.wheel(wheel(step * 100, 0));
+    p.wheel(wheel(step * 65, 40));
+    p.wheel(wheel(step * 65, 80));
+    p.wheel(wheel(step, 120));
+    p.wheel(wheel(step * 69, 250));
+    expect(turns).toEqual([step, step, step]);
+  });
+
   test('one large delta leaves only a partial turn', () => {
     const { turns, p } = pager();
     p.wheel(wheel(1050, 0));

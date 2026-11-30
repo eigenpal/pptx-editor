@@ -53,15 +53,16 @@ export class WheelPager {
     if (e.timeStamp - this.#last > PAUSE_MS || delta * this.#sum < 0) this.#sum = 0;
     this.#last = e.timeStamp;
     this.#sum += delta;
-    if (e.timeStamp - this.#turned < TURN_GAP_MS) {
-      // During the pause, keep at most one pending turn.
-      this.#sum = Math.max(-TURN_PX, Math.min(TURN_PX, this.#sum));
-    } else if (Math.abs(this.#sum) >= TURN_PX) {
+    if (Math.abs(this.#sum) >= TURN_PX) {
       const step = this.#sum > 0 ? 1 : -1;
-      // Carry the partial turn. One large event cannot queue more full turns.
       this.#sum %= TURN_PX;
-      this.#turned = e.timeStamp;
-      this.#turn(step);
+      if (e.timeStamp - this.#turned < TURN_GAP_MS) {
+        // Keep one pending turn and the distance toward the following turn.
+        this.#sum += step * TURN_PX;
+      } else {
+        this.#turned = e.timeStamp;
+        this.#turn(step);
+      }
     }
     return true;
   }

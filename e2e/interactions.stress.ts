@@ -254,3 +254,36 @@ test('a copy drag drops a copy, follows the modifier, cancels on Escape, and und
   expect(await page.evaluate(() => window.__pptxEditor.snapshot().canUndo)).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('a continuous wheel gesture carries partial movement across slide changes', async ({
+  page,
+}) => {
+  await page.goto('/?deck=basic');
+  await page.locator('.pptx-surface__slide').waitFor();
+  await page.evaluate(
+    async (bytes) => {
+      const editor = window.__pptxEditor;
+      await editor.load(new Uint8Array(bytes));
+      editor.setZoom('fit');
+    },
+    Array.from(textDeck(4))
+  );
+
+  // Deliver the same gesture to the current slide after each repaint.
+  const positions = await page.evaluate(() => {
+    const events = [
+      [100, 0],
+      [65, 40],
+      [65, 80],
+      [1, 120],
+      [69, 250],
+    ] as const;
+    return events.map(([deltaY, timeStamp]) => {
+      const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY });
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      document.querySelector('.pptx-surface__slide')!.dispatchEvent(event);
+      return window.__pptxEditor.snapshot().currentSlide;
+    });
+  });
+  expect(positions).toEqual([1, 1, 1, 2, 3]);
+});
