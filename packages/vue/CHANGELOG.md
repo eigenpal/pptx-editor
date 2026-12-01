@@ -1,5 +1,11 @@
 # @pptx-editor.dev/vue
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies: @pptx-editor.dev/i18n@0.9.1
+
 ## 0.9.0
 
 ### Patch Changes
