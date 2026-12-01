@@ -333,9 +333,9 @@
 
     "@clack/prompts": ["@clack/prompts@1.8.1", "", { "dependencies": { "@clack/core": "1.5.1", "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^1.0.5" } }, "sha512-dlT1m5e/0yUL0kRNcQn7yGLVThkgbB0Ga/1AmfDDC/8ik6AIiSf2QLQO2zPYvefsHP0aFgxO93cVLCCfDp7kzQ=="],
 
-    "@docx-editor.dev/fonts": ["@docx-editor.dev/fonts@2.41.1", "", {}, "sha512-H4Nwy/6NrujztoUqYfquKvaJzlGOtUFdxwGG6RmkKRX2efl74RHBOk3OYs3MPs1N/LqRipaSJzlPGerEqCDtKw=="],
+    "@docx-editor.dev/fonts": ["@docx-editor.dev/fonts@2.39.0", "", {}, "sha512-75aa5Ilg87TOwY7GEYW288iM83XrH5KU3tfYMZ5haiAtEKOInkw91bZQrfIpsLc5nSNjitxYCQmUxwLOA4LQxQ=="],
 
-    "@docx-editor.dev/fonts-cjk": ["@docx-editor.dev/fonts-cjk@2.41.1", "", {}, "sha512-0KAISdPSBfDQdxHGCWXS+Bbp+Ui+y2gOxHkE+pVzyqhH6n+lnm1JRLriwFpt0Ly5d+zwfX13RQiwKLNOETi3Hg=="],
+    "@docx-editor.dev/fonts-cjk": ["@docx-editor.dev/fonts-cjk@2.39.0", "", {}, "sha512-Rp1w55RDBMJJexkjnbB+LNvUnYt1Ev0aerFACVrw3Ins/HIx89znFBxvad6KSo8Z4i6t7rhTpUlNryxwVTMmVQ=="],
 
     "@eigenpal/ooxml-core": ["@eigenpal/ooxml-core@workspace:packages/ooxml-core"],
 
