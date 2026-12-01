@@ -155,7 +155,7 @@ export const FIXTURE_KNOWN_GAPS: KnownGapList = {
   pdfjs: '6.5.438',
   chromium: 'chromium-headless-shell 1255',
   fonts:
-    '@docx-editor.dev/fonts 2.38.0, @docx-editor.dev/fonts-cjk 2.38.0, fixtures/fonts f68672445aef',
+    '@docx-editor.dev/fonts 2.39.0, @docx-editor.dev/fonts-cjk 2.39.0, fixtures/fonts f68672445aef',
   deckLines: {
     'alignment-anchor': 19,
     'anchor-ctr': 127,
@@ -253,7 +253,7 @@ export const FIXTURE_EXPORT_KNOWN_GAPS: KnownGapList = {
   pdfjs: '6.5.438',
   chromium: 'chromium-headless-shell 1255',
   fonts:
-    '@docx-editor.dev/fonts 2.38.0, @docx-editor.dev/fonts-cjk 2.38.0, fixtures/fonts f68672445aef',
+    '@docx-editor.dev/fonts 2.39.0, @docx-editor.dev/fonts-cjk 2.39.0, fixtures/fonts f68672445aef',
   deckLines: {
     'alignment-anchor': 19,
     'anchor-ctr': 127,
