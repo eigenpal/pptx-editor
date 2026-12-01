@@ -1,5 +1,13 @@
 # @pptx-editor.dev/pro
 
+## 0.9.0
+
+### Patch Changes
+
+- da78076: A resize, rotation, adjust, crop, connector end, or grid line drag that ends where it started now leaves no undo step, so the next undo reverts the edit before it. Ops that write the stored values commit nothing. The store adds `returnToGroupStart` and a `returned` flag on changes.
+- 1932daa: A typing burst stays one undo step while the user types where the burst ended, also across a pause, a line break, an arrow-key move, or a format set at the caret. A run of Backspace or Delete is one undo step of its own, and so is a paste or a cut. In a collaboration session, an undo of typing removes only the text of its own step.
+- Updated dependencies: @pptx-editor.dev/core@0.9.0, @pptx-editor.dev/react@0.9.0, @pptx-editor.dev/vue@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

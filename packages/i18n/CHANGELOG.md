@@ -1,5 +1,11 @@
 # @pptx-editor.dev/i18n
 
+## 0.9.0
+
+### Patch Changes
+
+- 14ea7de: Rotate right 90°, Rotate left 90°, and the Format panel's Rotation field no longer turn a shape with `noRot` locks, as the canvas shows no rotation handle for it. The menu commands also refuse a selection with a table. The rows are off with the reason, and flips stay on.
+
 ## 0.8.0
 
 No changes in this release.
