@@ -181,7 +181,7 @@
         "@pptx-editor.dev/core": "workspace:*",
       },
       "peerDependencies": {
-        "@napi-rs/canvas": "^1.2.0",
+        "@napi-rs/canvas": "^1.0.12",
         "@pptx-editor.dev/core": "~0.8.0",
       },
       "optionalPeers": [
@@ -216,7 +216,7 @@
         "pdfjs-dist": "6.5.438",
       },
       "peerDependencies": {
-        "@docx-editor.dev/fonts-cjk": "^2.39.0",
+        "@docx-editor.dev/fonts-cjk": "^2.38.0",
         "@napi-rs/canvas": "^1.0.9",
         "@pptx-editor.dev/core": "~0.8.0",
       },

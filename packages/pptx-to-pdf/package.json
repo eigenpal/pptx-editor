@@ -28,7 +28,7 @@
     "api:check": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pptx-to-pdf"
   },
   "peerDependencies": {
-    "@docx-editor.dev/fonts-cjk": "^2.39.0",
+    "@docx-editor.dev/fonts-cjk": "^2.38.0",
     "@napi-rs/canvas": "^1.0.9",
     "@pptx-editor.dev/core": "~0.8.0"
   },

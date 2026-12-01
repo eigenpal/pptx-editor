@@ -45,7 +45,7 @@
     "office-js"
   ],
   "peerDependencies": {
-    "@napi-rs/canvas": "^1.2.0",
+    "@napi-rs/canvas": "^1.0.12",
     "@pptx-editor.dev/core": "~0.8.0"
   },
   "peerDependenciesMeta": {
