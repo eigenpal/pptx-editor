@@ -1,5 +1,37 @@
 # @pptx-editor.dev/core
 
+## 0.9.0
+
+### Minor Changes
+
+- 3b186fd: Turn slides with the mouse wheel or a trackpad swipe. When the slide canvas has no vertical scroll, as at the fit zoom, a vertical scroll moves through the slides, one slide for each mouse notch or 100 px of a swipe. A zoomed canvas that scrolls keeps the wheel for its scroll.
+- aaac4ed: Ctrl+drag (Option+drag on macOS) of selected shapes places copies and leaves the originals. The key can go down or up during the drag, and one undo removes the copies. Alt+drag (Cmd+drag on macOS) turns smart guides off. The `duplicate` command takes optional `items` boxes for the copies.
+- f9f071c: The fill of a picture in the automation API is now its shape fill, behind the image. `Shape.fill` reads the fill that its writes change, also from a layout placeholder or the shape style. `clear` keeps the image. A transparency write on a gradient or pattern fill now refuses with `NotSupported`; it replaced the fill before.
+- a9c40ce: Draw inset outlines (`a:ln/@algn="in"`) inside closed shapes, in the editor and in the PDF export, with dashes, compound lines, and shadows. On an open path, an inset line moves half its width to the side and has larger line ends. A picture's border stays outside. `ResolvedLine` has the new optional `align` property.
+- 566321e: Draw the shape fill of a picture under its image, in the editor and in the PDF export. A picture in a placeholder inherits the fill of the layout placeholder. A picture whose image does not load shows its fill. `ResolvedPicture` has the new optional `shapeFill` property.
+
+### Patch Changes
+
+- d12e6e0: Text layout now reads `anchorCtr`: it centers the box around the drawn text, and every line moves by the same amount. Justified and distributed anchoring now place text at the bottom, as reference PDFs do. The editor, the PDF export, the vertical alignment control, and `readTextFrame` all follow.
+- e2d745a: Up and Down now keep the caret's goal column across table cells, so a short cell no longer pulls the caret left. In a cell merged across columns, Down goes to the cell under the caret. Cells with different margins keep one slide x. A move into or out of vertical text starts a new column.
+- d52e66c: Up and Down now keep the caret's column through a run of presses, also with Shift, so a short line no longer pulls the caret left. Another key, a click, or an edit starts a new column. On the first or the last line, Up or Down leaves the caret in place, and with Shift it extends to the start or the end of the text. Table cells keep their behavior.
+- 086808c: Keep centered bidirectional text and its caret positions in place when a line starts with spaces.
+- 1d5b47c: Make shapes that lie partly outside the slide fully editable. The canvas grows by how far shapes, group members, overflowing text, and tables reach past the slide edge, so you can scroll to them and all their handles. The slide keeps its size, its place on screen, and its fit zoom, also with scroll bars that take space.
+- 1d5b47c: Fix slides wider or taller than 16,777,216 EMU, such as 1920 × 1080 px decks, in browsers that paint with the GPU. The background no longer leaves a blank band at the right edge. Large pictures, mirrored tiles, overlay marks, and comment bands stay in place. The slide paint and the editor layers now write such shapes as paths. They write such pictures in points, and such offsets as `matrix()`.
+- 4975bd2: Keep the slide steady while you edit shapes outside it. At a scroll limit, a drag, a crop, or an undo no longer moves the slide under the pointer. At the fit zoom, the slide centers again after a slide change, a window resize, or Fit. Handles clear the scroll bars, a handle drag focuses the canvas, and the caret shows past the slide edge.
+- 2b8d99a: Keep a gradient or picture fill with `rotWithShape="0"` square to the slide on a rotated or flipped shape, in the editor and in the PDF export. The fill covers the bounds of the shape's geometry on the slide and does not mirror. A group's rotation and flips count.
+- 086808c: Calculate rotated fill bounds incrementally so detailed shapes render in the editor and PDF export.
+- da78076: A resize, rotation, adjust, crop, connector end, or grid line drag that ends where it started now leaves no undo step, so the next undo reverts the edit before it. Ops that write the stored values commit nothing. The store adds `returnToGroupStart` and a `returned` flag on changes.
+- 14ea7de: Rotate right 90°, Rotate left 90°, and the Format panel's Rotation field no longer turn a shape with `noRot` locks, as the canvas shows no rotation handle for it. The menu commands also refuse a selection with a table. The rows are off with the reason, and flips stay on.
+- 25fc32e: A selection of several shapes now shows a rotation handle above its common box. A drag turns each shape about the center of that box, also inside a group, and Shift snaps the turn to 15° steps. The release is one edit and one undo step. A selection that holds a table, or a shape with `noRot` locks, shows no rotation handle.
+- 2771074: Shift+click on another shape while you edit text or a cell range now selects both shapes. Before, the first shape left the selection. Cmd/Ctrl+click on another shape now adds or removes it as Shift+click does, so it selects that shape and does not place a caret in it. Shift+click in the same text or table still extends the text or cell range.
+- f1af08c: A subscript now drops its `baseline` offset rounded to a whole point, less 1 pt, as in the reference PDFs, in the editor and the PDF export. A superscript or subscript offset that is exactly on a half point now rounds half up, with no floating-point error.
+- 85448d5: Text bodies now apply `vertOverflow` and `horzOverflow`, also from layout placeholders and table cells. A shape's own `clip` or `ellipsis` shows the whole lines that fit; `ellipsis` ends them with an ellipsis. An inherited value cuts the text at the frame edge. The editor and the PDF export agree. While you edit the text, all of it shows.
+- a908f79: A transparency write now keeps the color. A theme color (`a:schemeClr`) and the other color elements keep their element and transforms, such as `a:lumMod`; only `a:alpha` changes. This applies to automation writes of a shape fill, a line, a cell fill and border, and a background. The write replaces `a:alphaMod` and `a:alphaOff` with one `a:alpha`, so a read gives the written value.
+- 1932daa: A typing burst stays one undo step while the user types where the burst ended, also across a pause, a line break, an arrow-key move, or a format set at the caret. A run of Backspace or Delete is one undo step of its own, and so is a paste or a cut. In a collaboration session, an undo of typing removes only the text of its own step.
+- 086808c: Keep the remaining scroll distance after a wheel gesture turns a slide. A continuous 300 px swipe can now turn three slides.
+- Updated dependencies: @pptx-editor.dev/i18n@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @pptx-editor.dev/pptx-to-pdf
 
+## 0.9.0
+
+### Patch Changes
+
+- 2b8d99a: Keep a gradient or picture fill with `rotWithShape="0"` square to the slide on a rotated or flipped shape, in the editor and in the PDF export. The fill covers the bounds of the shape's geometry on the slide and does not mirror. A group's rotation and flips count.
+- a9c40ce: Draw inset outlines (`a:ln/@algn="in"`) inside closed shapes, in the editor and in the PDF export, with dashes, compound lines, and shadows. On an open path, an inset line moves half its width to the side and has larger line ends. A picture's border stays outside. `ResolvedLine` has the new optional `align` property.
+- 566321e: Draw the shape fill of a picture under its image, in the editor and in the PDF export. A picture in a placeholder inherits the fill of the layout placeholder. A picture whose image does not load shows its fill. `ResolvedPicture` has the new optional `shapeFill` property.
+- 85448d5: Text bodies now apply `vertOverflow` and `horzOverflow`, also from layout placeholders and table cells. A shape's own `clip` or `ellipsis` shows the whole lines that fit; `ellipsis` ends them with an ellipsis. An inherited value cuts the text at the frame edge. The editor and the PDF export agree. While you edit the text, all of it shows.
+- Updated dependencies: @pptx-editor.dev/core@0.9.0, @pptx-editor.dev/pro@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

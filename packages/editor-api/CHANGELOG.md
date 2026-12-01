@@ -1,5 +1,16 @@
 # @pptx-editor.dev/editor-api
 
+## 0.9.0
+
+### Minor Changes
+
+- f9f071c: The fill of a picture in the automation API is now its shape fill, behind the image. `Shape.fill` reads the fill that its writes change, also from a layout placeholder or the shape style. `clear` keeps the image. A transparency write on a gradient or pattern fill now refuses with `NotSupported`; it replaced the fill before.
+
+### Patch Changes
+
+- 14ea7de: Rotate right 90°, Rotate left 90°, and the Format panel's Rotation field no longer turn a shape with `noRot` locks, as the canvas shows no rotation handle for it. The menu commands also refuse a selection with a table. The rows are off with the reason, and flips stay on.
+- Updated dependencies: @pptx-editor.dev/core@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes
