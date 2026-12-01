@@ -156,6 +156,32 @@
         "package-lock.json": "70b4c3403507809e20a25f3721e7e7effa51970b008199470deb1b35df6b1004",
         "fixture.json": "7d11f44b0e04354da3f92c16fd49ff693bfa8be8416956f0148c225fb43c19a5"
       }
+    },
+    {
+      "version": "0.9.0",
+      "commit": "873adb578648bd95afbd4035f6d99885727cb50b",
+      "format": "pptx-collaboration:1.8.1.1",
+      "directory": ".collaboration/releases/0.9.0",
+      "packages": {
+        "@pptx-editor.dev/i18n": {
+          "tarball": "https://registry.npmjs.org/@pptx-editor.dev/i18n/-/i18n-0.9.0.tgz",
+          "integrity": "sha512-7uuatIAZg0wCc9XUoBmxhh8We8wYW7riK/WXloUa2iq/DRcj0Blf1WpI5dzYsr4UYebRUQk7F2ZnlkbJRZMU0A=="
+        },
+        "@pptx-editor.dev/core": {
+          "tarball": "https://registry.npmjs.org/@pptx-editor.dev/core/-/core-0.9.0.tgz",
+          "integrity": "sha512-2Rcurut+uxr7DuFfGsksGmeotYETVMsrUfdL4YKmdIXZRnjrohrehGvs7pxoMGCbJZiHCpSW8gYl4GYKcjqLkA=="
+        },
+        "@pptx-editor.dev/pro": {
+          "tarball": "https://registry.npmjs.org/@pptx-editor.dev/pro/-/pro-0.9.0.tgz",
+          "integrity": "sha512-R/8OqFxzwg1ytMIJwzKKqGOL0qlfd6SR7o1XQItNi5HIcVUetAIA8TrXuud1JSG/lOF/nEI/fX0GIQJ2+RaUYQ=="
+        }
+      },
+      "sourceLockHash": "4fd180fb7b0dd0240e6eac0aa29896410f7cecbce2fc87a10d056ad1a6dbbb24",
+      "hashes": {
+        "package.json": "f379b9c4d6b1b601345aac3d2613e90195d38a597361c5b175e219a53e512a7d",
+        "package-lock.json": "a92c4534abc1750bae8f918ef7c58e544e3e0e7fb2250c798c03ba60933e6a2f",
+        "fixture.json": "2ec33472d3058913dbf3bc3048535733e6351142c9d398a3d6f29242efcda810"
+      }
     }
   ]
 }
