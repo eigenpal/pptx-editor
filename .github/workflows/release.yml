@@ -222,6 +222,13 @@ jobs:
         run: bun run notices:generate
       - name: Check published package artifacts
         run: bun run check:package-artifacts
+      # Install the tarballs of the dist that the publish uses into fresh React, Vue, and
+      # Next.js apps, as DOCX Editor's release gate does (eigenpal/docx-editor#2260). Main's CI
+      # ran the same check, but a dependency release since then can still break a consumer.
+      - name: Install Chromium for the consumer check
+        run: bash scripts/install-ci-chromium.sh
+      - name: Consumer install check
+        run: bun run check:consumer-install
       - name: Upload publish artifacts
         uses: actions/upload-artifact@v7
         with:
