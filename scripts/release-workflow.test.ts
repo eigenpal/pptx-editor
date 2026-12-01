@@ -378,7 +378,7 @@ for (const project of ['', '12']) {
   });
 }
 
-test('every publishing job builds, writes the notices, and checks the artifacts in that order', () => {
+test('every publishing job builds, writes the notices, checks the artifacts, and installs them as a consumer in that order', () => {
   for (const name of ['build', 'canary']) {
     const steps = workflow.jobs[name].steps;
     const index = (run: string) => steps.findIndex((step) => step.run === run);
@@ -392,5 +392,17 @@ test('every publishing job builds, writes the notices, and checks the artifacts 
       expect(step['continue-on-error']).toBeUndefined();
       expect(step.if).toBeUndefined();
     }
+    // The consumer install check reads the checked artifacts, and it gates the publish.
+    const install = index('bun run check:consumer-install');
+    expect(install).toBeGreaterThan(artifacts);
+    expect(steps[install]['continue-on-error']).toBeUndefined();
+    expect(steps[install].if).toBeUndefined();
   }
+  // The stable publish uses the dist of the job that ran the consumer check.
+  const upload = workflow.jobs.build.steps.findIndex(
+    (step) => step.name === 'Upload publish artifacts'
+  );
+  expect(upload).toBeGreaterThan(
+    workflow.jobs.build.steps.findIndex((step) => step.run === 'bun run check:consumer-install')
+  );
 });
