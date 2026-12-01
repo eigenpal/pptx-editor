@@ -156,9 +156,9 @@
       "version": "0.9.0",
       "dependencies": {
         "@docx-editor.dev/fonts": "^2.39.0",
-        "@pptx-editor.dev/i18n": "^0.8.0",
+        "@pptx-editor.dev/i18n": "^0.9.0",
         "bidi-js": "1.1.0",
-        "emf-converter": "5.0.0",
+        "emf-converter": "5.0.4",
         "fast-xml-parser": "^5.12.1",
         "fflate": "^0.8.2",
       },
@@ -182,7 +182,7 @@
       },
       "peerDependencies": {
         "@napi-rs/canvas": "^1.0.12",
-        "@pptx-editor.dev/core": "~0.8.0",
+        "@pptx-editor.dev/core": "~0.9.0",
       },
       "optionalPeers": [
         "@napi-rs/canvas",
@@ -205,7 +205,7 @@
       "version": "0.9.0",
       "dependencies": {
         "@docx-editor.dev/fonts": "^2.39.0",
-        "@pptx-editor.dev/pro": "~0.8.0",
+        "@pptx-editor.dev/pro": "~0.9.0",
         "fontkit": "3.0.0",
         "pdf-lib": "1.17.1",
       },
@@ -218,7 +218,7 @@
       "peerDependencies": {
         "@docx-editor.dev/fonts-cjk": "^2.38.0",
         "@napi-rs/canvas": "^1.0.9",
-        "@pptx-editor.dev/core": "~0.8.0",
+        "@pptx-editor.dev/core": "~0.9.0",
       },
       "optionalPeers": [
         "@docx-editor.dev/fonts-cjk",
@@ -240,9 +240,9 @@
         "vue": "3.5.46",
       },
       "peerDependencies": {
-        "@pptx-editor.dev/core": "~0.8.0",
-        "@pptx-editor.dev/react": "~0.8.0",
-        "@pptx-editor.dev/vue": "~0.8.0",
+        "@pptx-editor.dev/core": "~0.9.0",
+        "@pptx-editor.dev/react": "~0.9.0",
+        "@pptx-editor.dev/vue": "~0.9.0",
         "react": "^18.0.0 || ^19.0.0",
         "vue": "^3.5.0",
       },
@@ -257,13 +257,13 @@
       "name": "@pptx-editor.dev/react",
       "version": "0.9.0",
       "dependencies": {
-        "@pptx-editor.dev/i18n": "^0.8.0",
+        "@pptx-editor.dev/i18n": "^0.9.0",
       },
       "devDependencies": {
         "@pptx-editor.dev/core": "workspace:*",
       },
       "peerDependencies": {
-        "@pptx-editor.dev/core": "~0.8.0",
+        "@pptx-editor.dev/core": "~0.9.0",
         "react": "^18.0.0 || ^19.0.0",
         "react-dom": "^18.0.0 || ^19.0.0",
       },
@@ -272,14 +272,14 @@
       "name": "@pptx-editor.dev/vue",
       "version": "0.9.0",
       "dependencies": {
-        "@pptx-editor.dev/i18n": "^0.8.0",
+        "@pptx-editor.dev/i18n": "^0.9.0",
       },
       "devDependencies": {
         "@pptx-editor.dev/core": "workspace:*",
         "vue": "3.5.46",
       },
       "peerDependencies": {
-        "@pptx-editor.dev/core": "~0.8.0",
+        "@pptx-editor.dev/core": "~0.9.0",
         "vue": "^3.5.0",
       },
     },
@@ -815,7 +815,7 @@
 
     "dom-accessibility-api": ["dom-accessibility-api@0.5.16", "", {}, "sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg=="],
 
-    "emf-converter": ["emf-converter@5.0.0", "", { "peerDependencies": { "@napi-rs/canvas": "^1.0.9" }, "optionalPeers": ["@napi-rs/canvas"], "bin": { "emf-converter": "dist/cli.mjs" } }, "sha512-0GbBR8MgiVxS5aEoSG1u9O9I2NBHGc5AcLe01uq055AKf9Bxr3J482wY6rGbGYyQc42KSI6roYgA4DH1Aao+1g=="],
+    "emf-converter": ["emf-converter@5.0.4", "", { "peerDependencies": { "@napi-rs/canvas": "^1.0.9" }, "optionalPeers": ["@napi-rs/canvas"], "bin": { "emf-converter": "dist/cli.mjs" } }, "sha512-rVUpTNQU94SPp5oIwy9guKD51vYse1oM0aUl3fCpiAq60FVk9Hrdnbp/6Qk0u3enhkjLHeuaeeY1BPwqNYpi9g=="],
 
     "entities": ["entities@7.0.1", "", {}, "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA=="],
 

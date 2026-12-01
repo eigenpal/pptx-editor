@@ -125,8 +125,9 @@ jobs:
       - name: Install Chromium
         if: matrix.check == 'build' || matrix.check == 'e2e'
         run: bash scripts/install-ci-chromium.sh
-      # Install the packed tarballs into a fresh app; build with Vite and Bun; render in
-      # Chromium. Uses the packages that the build step above made.
+      # Install the packed tarballs into fresh React, Vue, and Next.js apps; type-check and
+      # build them (Vite, Bun, webpack, Turbopack); render in Chromium and on the Next.js
+      # server; export a PDF under Node. Uses the packages that the build step above made.
       - name: Collaboration release matrix
         if: matrix.check == 'build'
         run: bun run collaboration:test

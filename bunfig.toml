@@ -8,4 +8,8 @@ root = "."
 # 7 days old. Compromised releases are almost always yanked within hours.
 minimumReleaseAge = 604800
 # EigenPal's own packages are released and consumed in lockstep.
-minimumReleaseAgeExcludes = ["@docx-editor.dev/fonts", "@docx-editor.dev/fonts-cjk"]
+# Temporary: emf-converter 5.0.4 (2026-12-01) fixes the Next.js Turbopack build that 5.0.0
+# broke in 0.9.0. Its release carries npm provenance from the maintainer's CI. DOCX Editor
+# made the same exception (eigenpal/docx-editor#2260). Remove the entry after 2026-12-08,
+# when 5.0.4 clears the window on its own.
+minimumReleaseAgeExcludes = ["@docx-editor.dev/fonts", "@docx-editor.dev/fonts-cjk", "emf-converter"]
