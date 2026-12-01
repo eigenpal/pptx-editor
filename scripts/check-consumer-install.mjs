@@ -2,9 +2,10 @@
 //
 // Installs the packages the way a consumer does: from tarballs, into an empty project, with npm
 // resolving what it finds inside them. Then it exports a PDF under Node, builds a React app with
-// Vite and with Bun's bundler, and opens the Vite build in Chromium to check that a slide renders
+// Vite and with Bun's bundler, opens the Vite build in Chromium to check that a slide renders,
+// and builds and serves a Next.js app with webpack and with Turbopack
 // (docx-editor/scripts/check-consumer-install.mjs, sized for PPTX Editor). DOCX Editor commit
-// adf0e178.
+// adf0e178; the Next.js app follows eigenpal/docx-editor#2260.
 //
 // This is the only check that reads a published manifest instead of a workspace one, so it
 // is the only place where a `workspace:` range, a missing `exports` subpath, a `files` list
@@ -34,6 +35,10 @@ const tempRoot = mkdtempSync(path.join(tmpdir(), 'pptx-editor-consumer-'));
 const stageDir = path.join(tempRoot, 'staged');
 const packDir = path.join(tempRoot, 'packs');
 const appDir = path.join(tempRoot, 'app');
+const nextDir = path.join(tempRoot, 'next-app');
+// Pinned so that a new Next.js release cannot fail a release gate unannounced. 16.4.6 is the
+// newest release older than the 7-day install window on 2026-12-01; Turbopack is its default.
+const NEXT_VERSION = '16.4.6';
 
 function run(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: 'pipe' });
@@ -166,6 +171,8 @@ try {
   if (bun.status !== 0) failures.push(`bun build failed: ${bun.stderr.trim().split('\n')[0]}`);
   const wasm = path.join(appDir, 'node_modules/@pptx-editor.dev/core/dist/harfbuzz.wasm');
   if (!existsSync(wasm)) failures.push('the core package does not ship dist/harfbuzz.wasm');
+
+  await checkNext(failures);
 } finally {
   if (keep) console.log(`Kept ${tempRoot}`);
   else rmSync(tempRoot, { recursive: true, force: true });
@@ -230,10 +237,141 @@ async function checkRender(out) {
   }
 }
 
+// Next.js renders a client component on the server too, so it resolves every package with the
+// `node` condition, where Vite takes `browser`. That is how 0.9.0 broke: the Node build of
+// emf-converter 5.0.0 imported the optional `@napi-rs/canvas` addon with no bundler directive,
+// and Turbopack (the default bundler since Next.js 16) refused to build any app that imported
+// the engine. Build with both bundlers, without the optional addon, then serve the page,
+// because a bundle can build and still fail when the server renders it.
+async function checkNext(out) {
+  mkdirSync(path.join(nextDir, 'app'), { recursive: true });
+  writeFileSync(
+    path.join(nextDir, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'pptx-editor-next-consumer',
+        private: true,
+        dependencies: {
+          ...Object.fromEntries([...tarballs].map(([name, file]) => [name, `file:${file}`])),
+          next: NEXT_VERSION,
+          react: dep('react'),
+          'react-dom': dep('react-dom'),
+        },
+      },
+      null,
+      2
+    )
+  );
+  writeFileSync(
+    path.join(nextDir, 'app/layout.jsx'),
+    `import '@pptx-editor.dev/core/styles/editor.css';
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+`
+  );
+  // `core/output` holds the dynamic `import('emf-converter')` (src/output/metafile-png.ts).
+  writeFileSync(
+    path.join(nextDir, 'app/editor.jsx'),
+    `'use client';
+import { PptxEditor } from '@pptx-editor.dev/react';
+import * as Engine from '@pptx-editor.dev/core';
+import * as EngineEditor from '@pptx-editor.dev/core/editor';
+import * as EngineOutput from '@pptx-editor.dev/core/output';
+import * as Pro from '@pptx-editor.dev/pro';
+import * as ProReact from '@pptx-editor.dev/pro/react';
+
+const surfaces = [Engine, EngineEditor, EngineOutput, Pro, ProReact];
+console.assert(surfaces.every((entry) => typeof entry === 'object' && entry !== null));
+
+export default function Editor() {
+  return <PptxEditor mode="edit" />;
+}
+`
+  );
+  writeFileSync(
+    path.join(nextDir, 'app/page.jsx'),
+    `import Editor from './editor';
+
+export default function Page() {
+  return (
+    <main data-consumer="next" style={{ height: '100vh' }}>
+      <Editor />
+    </main>
+  );
+}
+`
+  );
+  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], nextDir);
+  if (existsSync(path.join(nextDir, 'node_modules/@napi-rs/canvas')))
+    out.push('next: @napi-rs/canvas is installed, so the check does not cover its absence');
+
+  const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' };
+  const nextBin = path.join(nextDir, 'node_modules/next/dist/bin/next');
+  for (const [label, args] of [
+    ['webpack', ['build', '--webpack']],
+    // Turbopack builds last, so `next start` serves its output.
+    ['turbopack', ['build']],
+  ]) {
+    const build = spawnSync(process.execPath, [nextBin, ...args], {
+      cwd: nextDir,
+      env,
+      encoding: 'utf8',
+    });
+    if (build.status !== 0) {
+      const log = `${build.stdout}${build.stderr}`.trim().split('\n');
+      out.push(`next ${label}: the build failed:\n${log.slice(-25).join('\n')}`);
+      return;
+    }
+  }
+
+  // The server must answer 200 with the page's own markup; a crash in server rendering answers 500.
+  const server = spawn(process.execPath, [nextBin, 'start', '--port', '4320'], {
+    cwd: nextDir,
+    env,
+    stdio: 'pipe',
+    detached: true,
+  });
+  let log = '';
+  server.stdout.on('data', (chunk) => (log += chunk));
+  server.stderr.on('data', (chunk) => (log += chunk));
+  try {
+    const deadline = Date.now() + 60_000;
+    let problem = 'next start did not serve the page within 60 s';
+    while (Date.now() < deadline && server.exitCode === null) {
+      let response;
+      try {
+        response = await fetch('http://127.0.0.1:4320/');
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
+      const html = await response.text();
+      if (response.status !== 200) problem = `next start: the page answered ${response.status}`;
+      else if (!html.includes('data-consumer="next"'))
+        problem = 'next start: the page is missing its server-rendered markup';
+      else problem = undefined;
+      break;
+    }
+    if (problem) out.push(`${problem}\n${log.trim().split('\n').slice(-25).join('\n')}`);
+  } finally {
+    try {
+      process.kill(-server.pid, 'SIGTERM');
+    } catch {
+      // The group has already exited.
+    }
+  }
+}
+
 if (failures.length > 0) {
   console.error(failures.join('\n'));
   process.exit(1);
 }
 console.log(
-  'Consumer install: the Node PDF export embeds its fonts, the Vite app builds and renders, and the Bun bundle builds.'
+  'Consumer install: the Node PDF export embeds its fonts, the Vite app builds and renders, the Bun bundle builds, and the Next.js app builds with webpack and Turbopack and renders on the server.'
 );
