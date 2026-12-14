@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@docx-editor.dev/fonts": "^2.39.0",
+    "@docx-editor.dev/fonts": "^2.43.0",
     "@pptx-editor.dev/core": "workspace:*",
     "@pptx-editor.dev/i18n": "workspace:*",
     "@pptx-editor.dev/pro": "workspace:*",
@@ -19,6 +19,6 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.4"
   }
 }
