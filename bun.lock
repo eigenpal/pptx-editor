@@ -150,10 +150,10 @@
     },
     "packages/core": {
       "name": "@pptx-editor.dev/core",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "dependencies": {
         "@docx-editor.dev/fonts": "^2.39.0",
-        "@pptx-editor.dev/i18n": "^0.9.1",
+        "@pptx-editor.dev/i18n": "^0.9.2",
         "bidi-js": "1.1.0",
         "emf-converter": "5.0.4",
         "fast-xml-parser": "^5.12.1",
@@ -172,7 +172,7 @@
     },
     "packages/editor-api": {
       "name": "@pptx-editor.dev/editor-api",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "devDependencies": {
         "@napi-rs/canvas": "^1.2.0",
         "@pptx-editor.dev/core": "workspace:*",
@@ -187,7 +187,7 @@
     },
     "packages/i18n": {
       "name": "@pptx-editor.dev/i18n",
-      "version": "0.9.1",
+      "version": "0.9.2",
     },
     "packages/ooxml-core": {
       "name": "@eigenpal/ooxml-core",
@@ -199,10 +199,10 @@
     },
     "packages/pptx-to-pdf": {
       "name": "@pptx-editor.dev/pptx-to-pdf",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "dependencies": {
         "@docx-editor.dev/fonts": "^2.39.0",
-        "@pptx-editor.dev/pro": "~0.9.1",
+        "@pptx-editor.dev/pro": "~0.9.2",
         "fontkit": "3.0.0",
         "pdf-lib": "1.17.1",
       },
@@ -224,7 +224,7 @@
     },
     "packages/pro": {
       "name": "@pptx-editor.dev/pro",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "dependencies": {
         "y-protocols": "^1.0.7",
         "yjs": "^13.6.32",
@@ -252,9 +252,9 @@
     },
     "packages/react": {
       "name": "@pptx-editor.dev/react",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "dependencies": {
-        "@pptx-editor.dev/i18n": "^0.9.1",
+        "@pptx-editor.dev/i18n": "^0.9.2",
       },
       "devDependencies": {
         "@pptx-editor.dev/core": "workspace:*",
@@ -267,9 +267,9 @@
     },
     "packages/vue": {
       "name": "@pptx-editor.dev/vue",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "dependencies": {
-        "@pptx-editor.dev/i18n": "^0.9.1",
+        "@pptx-editor.dev/i18n": "^0.9.2",
       },
       "devDependencies": {
         "@pptx-editor.dev/core": "workspace:*",

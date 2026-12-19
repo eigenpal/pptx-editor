@@ -1,5 +1,12 @@
 # @pptx-editor.dev/core
 
+## 0.9.2
+
+### Patch Changes
+
+- 1b5b2c1: The editor rejects HTTP, HTTPS, and FTP links without a host. It keeps the original targets when you save.
+- Updated dependencies: @pptx-editor.dev/i18n@0.9.2
+
 ## 0.9.1
 
 ### Patch Changes

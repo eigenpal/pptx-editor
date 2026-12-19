@@ -1,5 +1,11 @@
 # @pptx-editor.dev/pptx-to-pdf
 
+## 0.9.2
+
+### Patch Changes
+
+- Updated dependencies: @pptx-editor.dev/pro@0.9.2
+
 ## 0.9.1
 
 ### Patch Changes
