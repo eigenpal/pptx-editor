@@ -3,6 +3,10 @@ Copyright (c) 2026 Eigenpal, Inc. All rights reserved.
 Licensed under the EigenPal Pro Evaluation License 1.0. See packages/pptx-to-pdf/LICENSE.md.
 Production use requires a commercial agreement: licensing@eigenpal.com
 */
+// The deployment compiler checks this file without the root tsconfig.
+// Load the workspace types, including the Node declarations for this handler.
+/// <reference types="bun" />
+
 import { googleFonts } from '@docx-editor.dev/fonts/google';
 /**
  * `POST /api/convert`: the demo's PDF export, after DOCX Editor's `api/convert.ts`. DOCX Editor
