@@ -29,7 +29,9 @@ The demo builds against workspace source, so it needs no package build.
 
 The pre-commit hook runs `bun fmt --staged` and `bun lint --no-script --staged --fix` with the repository file patterns. If a partially staged file needs a fix, Bun stops. Format or fix the file, then stage the intended changes again.
 
-Dependabot groups Bun packages separately. It does not update `.bun-version`. When you review a Bun package update, compare `bun info bun version` with `.bun-version`. Update the runtime pin and `@types/bun` together. Run `bun install` and the checks below with that Bun version. CI and preview builds read the runtime pin.
+[Update Bun](.github/workflows/update-bun.yml) checks stable releases daily. It waits at least seven days after the runtime, preview binary, and matching type packages ship. It opens one pull request per version for `.bun-version`, `@types/bun`, and `bun.lock`. Review the CI results before you approve the update. Closing the pull request skips that version.
+
+Run `bun scripts/ci/update-bun.mjs` to check eligibility with the GitHub CLI. Add `--write` to apply the update locally.
 
 ## Make changes
 
