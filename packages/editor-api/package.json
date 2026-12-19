@@ -27,14 +27,14 @@
   },
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "api:extract": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/editor-api --local",
-    "api:check": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/editor-api",
-    "compat:generate": "node scripts/generate-conformance.mjs",
-    "compat:report": "node scripts/compat-report.mjs",
-    "compat:fetch-inventory": "node scripts/fetch-signature-inventory.mjs",
-    "compat:fetch-reference": "node scripts/fetch-office-reference.mjs",
-    "compat:check-drift": "node scripts/fetch-office-reference.mjs --check"
+    "typecheck": "bun check",
+    "api:extract": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/editor-api --local",
+    "api:check": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/editor-api",
+    "compat:generate": "bun scripts/generate-conformance.mjs",
+    "compat:report": "bun scripts/compat-report.mjs",
+    "compat:fetch-inventory": "bun scripts/fetch-signature-inventory.mjs",
+    "compat:fetch-reference": "bun scripts/fetch-office-reference.mjs",
+    "compat:check-drift": "bun scripts/fetch-office-reference.mjs --check"
   },
   "keywords": [
     "pptx",

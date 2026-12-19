@@ -23,9 +23,9 @@
   },
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "api:extract": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pptx-to-pdf --local",
-    "api:check": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pptx-to-pdf"
+    "typecheck": "bun check",
+    "api:extract": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pptx-to-pdf --local",
+    "api:check": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pptx-to-pdf"
   },
   "peerDependencies": {
     "@docx-editor.dev/fonts-cjk": "^2.38.0",

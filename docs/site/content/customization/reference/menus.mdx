@@ -112,7 +112,7 @@ A menu `icon` is icon content (an element) or the name of a packaged Material Sy
 
 Use `label` for row text, `disabledReason` for its refusal message, and `checked` for its check mark.
 
-A row's `href` opens in a new tab. Only relative links and `http`, `https`, `mailto`, `tel`, and `ftp` links pass `sanitizeHref`. Any other link disables the row. Use `disabledReason` to explain why a row is disabled.
+A row's `href` opens in a new tab. Only relative links and `http`, `https`, `mailto`, `tel`, and `ftp` links pass `sanitizeHref`. HTTP, HTTPS, and FTP links require a host. An invalid link disables the row. Use `disabledReason` to explain why a row is disabled.
 
 ## Named rows
 

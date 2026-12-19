@@ -33,6 +33,7 @@ writeFileSync(
 
 function tool(...args: string[]): { code: number; stderr: string } {
   const r = Bun.spawnSync(['bun', SCRIPT, ...args], { stderr: 'pipe', stdout: 'pipe' });
+  if (r.exitCode === null) throw new Error(`Round-trip command stopped by ${r.signalCode}`);
   return { code: r.exitCode, stderr: r.stderr.toString() };
 }
 

@@ -1,9 +1,9 @@
 // The i18n CLI for packages/i18n, after docx-editor/scripts/validate-i18n.mjs. DOCX Editor commit
 // adf0e178.
 //
-//   node scripts/validate-i18n.mjs validate [--fix]  Check every locale against en.json.
-//   node scripts/validate-i18n.mjs status            Show translation coverage per locale.
-//   node scripts/validate-i18n.mjs new <lang>        Scaffold locales/<lang>.json (all null).
+//   bun scripts/validate-i18n.mjs validate [--fix]  Check every locale against en.json.
+//   bun scripts/validate-i18n.mjs status            Show translation coverage per locale.
+//   bun scripts/validate-i18n.mjs new <lang>        Scaffold locales/<lang>.json (all null).
 //
 // en.json is the source of truth: every leaf is a non-empty string. A locale mirrors its shape;
 // `null` means "fall back to English". A translated string keeps the English placeholders.

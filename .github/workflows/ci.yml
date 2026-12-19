@@ -33,22 +33,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Changesets and the collaboration release matrix need full history (0).
           # `0` is falsy in expressions, so `x && 0 || 1` is always 1: test the other case.
           fetch-depth: ${{ matrix.check != 'changeset' && matrix.check != 'build' && 1 || 0 }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.3'
+          bun-version-file: .bun-version
       # The consumer check installs the packed packages from npm. A restored cache answers
       # without the network. Saved only by pushes to main.
       - name: Restore npm cache
         if: matrix.check == 'build'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: npm-build-${{ hashFiles('bun.lock') }}
@@ -57,7 +57,7 @@ jobs:
       - name: Restore Playwright browsers
         if: matrix.check == 'build' || matrix.check == 'e2e' || matrix.check == 'fidelity'
         id: playwright-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('bun.lock') }}
@@ -76,13 +76,9 @@ jobs:
           bun run check:security
           bun run check:css-scope
           bun run i18n:validate
-      # The multi-threaded CLI checks the tree about twice as fast from a cold start. The
-      # pre-commit gate keeps the classic CLI, whose content cache this CLI does not support.
       - name: Format check
         if: matrix.check == 'lint'
         run: bun run format:check
-        env:
-          PRETTIER_EXPERIMENTAL_CLI: '1'
       # React and Vue adapters against scripts/parity/parity.contract.json (DOCX Editor's
       # parity lane). It reads the committed API snapshots; the build job keeps them current.
       - name: Adapter parity
@@ -116,7 +112,7 @@ jobs:
         run: node --test api/convert.node.test.mjs
       - name: Upload package size report
         if: matrix.check == 'build'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-sizes
           path: package-sizes.json
@@ -152,7 +148,7 @@ jobs:
       - name: Restore apt package files
         if: matrix.check == 'fidelity'
         id: apt-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/apt-archives
           key: ${{ steps.apt-key.outputs.prefix }}${{ steps.apt-key.outputs.packages }}-${{ hashFiles('bun.lock') }}
@@ -195,7 +191,7 @@ jobs:
       # A public API change must carry a changeset (docx-editor's api-changeset lane).
       - name: API change has a changeset
         if: matrix.check == 'changeset' && github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
-        run: node scripts/check-api-changeset.mjs --base origin/${{ github.base_ref }}
+        run: bun scripts/check-api-changeset.mjs --base origin/${{ github.base_ref }}
       # FIXTURE_KNOWN_GAPS only shrinks, and no limit loosens or goes away unseen
       # (scripts/fidelity/check-known-gaps.ts says when a new or looser entry may stay).
       # Needs the base branch (full history).
@@ -204,26 +200,26 @@ jobs:
         run: bun scripts/fidelity/check-known-gaps.ts --base origin/${{ github.base_ref }}
       - name: Upload fidelity report
         if: matrix.check == 'fidelity' && always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fidelity-report
           path: fidelity-report/
       # Caches are saved only by pushes to main; `cache-maintenance` keeps the newest.
       - name: Save apt package files
         if: github.event_name == 'push' && matrix.check == 'fidelity' && !cancelled() && steps.apt-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/apt-archives
           key: ${{ steps.apt-key.outputs.prefix }}${{ steps.apt-key.outputs.packages }}-${{ hashFiles('bun.lock') }}
       - name: Save npm cache
         if: github.event_name == 'push' && matrix.check == 'build'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: npm-build-${{ hashFiles('bun.lock') }}
       - name: Save Playwright browsers
         if: github.event_name == 'push' && matrix.check == 'build' && steps.playwright-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('bun.lock') }}
@@ -240,14 +236,14 @@ jobs:
     steps:
       - name: Restore test durations
         id: restore
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: test-durations.json
           key: test-durations-${{ github.run_id }}
           restore-keys: test-durations-
       - name: Hand the durations to the shards
         if: steps.restore.outputs.cache-matched-key != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-durations-plan
           path: test-durations.json
@@ -267,18 +263,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.3'
+          bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       # Required when planned: a shard that lost the file would split differently.
       - name: Download test durations
         if: needs.unit-plan.outputs.planned == 'true'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: test-durations-plan
           path: node_modules/.cache/pptx-editor
@@ -313,7 +309,7 @@ jobs:
       # The job log can be lost when a job is cancelled. The artifact keeps the runner's output.
       - name: Upload unit test log
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-test-log-${{ strategy.job-index }}
           path: unit-test.log
@@ -321,7 +317,7 @@ jobs:
           retention-days: 7
       - name: Upload shard durations
         if: github.event_name == 'push'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-durations-shard-${{ strategy.job-index }}
           path: shard-durations.json
@@ -339,13 +335,13 @@ jobs:
       contents: read
       actions: write # delete replaced cache entries
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: '22'
+          bun-version-file: .bun-version
       - name: Download the plan and shard durations
         if: needs.unit.result == 'success'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: test-durations-*
           path: durations
@@ -358,10 +354,10 @@ jobs:
           for shard in durations/test-durations-shard-*/shard-durations.json; do
             [ -f "$shard" ] && set -- "$@" "$shard"
           done
-          node scripts/test/merge-durations.mjs --out test-durations.json "$@"
+          bun scripts/test/merge-durations.mjs --out test-durations.json "$@"
       - name: Save test durations
         if: needs.unit.result == 'success'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: test-durations.json
           key: test-durations-${{ github.run_id }}
@@ -390,12 +386,12 @@ jobs:
       actions: read # download the baseline artifact from a main run
       pull-requests: write # sticky size comment
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: '22'
+          bun-version-file: .bun-version
       - name: Download current size report
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: package-sizes
       - name: Download size report for the PR base commit
@@ -403,7 +399,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/package-size-baseline.mjs
+        run: bun scripts/package-size-baseline.mjs
       # The label is read from the API, not the frozen event payload, so "label + re-run" works.
       - name: Compare against baseline (gate)
         env:
@@ -415,7 +411,7 @@ jobs:
             | grep -qx 'size-increase-expected'; then
             allow=1
           fi
-          PACKAGE_SIZE_ALLOW_GROWTH="$allow" node scripts/check-package-size.mjs \
+          PACKAGE_SIZE_ALLOW_GROWTH="$allow" bun scripts/check-package-size.mjs \
             --compare package-sizes.json \
             --baseline baseline/package-sizes.json --comment size-comment.md
       - name: Post sticky PR comment

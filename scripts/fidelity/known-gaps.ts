@@ -4,6 +4,7 @@
 // check that its entry does not list, or passes a listed check now (remove it). A listed slide
 // still reports "fail (known gap)", never a pass. `--update-gaps` rewrites the list (`writeGaps`).
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { THRESHOLDS, type FailureKind, type KnownGap, type KnownGapList } from './thresholds.ts';
 import type { DeckResult, SlideResult } from './report.ts';
@@ -344,9 +345,10 @@ export async function writeGaps(
   const start = text.indexOf(`export const ${name}:`);
   const end = text.indexOf('\n};', start);
   if (start < 0 || end < 0) throw new Error(`${file} has no ${name} constant`);
-  const prettier = await import('prettier');
   const source = `${text.slice(0, start)}${listSource(list, name)}${text.slice(end + 3)}`;
   // The repository config, also for a file outside it (tests).
-  const options = { ...(await prettier.resolveConfig(import.meta.path)), filepath: file };
-  writeFileSync(file, await prettier.format(source, options));
+  const formatted = execFileSync(process.execPath, ['fmt', '--stdin-filepath', import.meta.path], {
+    input: source,
+  });
+  writeFileSync(file, formatted);
 }
