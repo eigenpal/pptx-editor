@@ -7,7 +7,7 @@
     "dev": "vite --port 5277 --strictPort",
     "signal": "node node_modules/y-webrtc/bin/server.js",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@docx-editor.dev/fonts": "^2.39.0",

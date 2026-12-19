@@ -184,7 +184,7 @@ export const pptxFeatures: PptxFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Link text to websites, email addresses, slides, custom shows, or files. The slide show follows slide links but does not open custom show or file links. Program links never run, and link colors are approximate.',
+      'Link text to websites, email addresses, slides, custom shows, or files. The slide show follows slide links but does not open custom show or file links. HTTP, HTTPS, and FTP links require a host. Program links never run, and link colors are approximate.',
     docsLink: '/docs/recipes/slide-email-links',
   },
   {

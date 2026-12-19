@@ -56,9 +56,9 @@
   ],
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.consumer.json",
-    "api:extract": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/core --local",
-    "api:check": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/core"
+    "typecheck": "bun check && bun check -p tsconfig.consumer.json",
+    "api:extract": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/core --local",
+    "api:check": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/core"
   },
   "peerDependencies": {
     "@napi-rs/canvas": "^1.0.9"

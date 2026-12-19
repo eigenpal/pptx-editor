@@ -1,5 +1,5 @@
 // Adapted from docx-editor/packages/core/src/store/package/sinks.ts at bafbf5ac (EigenPal).
-// Keep it equal to that file, except `sanitizeHref`, which also strips leading C0 controls.
+// URL checks follow docx-editor at 29daaf8fcc (EigenPal).
 // Runtime-sink sanitization and inert executable content (document-engine task
 // 2.8 / lossless-package-model "Safe relationships and inert executable content"
 // + "DOM and CSS sinks are string-safe"). Raw relationship/citation targets stay
@@ -8,6 +8,8 @@
 // allowlist-sanitized projection produced here. Nothing in this module fetches;
 // it transforms strings. Executable content is classified inert by default; an
 // explicit scrub can remove it but declares itself non-lossless.
+
+import { CONTROL_RE, hasMalformedAuthority } from './opc-names.ts';
 
 // Hyperlink/navigation allowlist (design D14 / CLAUDE.md security contract).
 const HREF_SCHEMES = new Set(['http', 'https', 'mailto', 'tel', 'ftp']);
@@ -25,25 +27,20 @@ export type HrefProjection =
 
 /**
  * Project a file-derived URL for a DOM/navigation sink. Strips embedded
- * tab/LF/CR (used to smuggle `java\nscript:`), allows relative URLs and the
- * scheme allowlist, and renders everything else inert. Never fetches.
+ * tab/LF/CR (used to smuggle `java\nscript:`), refuses any other control character,
+ * allows relative URLs and the scheme allowlist, requires `scheme://host` for the
+ * authority schemes, and renders everything else inert. Never fetches.
  */
 export function sanitizeHref(raw: string): HrefProjection {
-  // A URL parser drops leading and trailing C0 controls and spaces before it reads the scheme
-  // (WHATWG URL, basic URL parser), so `\u0001javascript:` must not pass as a relative URL.
-  const cleaned = trimControls(raw.replace(/[\t\n\r]/g, ''));
+  const stripped = raw.replace(/[\t\n\r]/g, '');
+  // Check before trim(), which also removes vertical tabs and form feeds.
+  // Keep the original a:hlinkClick (CT_Hyperlink, ECMA-376 Part 1, 21.1.2.3.5) for save.
+  if (CONTROL_RE.test(stripped)) return { ok: false, inert: true };
+  const cleaned = stripped.trim();
   const m = SCHEME_RE.exec(cleaned);
   if (m && !HREF_SCHEMES.has(m[1].toLowerCase())) return { ok: false, inert: true };
+  if (hasMalformedAuthority(cleaned)) return { ok: false, inert: true };
   return { ok: true, href: cleaned };
-}
-
-/** `s` without leading and trailing C0 controls and spaces, in linear time. */
-function trimControls(s: string): string {
-  let start = 0;
-  let end = s.length;
-  while (start < end && s.charCodeAt(start) <= 0x20) start++;
-  while (end > start && s.charCodeAt(end - 1) <= 0x20) end--;
-  return s.slice(start, end);
 }
 
 const XML_ESCAPES: Record<string, string> = {

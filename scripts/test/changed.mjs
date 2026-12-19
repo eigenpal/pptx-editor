@@ -252,7 +252,10 @@ function main() {
   if (selection.all) {
     console.log(`Running the whole suite: ${selection.reason}.`);
     if (list) return 0;
-    return spawnSync('node', [runner, ...passthrough], { cwd: ROOT, stdio: 'inherit' }).status ?? 1;
+    return (
+      spawnSync(process.execPath, [runner, ...passthrough], { cwd: ROOT, stdio: 'inherit' })
+        .status ?? 1
+    );
   }
   if (selection.tests.length === 0) {
     console.log(`${changed.length} changed files affect no test file.`);
@@ -266,8 +269,10 @@ function main() {
   const listFile = join(mkdtempSync(join(tmpdir(), 'test-changed-')), 'tests.txt');
   writeFileSync(listFile, selection.tests.join('\n'));
   return (
-    spawnSync('node', [runner, '--only', listFile, ...passthrough], { cwd: ROOT, stdio: 'inherit' })
-      .status ?? 1
+    spawnSync(process.execPath, [runner, '--only', listFile, ...passthrough], {
+      cwd: ROOT,
+      stdio: 'inherit',
+    }).status ?? 1
   );
 }
 

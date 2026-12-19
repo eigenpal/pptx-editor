@@ -31,10 +31,10 @@
     "!dist/metafile-*.json"
   ],
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.vue.json",
-    "api:extract": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pro --local",
-    "api:check": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pro"
+    "build": "bun -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsup",
+    "typecheck": "bun check && bun check -p tsconfig.vue.json",
+    "api:extract": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pro --local",
+    "api:check": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/pro"
   },
   "peerDependencies": {
     "@pptx-editor.dev/core": "~0.9.0",

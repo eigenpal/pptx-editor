@@ -76,7 +76,7 @@ Run the docs checks from the repository root:
 
 ```bash
 bun test docs
-bunx prettier --check "docs/site/content/**/*.{mdx,json}"
+bun fmt --check "docs/site/content/**/*.{mdx,json}"
 ```
 
 The tests validate metadata, navigation coverage, internal page links, feature component tags, and feature evidence. They do not compile code samples, validate link fragments, or render the website. Review samples against exports and types, and check changed link fragments manually. The website application lives in a separate repository; report website validation separately.

@@ -23,9 +23,9 @@
   ],
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "api:extract": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/vue --local",
-    "api:check": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/vue"
+    "typecheck": "bun check",
+    "api:extract": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/vue --local",
+    "api:check": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/vue"
   },
   "dependencies": {
     "@pptx-editor.dev/i18n": "^0.9.1"

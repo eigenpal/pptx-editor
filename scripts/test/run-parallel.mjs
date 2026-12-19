@@ -13,7 +13,7 @@
 // a surface left mounted in `document.body` by one file can no longer be found by the next one's
 // `document.querySelector`. Shorter AND stricter.
 //
-//   node scripts/test/run-parallel.mjs [--jobs N] [--shard INDEX/TOTAL] [--fail-fast]
+//   bun scripts/test/run-parallel.mjs [--jobs N] [--shard INDEX/TOTAL] [--fail-fast]
 //     [--exclude PATH_PREFIX]... [--balance] [--durations-out FILE] [--retry-failed]
 //     [--only LIST_FILE] [--file-timeout SECONDS] [--max-memory-pause SECONDS]
 //     [--heartbeat SECONDS]
@@ -542,7 +542,7 @@ function runFile(file, passthrough, failFast, onRss, fileTimeoutMs, { lastAttemp
       args.push('--timeout', String(DEFAULT_TIMEOUT_MS));
     }
     // Bun's flags are not Node's, so a passthrough like `-t` is not forwarded to a Node file.
-    const child = spawn(node ? 'node' : 'bun', [...args, ...(node ? [] : passthrough)], {
+    const child = spawn(node ? 'node' : process.execPath, [...args, ...(node ? [] : passthrough)], {
       cwd: ROOT,
       detached: process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'],

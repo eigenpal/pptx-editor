@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Adapted from DOCX Editor packages/editor-api/scripts/fetch-office-reference.mjs at commit 5993bd223945cabdaf3900557d9fb59bfd8c2d8c.
 // Changes: the presentation namespace, PPTX Editor names, and paths only.
 /**
@@ -23,7 +23,7 @@
  * pulls out of it, plus provenance for exactly what was fetched.
  *
  * Usage:
- *   node scripts/fetch-office-reference.mjs [--version <semver>]
+ *   bun scripts/fetch-office-reference.mjs [--version <semver>]
  *                                           [--check [--json <path>] | --adopt]
  *
  *   --version <semver>  Pin a specific @types/office-js version instead of
@@ -58,7 +58,7 @@
  *
  * The write paths are stricter, and split by what actually changed:
  *
- * - `regenerate` (plain `node fetch-office-reference.mjs` /
+ * - `regenerate` (plain `bun fetch-office-reference.mjs` /
  *   `compat:fetch-reference`) hard-fails for a version with no pin. It
  *   overwrites the checked-in, trusted `compat/reference/presentation.reference.json`
  *   and `compat/provenance.json`, so it may never turn an unreviewed release

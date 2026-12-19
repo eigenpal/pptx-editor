@@ -82,19 +82,19 @@ jobs:
           fi
           echo "Newest main commit that passed CI: $sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.commit.outputs.sha || github.sha }}
-      - uses: actions/setup-node@v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: '24'
+          bun-version-file: .bun-version
       - name: Detect pending changesets
         id: mode
         env:
           CANARY_COMMIT: ${{ steps.commit.outputs.sha }}
           # Canary only: reads main's changesets and the active Release runs.
           GH_TOKEN: ${{ env.RELEASE_CHANNEL == 'canary' && github.token || '' }}
-        run: node scripts/release-mode.mjs
+        run: bun scripts/release-mode.mjs
       - name: Refuse stable releases outside main
         if: ${{ env.RELEASE_CHANNEL == 'release' && github.ref != 'refs/heads/main' }}
         env:
@@ -120,14 +120,14 @@ jobs:
     steps:
       - name: Restore test durations
         id: restore
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: test-durations.json
           key: test-durations-${{ github.run_id }}
           restore-keys: test-durations-
       - name: Hand the durations to the shards
         if: steps.restore.outputs.cache-matched-key != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-test-durations-plan
           path: test-durations.json
@@ -164,18 +164,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.3'
-      - uses: actions/setup-node@v7
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - run: bun install --frozen-lockfile
       # Required when planned: a shard that lost the file would split differently.
       - name: Download test durations
         if: ${{ startsWith(matrix.label, 'tests') && needs.test-plan.outputs.planned == 'true' }}
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-test-durations-plan
           path: node_modules/.cache/pptx-editor
@@ -188,7 +188,7 @@ jobs:
           { ${{ matrix.command }}; } 2>&1 | tee verify.log
       - name: Upload test log
         if: ${{ always() && startsWith(matrix.label, 'tests') }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-test-log-${{ strategy.job-index }}
           path: verify.log
@@ -204,11 +204,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.3'
-      - uses: actions/setup-node@v7
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - run: bun install --frozen-lockfile
@@ -230,7 +230,7 @@ jobs:
       - name: Consumer install check
         run: bun run check:consumer-install
       - name: Upload publish artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: publish-dist
           path: |
@@ -257,14 +257,14 @@ jobs:
       pull-requests: write # open or update the release PR
       id-token: write # OIDC for npm trusted publishing
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.3'
+          bun-version-file: .bun-version
       # npm trusted publishing needs npm 11.5.1 or later, which ships with Node 24.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
@@ -279,7 +279,7 @@ jobs:
         run: git config core.hooksPath /dev/null
       - name: Download publish artifacts
         if: ${{ needs.mode.outputs.mode == 'publish' }}
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: publish-dist
           path: packages
@@ -288,7 +288,7 @@ jobs:
         run: bun run collaboration:test
       - name: Release PR or publish
         id: changesets
-        uses: changesets/action@v2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         # v2 renamed the inputs and reads the token from `github-token`, as in DOCX Editor.
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -366,16 +366,16 @@ jobs:
       actions: read # the stable-release gate lists active Release runs
       id-token: write # OIDC for npm trusted publishing
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.mode.outputs.commit }}
           # `changeset version` reads the commit that added each changeset.
           fetch-depth: 0
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.3'
+          bun-version-file: .bun-version
       # npm trusted publishing needs npm 11.5.1 or later, which ships with Node 24.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
@@ -386,7 +386,7 @@ jobs:
         run: bun run changeset version --snapshot canary
       - name: Check the canary version
         run: |
-          version=$(node -p "require('./packages/core/package.json').version")
+          version=$(bun -p "(await Bun.file('packages/core/package.json').json()).version")
           echo "Canary version: $version"
           case "$version" in
             *-canary.*.sha-*) ;;
@@ -417,7 +417,7 @@ jobs:
         env:
           RELEASE_CHANNEL: canary-gate
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/release-mode.mjs
+        run: bun scripts/release-mode.mjs
       # --tag canary keeps `latest` where it is. Canaries create no git tags and post nothing
       # to Slack; a failed canary shows only as a failed run in Actions.
       - name: Publish canary

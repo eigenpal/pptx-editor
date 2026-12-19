@@ -232,7 +232,7 @@ test('the canary versions before it builds and publishes only to the canary tag'
   expect(gate).toBeGreaterThan(install);
   expect(publish).toBe(gate + 1);
   // The gate is the last check before publishing, and only its clear answer publishes.
-  expect(job.steps[gate].run).toBe('node scripts/release-mode.mjs');
+  expect(job.steps[gate].run).toBe('bun scripts/release-mode.mjs');
   expect(job.steps[gate].env?.RELEASE_CHANNEL).toBe('canary-gate');
   expect(job.steps[publish].if).toBe("${{ steps.gate.outputs.clear == 'true' }}");
   // npm refuses provenance from a private repository, and a scheduled event carries no

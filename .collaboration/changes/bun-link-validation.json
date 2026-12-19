@@ -1,0 +1,13 @@
+{
+  "impact": "compatible",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The editor checks link targets locally and preserves each original relationship. XML elements without attributes still have no attributes. The shared empty record changes only memory use. The URL type declaration adds no runtime code. Participants keep the same operation fields, document model, and repair rules.",
+  "tests": [
+    "packages/ooxml-core/src/__tests__/sinks.test.ts",
+    "packages/ooxml-core/src/__tests__/opc-names.test.ts",
+    "packages/ooxml-core/src/__tests__/xml-reader.test.ts",
+    "packages/pro/src/__tests__/yjs-picture-bullets-links.test.ts"
+  ]
+}

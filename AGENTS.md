@@ -60,7 +60,7 @@ Follow the [Google developer documentation style guide](https://developers.googl
 - Keep the DOCX Editor page structure for shared SDK concepts. Keep existing URLs.
 - Keep feature status in `docs/site/data/pptx-features.ts`, not in prose.
 - Update documentation and [the repository map](docs/repo-map.md) in the same change as the behavior.
-- Run `bun test docs` and Prettier on edited documentation.
+- Run `bun test docs` and `bun fmt` on edited documentation.
 
 ## Verification and release
 

@@ -33,9 +33,9 @@
   ],
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "api:extract": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/i18n --local",
-    "api:check": "node ../../scripts/api-extractor.mjs --package @pptx-editor.dev/i18n"
+    "typecheck": "bun check",
+    "api:extract": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/i18n --local",
+    "api:check": "bun ../../scripts/api-extractor.mjs --package @pptx-editor.dev/i18n"
   },
   "license": "Apache-2.0",
   "repository": {

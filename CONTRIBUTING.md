@@ -4,7 +4,7 @@ This guide covers setup, checks, and pull requests for the monorepo.
 
 ## Prerequisites
 
-- [Bun](https://bun.sh/) 1.4.3, the CI version.
+- [Bun](https://bun.sh/) at the version in `.bun-version`. CI uses the same version.
 - [Node.js](https://nodejs.org/) 22 or later.
 - Playwright Chromium for the fidelity harness: `bunx playwright install chromium`.
 
@@ -23,11 +23,13 @@ The demo builds against workspace source, so it needs no package build.
 
 `bun run reference:fetch` downloads ECMA-376 Parts 1 to 4 and writes a text copy and a subclause index of each part (`reference/README.md`). Git ignores these files, so run it in each new clone and each new git worktree. It needs Poppler (`pdftotext`).
 
-## TypeScript tooling
+## Development tools
 
-`bun run typecheck` uses TypeScript 6 through the `tsc` command. The Next.js example uses the standard compiler API integration. Declaration generation, source analysis, and API compatibility checks use the same TypeScript dependency.
+`bun run typecheck` uses `bun check` for the workspace, consumer types, and DOM-free lanes. Declaration generation, source analysis, API compatibility checks, and the Next.js build still use TypeScript 6.
 
-The separate DOM-free lane guard retains `bun check` to detect ambient DOM type leakage.
+The pre-commit hook runs `bun fmt --staged` and `bun lint --no-script --staged --fix` with the repository file patterns. If a partially staged file needs a fix, Bun stops. Format or fix the file, then stage the intended changes again.
+
+Dependabot groups Bun packages separately. It does not update `.bun-version`. When you review a Bun package update, compare `bun info bun version` with `.bun-version`. Update the runtime pin and `@types/bun` together. Run `bun install` and the checks below with that Bun version. CI and preview builds read the runtime pin.
 
 ## Make changes
 
@@ -228,7 +230,7 @@ Name every approximation in `packages/core/src/layout/approximations.ts`, in `do
 
 Follow the [developer documentation rules](AGENTS.md#developer-documentation) and [site source conventions](docs/site/README.md). Lead with the developer task and a useful code example. Use concise prose for prerequisites, defaults, lifecycle, and limits. Keep shared SDK tasks in the established page structure.
 
-Verify samples against public exports and types. Register pages in both navigation files. Run `bun test docs` and Prettier on edited documentation. Source checks do not replace a website build or browser review.
+Verify samples against public exports and types. Register pages in both navigation files. Run `bun test docs` and `bun fmt` on edited documentation. Source checks do not replace a website build or browser review.
 
 ## Releases and canary builds
 
