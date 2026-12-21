@@ -956,12 +956,16 @@ describe('the surface', () => {
     e.destroy();
   });
 
-  test('the overlay dims the area outside the slide, with the slide as a hole', async () => {
+  test('the veil dims the area outside the slide, with the slide as a hole, outside the EMU overlay', async () => {
     const { e, host } = await attached();
     const veil = host.querySelector('.pptx-surface__outside');
+    const layer = veil?.closest('svg');
+    expect(layer?.classList.contains('pptx-surface__veil')).toBe(true);
+    expect(layer?.getAttribute('viewBox')).toBe('0 0 1 1');
+    expect(layer?.getAttribute('preserveAspectRatio')).toBe('none');
+    expect(host.querySelector('.pptx-surface__overlay .pptx-surface__outside')).toBeNull();
     expect(veil?.getAttribute('fill-rule')).toBe('evenodd');
-    const { width, height } = e.session!.layout(0)!.slide;
-    expect(veil?.getAttribute('d')).toContain(`M0 0V${height}H${width}V0Z`);
+    expect(veil?.getAttribute('d')).toContain('M0 0V1H1V0Z');
     e.destroy();
   });
 });

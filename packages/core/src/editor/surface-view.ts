@@ -8,21 +8,30 @@ import { SVG_NS } from '../output/index.ts';
 const REACH = 50;
 
 /**
- * The veil over the area outside the slide (`.pptx-surface__outside`): the parts of shapes
- * dragged partly off the slide stay visible there, dimmed, as slide editors show them. The
- * slide box itself is a hole in the veil. Slide EMU. @internal
+ * The veil layer over the area outside the slide (`.pptx-surface__veil` /
+ * `.pptx-surface__outside`): the parts of shapes dragged partly off the slide stay visible there,
+ * dimmed, as slide editors show them. The slide box itself is a hole in the veil.
+ *
+ * Lives in its own normalized `0 0 1 1` SVG instead of the EMU-scaled overlay: a ±50× slide path
+ * in raw EMU (~6.1e8 user units on a 16:9 slide) overflows Gecko's 32-bit `nscoord` paint bounds
+ * and clips selection outlines, handles, and text highlights on the right side of the slide.
+ * @internal
  */
-export function outsideVeil(doc: Document, width: number, height: number): Element {
+export function outsideVeil(doc: Document): SVGSVGElement {
+  const layer = doc.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
+  layer.setAttribute('class', 'pptx-surface__veil');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.setAttribute('viewBox', '0 0 1 1');
+  layer.setAttribute('preserveAspectRatio', 'none');
   const path = doc.createElementNS(SVG_NS, 'path');
-  const rx = width * REACH;
-  const ry = height * REACH;
   path.setAttribute('class', 'pptx-surface__outside');
   path.setAttribute('fill-rule', 'evenodd');
   path.setAttribute(
     'd',
-    `M${-rx} ${-ry}H${width + rx}V${height + ry}H${-rx}Z` + `M0 0V${height}H${width}V0Z`
+    `M${-REACH} ${-REACH}H${1 + REACH}V${1 + REACH}H${-REACH}Z` + 'M0 0V1H1V0Z'
   );
-  return path;
+  layer.append(path);
+  return layer;
 }
 
 /** A box in client pixels. */

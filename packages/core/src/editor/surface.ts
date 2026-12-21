@@ -134,6 +134,7 @@ export { itemById } from '../automation/commands/placement.ts';
 export class SlideSurface {
   readonly root: HTMLDivElement;
   readonly #stage: HTMLDivElement;
+  readonly #veil: SVGSVGElement;
   readonly #overlay: SVGSVGElement;
   /** The pointer's cursor, on a layer over the slide (surface-paint.ts). */
   readonly #cursor: CursorLayer;
@@ -192,6 +193,7 @@ export class SlideSurface {
     this.root.className = 'pptx-surface';
     this.#stage = doc.createElement('div');
     this.#stage.className = 'pptx-surface__stage';
+    this.#veil = outsideVeil(doc);
     this.#overlay = doc.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
     this.#overlay.setAttribute('class', 'pptx-surface__overlay');
     this.#overlay.setAttribute('aria-hidden', 'true'); // Selection chrome: the live region says it.
@@ -220,7 +222,7 @@ export class SlideSurface {
     this.#caretScroll = new CaretScroll(host, this.#stage, this.root);
     this.#workArea = new WorkArea(host, this.#stage, this.root);
     this.#pager = new WheelPager(host, (step) => this.editor.turnSlide?.(step));
-    this.#stage.append(this.#cursor.element, this.#overlay, this.#input);
+    this.#stage.append(this.#cursor.element, this.#veil, this.#overlay, this.#input);
     this.root.append(this.#stage, this.#live);
     host.append(this.root);
     bindPresses(this.root, this.#stage, this.#onPointerDown, (e) =>
@@ -385,7 +387,8 @@ export class SlideSurface {
       // A repaint during a drag (a peer's edit to another shape) keeps the preview.
       this.#drag.repainted(layout);
     }
-    paint.sizeAll([this.#stage.querySelector('.pptx-surface__slide'), this.#overlay], w, h);
+    const slide = this.#stage.querySelector('.pptx-surface__slide');
+    paint.sizeAll([slide, this.#veil, this.#overlay], w, h);
     setAttr(this.#overlay, 'viewBox', `0 0 ${layout.slide.width} ${layout.slide.height}`);
     this.#renderOverlay(this.#drag.overlayLayout(shown), zoom);
   }
@@ -394,11 +397,7 @@ export class SlideSurface {
     const doc = this.host.ownerDocument;
     const ns = SVG_NS;
     const px = EMU_PER_PX / zoom;
-    // The area outside the slide, dimmed over the parts of shapes that lie there.
-    const parts: Element[] = [
-      outsideVeil(doc, layout.slide.width, layout.slide.height),
-      ...this.#placeholderChrome.elements(doc, layout, px),
-    ];
+    const parts: Element[] = [...this.#placeholderChrome.elements(doc, layout, px)];
     const sel = this.#composition.selection(this.editor.selection());
     const ids = sel.kind === 'shapes' ? sel.nodeIds : sel.kind === 'none' ? [] : [sel.nodeId];
     const scope = selectionScope(layout.items, sel);
