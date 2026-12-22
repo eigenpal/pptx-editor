@@ -1308,6 +1308,7 @@
 }
 .pptx-rail__thumb svg {
   display: block;
+  direction: ltr;
 }
 /* The thumbnail of a slide still opening in a long deck (`SlideSummary.pending`). */
 .pptx-rail__thumb[data-pending] {
@@ -1817,6 +1818,7 @@
   position: absolute;
   inset: 0;
   display: block;
+  direction: ltr;
 }
 /* A shape dragged partly off the slide stays visible: the editing surface does not clip the
    slide, and the overlay dims what lies outside it (surface-view.ts). Thumbnails, the slide
@@ -4450,6 +4452,7 @@ legend.pptx-dialog__label {
 }
 .pptx-show__slide > svg {
   display: block;
+  direction: ltr;
 }
 .pptx-show__blank {
   position: absolute;
