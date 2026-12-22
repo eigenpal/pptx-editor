@@ -1813,16 +1813,21 @@
     var(--doc-card-shadow);
 }
 .pptx-surface__slide,
+.pptx-surface__veil,
 .pptx-surface__overlay {
   position: absolute;
   inset: 0;
   display: block;
 }
 /* A shape dragged partly off the slide stays visible: the editing surface does not clip the
-   slide, and the overlay dims what lies outside it (surface-view.ts). Thumbnails, the slide
+   slide, and the veil dims what lies outside it (surface-view.ts). Thumbnails, the slide
    show, and export clip to the slide. */
 .pptx-surface__slide {
   overflow: visible;
+}
+.pptx-surface__veil {
+  overflow: visible;
+  pointer-events: none;
 }
 .pptx-surface__outside {
   fill: var(--doc-bg);
