@@ -6,6 +6,7 @@ import { Window } from 'happy-dom';
 import { buildPptx, para, run, shape, solid } from '../../../../../scripts/fixtures/builder.ts';
 import { openPresentation } from '../../editor/index.ts';
 import { paintSlide } from '../paint.ts';
+import { SlidePainter } from '../slide-painter.ts';
 import { SVG_NS } from '../svg.ts';
 import { createSvgDocument, elementsWithAttribute, serializeSvgElement } from '../svg-document.ts';
 
@@ -95,6 +96,11 @@ describe('the DOM-free SVG document', () => {
     const fromShim = serializeSvgElement(shim);
     expect(fromShim).toContain('&quot;Jerry&quot; &lt;b&gt;');
     expect(fromShim).toContain('data-kind="background"');
+    expect(dom.getAttribute('direction')).toBe('ltr');
+    expect(shim.getAttribute('direction')).toBe('ltr');
+    const painter = new SlidePainter(window.document as unknown as Document, options);
+    const progressive = painter.paint(layout);
+    expect(progressive.getAttribute('direction')).toBe('ltr');
     expect(parse(fromShim)).toBe(parse(fromDom));
     opened.session.dispose();
     await window.happyDOM.close();

@@ -921,6 +921,8 @@ export function paintSlide(doc: Document, layout: SlideLayout, opts: PaintOption
   const root = doc.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
   root.setAttribute('viewBox', `0 0 ${width} ${height}`);
   root.setAttribute('preserveAspectRatio', 'none');
+  // Slide runs are placed at physical EMU coordinates by the layout engine; keep LTR even inside an RTL host page.
+  root.setAttribute('direction', 'ltr');
   root.setAttribute('data-slide-part', layout.slide.partName);
   const defs = new Defs(doc, opts.idPrefix);
   root.appendChild(defs.element);
