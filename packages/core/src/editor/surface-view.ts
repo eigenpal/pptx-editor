@@ -12,6 +12,7 @@ const REACH = 50;
  * `.pptx-surface__outside`): the parts of shapes dragged partly off the slide stay visible there,
  * dimmed, as slide editors show them. The slide box itself is a hole in the veil.
  *
+ * The cutout follows p:sldSz (CT_SlideSize, ECMA-376 Part 1 §19.2.1.39).
  * Lives in its own normalized `0 0 1 1` SVG instead of the EMU-scaled overlay: a ±50× slide path
  * in raw EMU (~6.1e8 user units on a 16:9 slide) overflows Gecko's 32-bit `nscoord` paint bounds
  * and clips selection outlines, handles, and text highlights on the right side of the slide.

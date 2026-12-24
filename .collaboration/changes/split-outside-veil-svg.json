@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The editor draws the off-slide veil in a separate SVG layer. This changes only local selection display. Shared operations, room metadata, repair rules, and the document model stay the same.",
+  "tests": ["packages/core/src/editor/__tests__/canvas-interaction.test.ts"]
+}

@@ -590,8 +590,9 @@ export class RefreshHighlights {
       this.#layer.setAttribute('aria-hidden', 'true');
       this.#style(this.#layer, s, s.borderWidth ?? 2);
     }
-    const overlay = stage.querySelector(':scope > .pptx-surface__overlay');
-    if (this.#layer.parentNode !== stage) stage.insertBefore(this.#layer, overlay);
+    // Keep off-slide marks under the veil, as when it was the first overlay child.
+    const veil = stage.querySelector(':scope > .pptx-surface__veil');
+    if (this.#layer.parentNode !== stage) stage.insertBefore(this.#layer, veil);
     // A layer that showed marks stays shown: only the marks of new places enter.
     const kept = this.#kept?.layer ? this.#kept : null;
     this.#layer.setAttribute(MARK, this.#phaseOf(!kept));

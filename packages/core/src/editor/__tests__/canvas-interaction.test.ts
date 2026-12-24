@@ -964,6 +964,11 @@ describe('the surface', () => {
     expect(layer?.getAttribute('viewBox')).toBe('0 0 1 1');
     expect(layer?.getAttribute('preserveAspectRatio')).toBe('none');
     expect(host.querySelector('.pptx-surface__overlay .pptx-surface__outside')).toBeNull();
+    const layers = [...host.querySelectorAll('.pptx-surface__stage > svg')];
+    const bands = layers.filter((el) => el.classList.contains('pptx-surface__comment-bands'));
+    expect(bands.length).toBe(2);
+    expect(layers.indexOf(bands[1]!)).toBeLessThan(layers.indexOf(layer!));
+    expect(layer?.nextElementSibling?.classList.contains('pptx-surface__overlay')).toBe(true);
     expect(veil?.getAttribute('fill-rule')).toBe('evenodd');
     expect(veil?.getAttribute('d')).toContain('M0 0V1H1V0Z');
     e.destroy();

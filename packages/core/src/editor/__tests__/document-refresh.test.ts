@@ -538,6 +538,7 @@ describe('document refresh: change flash', () => {
     expect(thumbs()[0]!.parentElement!.getAttribute('aria-description')).toBe('Changed');
     const layer = host.querySelector('.pptx-surface__refresh');
     expect(layer?.querySelectorAll('.pptx-refresh-ring').length).toBe(1);
+    expect(layer?.nextElementSibling?.classList.contains('pptx-surface__veil')).toBe(true);
     // The flash is chrome: the saved file and the undo history do not change.
     expect(editor.save()).toEqual(savedBefore);
     expect(editor.snapshot().canUndo).toBe(false);
