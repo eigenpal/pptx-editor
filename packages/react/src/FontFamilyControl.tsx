@@ -23,6 +23,7 @@ import {
 } from 'react';
 import {
   firstFontPickerFamily,
+  isTouchPopoverClick,
   focusFontOption,
   fontPickerGroups,
   fontPickerRow,
@@ -52,6 +53,8 @@ interface FontFamilyState {
   readonly slot: ChromeSlotId;
   readonly label: string;
   readonly open: boolean;
+  readonly touchOpen: boolean;
+  readonly setTouchOpen: (touch: boolean) => void;
   readonly setOpen: (next: boolean) => void;
   readonly query: string;
   readonly setQuery: (query: string) => void;
@@ -118,7 +121,8 @@ function FontFamilyTrigger({ className, children }: FontFamilyPartProps): ReactN
         {...tip}
         {...state.off.attrs}
         onMouseDown={keepFocus}
-        onClick={() => {
+        onClick={(event) => {
+          state.setTouchOpen(isTouchPopoverClick(event.nativeEvent));
           state.setQuery('');
           state.setOpen(!state.open);
         }}
@@ -226,7 +230,13 @@ function FontFamilyContent({ className, children }: FontFamilyPartProps): ReactN
   if (!state || !state.open) return null;
   const { groups } = state;
   return (
-    <Popover anchor={state.anchor.current} role="dialog" field onClose={() => state.setOpen(false)}>
+    <Popover
+      anchor={state.anchor.current}
+      role="dialog"
+      field
+      passive={state.touchOpen}
+      onClose={() => state.setOpen(false)}
+    >
       <div className={join('pptx-font-picker', className)}>
         {children === undefined ? (
           <input
@@ -235,7 +245,6 @@ function FontFamilyContent({ className, children }: FontFamilyPartProps): ReactN
             placeholder={t('toolbar.fontSearch')}
             aria-label={t('toolbar.fontSearch')}
             value={state.query}
-            autoFocus
             onChange={(e) => state.setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== 'Enter') return;
@@ -290,6 +299,7 @@ export function FontFamilyControl({ slot, control, children }: FontFamilyControl
   const anchor = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [touchOpen, setTouchOpen] = useState(false);
   const [query, setQuery] = useState('');
   // The groups change with the deck (embedded and host fonts) and with the slide's theme.
   useEditorState((s) => s.revision);
@@ -307,13 +317,15 @@ export function FontFamilyControl({ slot, control, children }: FontFamilyControl
   // After the popover took focus: a list with no search field focuses its current option, so
   // the arrow keys reach the host's `Item` parts.
   useEffect(() => {
-    if (open) focusFontOption(list.current);
-  }, [open]);
+    if (open && !touchOpen) focusFontOption(list.current);
+  }, [open, touchOpen]);
   const state: FontFamilyState = {
     slot,
     label: slotState.label,
     open,
     setOpen,
+    touchOpen,
+    setTouchOpen,
     query,
     setQuery,
     groups,

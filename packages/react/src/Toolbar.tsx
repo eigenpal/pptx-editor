@@ -21,6 +21,7 @@ import {
   formatSelectionHasLineEnds,
   formatTargetKey,
   observeToolbarFit,
+  isTouchPopoverClick,
   requestDialogSection,
   runChromeRow,
   surfaceInputIn,
@@ -748,6 +749,7 @@ function PresetToolbar({
   const context = useEditorState((s) => `${formatTargetKey(s)}|${formatSelectionHasLineEnds(s)}`);
   const ref = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
+  const [touchOpen, setTouchOpen] = useState(false);
   const fixed = useRef<HTMLDivElement>(null);
   const panelId = useId();
   // Widths and the collapsed set are keyed by group id, so a group that comes or goes does
@@ -853,11 +855,15 @@ function PresetToolbar({
             data-active={open ? '' : undefined}
             aria-controls={open ? panelId : undefined}
             onMouseDown={keepFocus}
-            onClick={() => setOpen((o) => !o)}
+            onClick={(event) => {
+              setTouchOpen(isTouchPopoverClick(event.nativeEvent));
+              setOpen((o) => !o);
+            }}
             onKeyDown={(event) => {
               // As DOCX Editor's More button: ArrowDown opens the panel at its first control.
               if (event.key !== 'ArrowDown') return;
               event.preventDefault();
+              setTouchOpen(false);
               setOpen(true);
             }}
           >
@@ -867,6 +873,7 @@ function PresetToolbar({
             <Popover
               id={panelId}
               anchor={more.current}
+              passive={touchOpen}
               align="end"
               role="dialog"
               focusFirst

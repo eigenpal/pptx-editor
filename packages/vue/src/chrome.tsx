@@ -300,6 +300,7 @@ export const Popover = defineComponent({
         panel: () => panel.value,
         anchor,
         focusInside: () => focusInside,
+        onViewportChange: place,
         onClose: close,
       });
     };
