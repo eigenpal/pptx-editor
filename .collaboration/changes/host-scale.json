@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Control size and slide zoom belong to each local view. They do not change the document or shared operations.",
+  "tests": ["e2e/host-scale.spec.ts", "packages/core/src/editor/__tests__/canvas-zoom.test.ts"]
+}

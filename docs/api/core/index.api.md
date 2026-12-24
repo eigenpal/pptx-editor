@@ -4621,6 +4621,9 @@ export type ObjectAlign = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bott
 export type ObjectAxis = 'horizontal' | 'vertical';
 
 // @internal
+export function observePopoverScale(panel: HTMLElement | null, anchor: HTMLElement | null, place: () => void): () => void;
+
+// @internal
 export function observeSlideshowScreen(el: HTMLElement, onSize: (size: SlideshowScreenSize) => void): () => void;
 
 // @internal
@@ -5223,6 +5226,7 @@ export interface PptxEditorInstance extends Editor {
     selectComment(id: string | null): void;
     readonly session: DocumentSession | null;
     setAuthor(author: string | undefined): void;
+    setFitScale(scale: number): void;
     setFontFamilies(families: readonly string[]): void;
     setFonts(fonts: PptxEditorOptions['fonts']): Promise<void>;
     setSelection(selection: EditorSelection): void;
@@ -5236,6 +5240,7 @@ export interface PptxEditorOptions extends Omit<OpenOptions, 'fonts'> {
     readonly autoCorrect?: boolean;
     // (undocumented)
     readonly document?: Uint8Array;
+    readonly fitScale?: number;
     readonly fontFamilies?: readonly string[];
     readonly fonts?: EditorFontsOption;
     // (undocumented)
@@ -7566,6 +7571,7 @@ export interface ToolbarFitMemory {
         parent: number;
         room: number;
     } | null;
+    unit?: string;
     // (undocumented)
     readonly widths: Map<string, number>;
 }

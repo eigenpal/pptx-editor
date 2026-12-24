@@ -1350,7 +1350,9 @@ export interface PptxEditorProps {
     readonly className?: string;
     readonly colorMode?: ColorMode;
     readonly contextMenu?: boolean | PptxEditorContextMenuProps;
+    readonly defaultZoom?: number | 'fit';
     readonly document?: Uint8Array;
+    readonly fitScale?: number;
     readonly fontFamilies?: readonly string[];
     readonly fonts?: EditorFontsOption;
     readonly hyperlinkPopup?: boolean;
@@ -1392,7 +1394,9 @@ export interface PptxEditorRootProps {
     readonly autoCorrect?: boolean;
     readonly children?: ReactNode;
     readonly colorMode?: ColorMode;
+    readonly defaultZoom?: number | 'fit';
     readonly document?: Uint8Array;
+    readonly fitScale?: number;
     readonly fontFamilies?: readonly string[];
     readonly fonts?: EditorFontsOption;
     readonly locale?: LocaleCatalog;

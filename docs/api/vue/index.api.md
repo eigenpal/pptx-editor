@@ -2568,6 +2568,14 @@ export const PptxEditor: {
             readonly type: BooleanConstructor;
             readonly default: true;
         };
+        readonly defaultZoom: {
+            readonly type: PropType<number | "fit">;
+            readonly default: undefined;
+        };
+        readonly fitScale: {
+            readonly type: NumberConstructor;
+            readonly default: 1;
+        };
         readonly readClipboardDrawing: {
             readonly type: PropType<ClipboardDrawingReader>;
             readonly default: undefined;
@@ -2638,6 +2646,8 @@ export const PptxEditor: {
         readonly fontFamilies: readonly string[];
         readonly modules: readonly EditorModule[];
         readonly autoCorrect: boolean;
+        readonly defaultZoom: number | "fit";
+        readonly fitScale: number;
         readonly readClipboardDrawing: ClipboardDrawingReader;
         readonly author: string;
         readonly popups: PptxEditorPopups;
@@ -2679,6 +2689,14 @@ export const PptxEditor: {
         readonly autoCorrect: {
             readonly type: BooleanConstructor;
             readonly default: true;
+        };
+        readonly defaultZoom: {
+            readonly type: PropType<number | "fit">;
+            readonly default: undefined;
+        };
+        readonly fitScale: {
+            readonly type: NumberConstructor;
+            readonly default: 1;
         };
         readonly readClipboardDrawing: {
             readonly type: PropType<ClipboardDrawingReader>;
@@ -2746,6 +2764,8 @@ export const PptxEditor: {
         readonly fontFamilies: readonly string[];
         readonly modules: readonly EditorModule[];
         readonly autoCorrect: boolean;
+        readonly defaultZoom: number | "fit";
+        readonly fitScale: number;
         readonly readClipboardDrawing: ClipboardDrawingReader;
         readonly author: string;
         readonly popups: PptxEditorPopups;
@@ -2781,6 +2801,14 @@ export const PptxEditor: {
     readonly autoCorrect: {
         readonly type: BooleanConstructor;
         readonly default: true;
+    };
+    readonly defaultZoom: {
+        readonly type: PropType<number | "fit">;
+        readonly default: undefined;
+    };
+    readonly fitScale: {
+        readonly type: NumberConstructor;
+        readonly default: 1;
     };
     readonly readClipboardDrawing: {
         readonly type: PropType<ClipboardDrawingReader>;
@@ -2852,6 +2880,8 @@ export const PptxEditor: {
     readonly fontFamilies: readonly string[];
     readonly modules: readonly EditorModule[];
     readonly autoCorrect: boolean;
+    readonly defaultZoom: number | "fit";
+    readonly fitScale: number;
     readonly readClipboardDrawing: ClipboardDrawingReader;
     readonly author: string;
     readonly popups: PptxEditorPopups;
@@ -2891,6 +2921,14 @@ export const PptxEditor: {
         readonly autoCorrect: {
             readonly type: BooleanConstructor;
             readonly default: true;
+        };
+        readonly defaultZoom: {
+            readonly type: PropType<number | "fit">;
+            readonly default: undefined;
+        };
+        readonly fitScale: {
+            readonly type: NumberConstructor;
+            readonly default: 1;
         };
         readonly readClipboardDrawing: {
             readonly type: PropType<ClipboardDrawingReader>;
@@ -2945,6 +2983,14 @@ export const PptxEditor: {
             readonly type: BooleanConstructor;
             readonly default: true;
         };
+        readonly defaultZoom: {
+            readonly type: PropType<number | "fit">;
+            readonly default: undefined;
+        };
+        readonly fitScale: {
+            readonly type: NumberConstructor;
+            readonly default: 1;
+        };
         readonly readClipboardDrawing: {
             readonly type: PropType<ClipboardDrawingReader>;
             readonly default: undefined;
@@ -2973,6 +3019,8 @@ export const PptxEditor: {
         readonly fontFamilies: readonly string[];
         readonly modules: readonly EditorModule[];
         readonly autoCorrect: boolean;
+        readonly defaultZoom: number | "fit";
+        readonly fitScale: number;
         readonly readClipboardDrawing: ClipboardDrawingReader;
         readonly author: string;
         readonly popups: PptxEditorPopups;
@@ -6434,6 +6482,14 @@ export const PptxEditorRoot: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: true;
     };
+    readonly defaultZoom: {
+        readonly type: PropType<number | "fit">;
+        readonly default: undefined;
+    };
+    readonly fitScale: {
+        readonly type: NumberConstructor;
+        readonly default: 1;
+    };
     readonly readClipboardDrawing: {
         readonly type: PropType<ClipboardDrawingReader>;
         readonly default: undefined;
@@ -6487,6 +6543,14 @@ export const PptxEditorRoot: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: true;
     };
+    readonly defaultZoom: {
+        readonly type: PropType<number | "fit">;
+        readonly default: undefined;
+    };
+    readonly fitScale: {
+        readonly type: NumberConstructor;
+        readonly default: 1;
+    };
     readonly readClipboardDrawing: {
         readonly type: PropType<ClipboardDrawingReader>;
         readonly default: undefined;
@@ -6515,6 +6579,8 @@ export const PptxEditorRoot: vue.DefineComponent<vue.ExtractPropTypes<{
     readonly fontFamilies: readonly string[];
     readonly modules: readonly EditorModule[];
     readonly autoCorrect: boolean;
+    readonly defaultZoom: number | "fit";
+    readonly fitScale: number;
     readonly readClipboardDrawing: ClipboardDrawingReader;
     readonly author: string;
     readonly popups: PptxEditorPopups;

@@ -60,7 +60,7 @@ import { refit } from '../automation/commands/autofit.ts';
 import { withAutoCorrect } from './autocorrect.ts';
 import { typeDiagram } from './diagram-commands.ts';
 import { selectAllOf } from './shape-keys.ts';
-import { clampZoom } from './zoom.ts';
+import { CanvasZoom } from './zoom.ts';
 import { snapTextSelection, type TextInputKind } from './text-input.ts';
 import { CaretArm, armedCaretOf, caretSelection } from './caret-arm.ts';
 import { fontFamilyOf } from '../automation/commands/font-format.ts';
@@ -106,9 +106,7 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
   const typeText = withAutoCorrect(options.autoCorrect !== false);
   let slide = 0;
   let selection: EditorSelection = { kind: 'none' };
-  let zoom = typeof options.zoom === 'number' ? clampZoom(options.zoom) : 1;
-  let fitZoom = options.zoom === undefined || options.zoom === 'fit';
-  let fitValue = 1;
+  const zoom = new CanvasZoom(options.zoom, options.fitScale);
   const views = new ViewSettings(options.smartGuides ?? true);
   const master = new MasterView(); // The slide master view's slide (`master-view.ts`).
   let surface: SlideSurface | null = null;
@@ -141,7 +139,6 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     currentSlide: () => slide,
   });
 
-  const effectiveZoom = (): number => (fitZoom ? fitValue : zoom);
   const layout = (): SlideLayout | undefined => (session ? session.layout(slide) : undefined);
   // `can` compiles the command; toolbars ask for every slot on every change, so answers are
   // cached until the state a command compiles against moves: the package, the slide, the
@@ -205,8 +202,8 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
       slideBackground: stableBackground(lay),
       slideWidth: (opening.incoming() ?? info)?.width ?? 12_192_000,
       slideHeight: (opening.incoming() ?? info)?.height ?? 6_858_000,
-      zoom: effectiveZoom(),
-      fitZoom,
+      zoom: zoom.value(),
+      fitZoom: zoom.fitting,
       insertions,
       ...views.snapshot(sectionSummaries(pkg).map((x) => x.id)),
       selection,
@@ -866,9 +863,11 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
     setZoom(value) {
       // The fit also brings a scrolled slide back to the center.
       if (value === 'fit') surface?.centerView();
-      else zoom = clampZoom(value);
-      fitZoom = value === 'fit';
+      zoom.set(value);
       emit();
+    },
+    setFitScale(value) {
+      if (zoom.setScale(value)) emit();
     },
     setMode: (next) => ((hostMode = next), applyMode(), emit()),
     goToSlide: (index) => instance.selectSlide(index),
@@ -909,17 +908,15 @@ export function createPptxEditor(options: PptxEditorOptions = {}): PptxEditorIns
         refuse: (reason, detail) => void refuse(reason, detail),
         openingSlide: opening.incoming,
         fitChanged: (value) => {
-          if (Math.abs(value - fitValue) < 0.001) return;
-          fitValue = value;
-          if (fitZoom) {
+          if (zoom.measure(value)) {
             cached = null;
             surface?.render();
             listeners.notify();
           }
         },
-        zoom: effectiveZoom,
+        zoom: () => zoom.value(),
         setZoom: (value) => instance.setZoom(value),
-        fitting: () => fitZoom,
+        fitting: () => zoom.fitting,
         turnSlide: (step) => instance.selectSlide(slide + step),
         pickImage: () => pickImageInto(instance, element.ownerDocument),
       };

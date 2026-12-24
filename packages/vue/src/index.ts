@@ -573,6 +573,10 @@ const pptxEditorProps = {
   modules: { type: Array as PropType<readonly EditorModule[]>, default: undefined },
   /** AutoCorrect while typing, as on `PptxEditorRoot`. Read at mount. */
   autoCorrect: { type: Boolean, default: true },
+  /** Initial slide zoom, read once. Defaults to automatic fit. */
+  defaultZoom: { type: [Number, String] as PropType<number | 'fit'>, default: undefined },
+  /** Positive multiplier for automatic fit. Changes apply without a reload. */
+  fitScale: { type: Number, default: 1 },
   /** Reads copied shapes from the system clipboard, as on `PptxEditorRoot`. Read at mount. */
   readClipboardDrawing: {
     type: Function as PropType<ClipboardDrawingReader>,
@@ -730,6 +734,8 @@ const PptxEditorDefault = defineComponent({
           ...(props.colorMode ? { colorMode: props.colorMode } : {}),
           ...(props.fonts ? { fonts: props.fonts } : {}),
           ...(props.modules ? { modules: props.modules } : {}),
+          ...(props.defaultZoom !== undefined ? { defaultZoom: props.defaultZoom } : {}),
+          fitScale: props.fitScale,
           ...(props.autoCorrect === false ? { autoCorrect: false } : {}),
           ...(props.readClipboardDrawing
             ? { readClipboardDrawing: props.readClipboardDrawing }

@@ -758,6 +758,10 @@ export interface PptxEditorProps {
   readonly modules?: readonly EditorModule[];
   /** AutoCorrect while typing, as on `PptxEditor.Root`. Read at mount. */
   readonly autoCorrect?: boolean;
+  /** Initial slide zoom, read once. Defaults to automatic fit. */
+  readonly defaultZoom?: number | 'fit';
+  /** Positive multiplier for automatic fit. Changes apply without a reload. */
+  readonly fitScale?: number;
   /** Reads copied shapes from the system clipboard, as on `PptxEditor.Root`. Read at mount. */
   readonly readClipboardDrawing?: ClipboardDrawingReader;
   /** The author of later comments and replies, as on `PptxEditor.Root`. */
@@ -836,6 +840,8 @@ const PptxEditorDefault = forwardRef<PptxEditorRef, PptxEditorProps>(function Pp
     fontFamilies,
     modules,
     autoCorrect,
+    defaultZoom,
+    fitScale,
     readClipboardDrawing,
     author,
     openFailure = true,
@@ -884,6 +890,8 @@ const PptxEditorDefault = forwardRef<PptxEditorRef, PptxEditorProps>(function Pp
       ...(onFontError ? { onFontError } : {}),
       ...(fontFamilies ? { fontFamilies } : {}),
       ...(modules ? { modules } : {}),
+      ...(defaultZoom !== undefined ? { defaultZoom } : {}),
+      ...(fitScale !== undefined ? { fitScale } : {}),
       ...(autoCorrect === false ? { autoCorrect } : {}),
       ...(readClipboardDrawing ? { readClipboardDrawing } : {}),
       ...(author ? { author } : {}),

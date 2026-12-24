@@ -24,6 +24,7 @@ import {
   listenPopoverDismiss,
   popoverKeyDown,
   popoverScope,
+  observePopoverScale,
   positionPopover,
   restorePopoverFocus,
   warnUnknownIcon,
@@ -302,7 +303,9 @@ export function Popover({
   // it re-renders with `pos`, and a browser does not focus into a `visibility: hidden` panel.
   useLayoutEffect(() => {
     if (!anchor) return;
-    setPos(positionPopover(ref.current, anchor, align, anchorRect));
+    const place = () => setPos(positionPopover(ref.current, anchor, align, anchorRect));
+    place();
+    return observePopoverScale(ref.current, anchor, place);
   }, [anchor, align, anchorRect]);
   // The element that had focus before the open, for the same trigger. StrictMode runs the
   // effect below twice: the second run finds focus already inside the panel and saves nothing,

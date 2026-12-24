@@ -353,6 +353,19 @@
  * EDITOR ROOT
  * ============================================================================ */
 
+/* One unit matches one pixel of the existing control sizes at scale 1. Resolve it again
+   at portal roots. Slide geometry and viewport margins stay in their own coordinates. */
+.pptx-editor,
+.pptx-toolbar,
+.pptx-menubar,
+.pptx-menu,
+.pptx-dialog,
+.pptx-tooltip,
+.pptx-statusbar,
+.pptx-zoom {
+  --pptx-ui-unit: calc(1px * var(--pptx-ui-scale, var(--doc-ui-scale, 1)));
+}
+
 /* Chrome shape and type tokens, after DOCX Editor's `--doc-font-ui` and `--doc-dialog-*-radius`.
  * None is declared here: each rule reads `var(--token, <its own value>)`, so the defaults stay
  * as they are and a host sets only the tokens it wants.
@@ -373,7 +386,7 @@
     Arial,
     sans-serif
   );
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
   /* The other inherited text styles, so the host page's (`html { line-height: 1.5 }`) do not
      reach the chrome. */
   font-style: normal;
@@ -498,9 +511,22 @@
   opacity: 1;
   color: var(--doc-text-subtle);
 }
+/* Inspector rows and thumbnail controls have their own fixed icon slots. */
+.pptx-editor
+  :is(
+    .pptx-toolbar,
+    .pptx-ribbon,
+    .pptx-zoom,
+    .pptx-menubar,
+    .pptx-menu,
+    .pptx-dialog,
+    .pptx-find
+  ) {
+  --pptx-control-icon: calc(18 * var(--pptx-ui-unit));
+}
 .pptx-editor svg.pptx-icon {
-  width: 18px;
-  height: 18px;
+  width: var(--pptx-control-icon, 18px);
+  height: var(--pptx-control-icon, 18px);
   fill: currentColor;
   flex: 0 0 auto;
 }
@@ -512,9 +538,9 @@
 .pptx-toolbar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 44px;
-  padding: 0 6px;
+  gap: calc(2 * var(--pptx-ui-unit));
+  height: calc(44 * var(--pptx-ui-unit));
+  padding: 0 calc(6 * var(--pptx-ui-unit));
   max-width: 100%;
   width: max-content;
   background: var(--doc-surface);
@@ -528,9 +554,9 @@
 .pptx-toolbar.pptx-toolbar--wrap {
   flex-wrap: wrap;
   height: auto;
-  min-height: 44px;
+  min-height: calc(44 * var(--pptx-ui-unit));
   /* Rows keep clear of the card's rounded edge, as DOCX Editor's wrapped bar. */
-  padding: 4px 8px;
+  padding: calc(4 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit));
   overflow-x: visible;
 }
 /* In the More-menu bar, groups, separators, and More keep their natural width: the fit measures
@@ -546,9 +572,9 @@
 .pptx-toolbar__button.pptx-toolbar__button--text {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--pptx-ui-unit));
   width: auto;
-  padding: 0 8px;
+  padding: 0 calc(8 * var(--pptx-ui-unit));
   white-space: nowrap;
 }
 /* In wrap mode a wide group wraps its own controls instead of running past the card. */
@@ -565,8 +591,8 @@
 }
 .pptx-toolbar__sep {
   width: 1px;
-  height: 18px;
-  margin: 0 5px;
+  height: calc(18 * var(--pptx-ui-unit));
+  margin: 0 calc(5 * var(--pptx-ui-unit));
   background: var(--doc-border);
   flex: 0 0 auto;
 }
@@ -574,8 +600,8 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: calc(30 * var(--pptx-ui-unit));
+  height: calc(30 * var(--pptx-ui-unit));
   padding: 0;
   border: 0;
   border-radius: var(--doc-radius-control, 7px);
@@ -611,14 +637,14 @@
 }
 .pptx-toolbar__button--wide {
   width: auto;
-  padding: 0 4px 0 6px;
+  padding: 0 calc(4 * var(--pptx-ui-unit)) 0 calc(6 * var(--pptx-ui-unit));
   display: inline-flex;
   gap: 0;
 }
 /* The arrow half of a split button (the Bullets and Numbering galleries): next to the toggle it
  * belongs to, and 24px wide, the WCAG 2.2 minimum target size. */
 .pptx-toolbar__button--caret {
-  width: 24px;
+  width: calc(24 * var(--pptx-ui-unit));
   padding: 0;
   margin-inline-start: -1px;
   display: inline-flex;
@@ -629,16 +655,16 @@
   position: relative;
   display: flex;
   align-items: end;
-  gap: 6px;
+  gap: calc(6 * var(--pptx-ui-unit));
 }
 .pptx-color-field > .pptx-field {
   flex: 1;
 }
 .pptx-color-field__button {
   flex: none;
-  width: 28px;
-  height: 28px;
-  margin-bottom: 2px;
+  width: calc(28 * var(--pptx-ui-unit));
+  height: calc(28 * var(--pptx-ui-unit));
+  margin-bottom: calc(2 * var(--pptx-ui-unit));
   background: var(--doc-surface);
 }
 .pptx-color-field__button:disabled {
@@ -652,9 +678,9 @@
   z-index: var(--doc-z-overlay);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-  padding: 10px;
+  gap: calc(8 * var(--pptx-ui-unit));
+  margin-top: calc(4 * var(--pptx-ui-unit));
+  padding: calc(10 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-surface, 12px);
   background: var(--doc-popover-bg);
   color: var(--doc-popover-fg);
@@ -695,22 +721,22 @@
 /* A text preview in a menu row's icon column (a gallery bullet). */
 .pptx-menu__glyph {
   flex: none;
-  width: 18px;
+  width: calc(18 * var(--pptx-ui-unit));
   text-align: center;
-  font-size: 15px;
+  font-size: calc(15 * var(--pptx-ui-unit));
   line-height: 1;
 }
 .pptx-toolbar__caret {
-  width: 14px !important;
-  height: 14px !important;
+  width: calc(14 * var(--pptx-ui-unit)) !important;
+  height: calc(14 * var(--pptx-ui-unit)) !important;
   opacity: 0.6;
 }
 .pptx-toolbar__swatch {
   position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: 4px;
-  height: 3px;
+  left: calc(7 * var(--pptx-ui-unit));
+  right: calc(7 * var(--pptx-ui-unit));
+  bottom: calc(4 * var(--pptx-ui-unit));
+  height: calc(3 * var(--pptx-ui-unit));
   border-radius: 1px;
 }
 /* A picker trigger (the font family field), after DOCX Editor's `.docx-toolbar__font-family-trigger`:
@@ -721,15 +747,15 @@
 .pptx-toolbar__field {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 8px;
+  gap: calc(4 * var(--pptx-ui-unit));
+  height: calc(30 * var(--pptx-ui-unit));
+  padding: 0 calc(8 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 7px);
   background: var(--doc-surface);
   color: var(--doc-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
   cursor: pointer;
   min-width: 0;
   transition: background-color 0.15s ease;
@@ -744,7 +770,7 @@
   cursor: default;
 }
 .pptx-toolbar__field--family {
-  width: 140px;
+  width: calc(140 * var(--pptx-ui-unit));
   justify-content: space-between;
 }
 .pptx-toolbar__family-label {
@@ -755,19 +781,19 @@
 .pptx-toolbar__stepper {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
 }
 /* The font size box, after DOCX Editor's boxed `.docx-toolbar__font-size-input`. */
 .pptx-toolbar__size {
-  width: 40px;
-  height: 30px;
+  width: calc(40 * var(--pptx-ui-unit));
+  height: calc(30 * var(--pptx-ui-unit));
   text-align: center;
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 7px);
   background: var(--doc-surface);
   color: var(--doc-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
   font-variant-numeric: tabular-nums;
 }
 .pptx-toolbar__size:focus {
@@ -779,7 +805,7 @@
   cursor: default;
 }
 .pptx-toolbar__step {
-  width: 24px;
+  width: calc(24 * var(--pptx-ui-unit));
 }
 /* Why the size box refused a size (out of range): under the box, in the tooltip's colors. */
 .pptx-toolbar__size[aria-invalid='true'] {
@@ -788,13 +814,13 @@
 .pptx-toolbar__size-error {
   position: fixed;
   z-index: var(--doc-z-tooltip);
-  max-width: 280px;
-  padding: 4px 8px;
+  max-width: calc(280 * var(--pptx-ui-unit));
+  padding: calc(4 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-control, 6px);
   background: var(--doc-tooltip-bg);
   color: var(--doc-tooltip-text);
   box-shadow: var(--doc-shadow-lg);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
   font-weight: 500;
   line-height: 1.4;
   white-space: normal;
@@ -805,7 +831,7 @@
 .pptx-rail.pptx-rail--collapsed {
   width: auto;
   align-items: center;
-  padding: 6px 4px;
+  padding: calc(6 * var(--pptx-ui-unit)) calc(4 * var(--pptx-ui-unit));
 }
 .pptx-rail__collapse {
   margin-inline-start: auto;
@@ -813,7 +839,7 @@
 /* A horizontal rail hides to a small tab at the end of its row: the Show thumbnails button. */
 .pptx-rail[data-orientation='horizontal'].pptx-rail--collapsed {
   align-self: flex-end;
-  padding: 4px;
+  padding: calc(4 * var(--pptx-ui-unit));
 }
 .pptx-rail[data-orientation='horizontal'] .pptx-rail__collapse {
   margin-inline-start: 0;
@@ -825,18 +851,18 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
+  gap: calc(4 * var(--pptx-ui-unit));
   min-width: 0;
   max-width: 100%;
 }
 .pptx-ribbon__bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8 * var(--pptx-ui-unit));
   min-width: 0;
 }
 .pptx-ribbon__qat .pptx-toolbar {
-  height: 32px;
+  height: calc(32 * var(--pptx-ui-unit));
   padding: 0;
   background: none;
   box-shadow: none;
@@ -844,21 +870,21 @@
 .pptx-ribbon__tabs {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: thin;
 }
 .pptx-ribbon__tab {
   position: relative;
-  height: 30px;
-  padding: 0 12px;
+  height: calc(30 * var(--pptx-ui-unit));
+  padding: 0 calc(12 * var(--pptx-ui-unit));
   border: 0;
   border-radius: var(--doc-radius-control, 6px);
   background: none;
   color: var(--doc-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -874,8 +900,8 @@
 .pptx-ribbon__tab[aria-selected='true']::after {
   position: absolute;
   inset-inline: 12px;
-  bottom: 2px;
-  height: 2px;
+  bottom: calc(2 * var(--pptx-ui-unit));
+  height: calc(2 * var(--pptx-ui-unit));
   border-radius: 1px;
   background: var(--doc-primary);
   content: '';
@@ -893,22 +919,22 @@
 .pptx-statusbar.pptx-statusbar--bar {
   position: static;
   align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0 8px;
+  gap: calc(4 * var(--pptx-ui-unit));
+  min-height: calc(32 * var(--pptx-ui-unit));
+  padding: 0 calc(8 * var(--pptx-ui-unit));
   background: var(--doc-surface);
   border-radius: var(--doc-radius-surface, 10px);
   box-shadow: var(--doc-card-shadow);
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
 }
 .pptx-statusbar__spacer {
   flex: 1 1 auto;
 }
 /* A deck that turned read-only after edits (`readOnlyReason`), beside the slide number. */
 .pptx-statusbar__read-only {
-  margin-inline-start: 8px;
-  padding: 1px 6px;
+  margin-inline-start: calc(8 * var(--pptx-ui-unit));
+  padding: 1px calc(6 * var(--pptx-ui-unit));
   border-radius: 4px;
   background: var(--doc-warning-bg);
   color: var(--doc-text);
@@ -924,20 +950,20 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
 }
 .pptx-menubar__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 9px;
+  gap: calc(6 * var(--pptx-ui-unit));
+  height: calc(28 * var(--pptx-ui-unit));
+  padding: 0 calc(9 * var(--pptx-ui-unit));
   border: 0;
   border-radius: var(--doc-radius-control, 6px);
   background: none;
   color: var(--doc-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
   font-weight: 500;
   cursor: pointer;
 }
@@ -949,18 +975,21 @@
 }
 /* `Menu.Group`: a labeled set of rows. */
 .pptx-menu__heading {
-  padding: 6px 10px 2px;
+  padding: calc(6 * var(--pptx-ui-unit)) calc(10 * var(--pptx-ui-unit))
+    calc(2 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
-  font-size: 11px;
+  font-size: calc(11 * var(--pptx-ui-unit));
   font-weight: 600;
 }
 
 /* Popover menus (dropdowns, color pickers, Export). */
 .pptx-menu {
   position: fixed;
+  /* Keep the two 8px viewport margins used by placePopover. */
+  max-width: calc(100vw - 16px);
   z-index: var(--doc-z-overlay);
-  min-width: 180px;
-  padding: 4px;
+  min-width: min(calc(180 * var(--pptx-ui-unit)), calc(100vw - 16px));
+  padding: calc(4 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-surface, 12px);
   background: var(--doc-popover-bg);
   color: var(--doc-popover-fg);
@@ -970,16 +999,16 @@
 .pptx-menu__item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(10 * var(--pptx-ui-unit));
   width: 100%;
-  min-height: 32px;
-  padding: 6px 10px;
+  min-height: calc(32 * var(--pptx-ui-unit));
+  padding: calc(6 * var(--pptx-ui-unit)) calc(10 * var(--pptx-ui-unit));
   border: 0;
   border-radius: var(--doc-radius-control, 6px);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
   text-align: start;
   cursor: pointer;
 }
@@ -1018,22 +1047,22 @@
 }
 .pptx-menu__sep {
   height: 1px;
-  margin: 4px 6px;
+  margin: calc(4 * var(--pptx-ui-unit)) calc(6 * var(--pptx-ui-unit));
   background: var(--doc-border);
 }
 /* Menu rows with an icon column, a label, and a shortcut hint, as DOCX Editor lays out its
  * menu bar and context menu rows (`.docx-menubar__item`, `.docx-contextmenu`). The icon column
  * is kept on a row with no glyph, so labels line up. */
 .pptx-menu__row {
-  gap: 12px;
+  gap: calc(12 * var(--pptx-ui-unit));
 }
 .pptx-menu__icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: calc(18 * var(--pptx-ui-unit));
+  height: calc(18 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
 }
 .pptx-menu__label {
@@ -1043,14 +1072,14 @@
 }
 .pptx-menu__shortcut {
   flex: none;
-  margin-inline-start: 24px;
+  margin-inline-start: calc(24 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
   white-space: nowrap;
 }
 .pptx-editor svg.pptx-menu__caret {
   flex: none;
-  margin-inline-start: 16px;
+  margin-inline-start: calc(16 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
 }
 .pptx-menu__row[data-active] {
@@ -1069,7 +1098,7 @@
 /* The context menu: the same card, placed at the pointer, above dialogs and dropdowns. */
 .pptx-contextmenu {
   z-index: var(--doc-z-context);
-  min-width: 240px;
+  min-width: calc(240 * var(--pptx-ui-unit));
   max-height: calc(100vh - 16px);
   overflow-y: auto;
 }
@@ -1078,34 +1107,34 @@
 }
 .pptx-menu--submenu {
   z-index: var(--doc-z-context);
-  min-width: 220px;
+  min-width: min(calc(220 * var(--pptx-ui-unit)), calc(100vw - 16px));
   max-height: calc(100vh - 16px);
   overflow-y: auto;
 }
 /* A shape submenu of the Insert menu: the toolbar gallery's grid in a cascading panel. */
 .pptx-menu--shapes {
-  width: 296px;
+  width: calc(296 * var(--pptx-ui-unit));
   min-width: 0;
-  padding: 8px;
+  padding: calc(8 * var(--pptx-ui-unit));
 }
 .pptx-editor svg.pptx-menu__check {
   flex: none;
-  margin-inline-start: 16px;
+  margin-inline-start: calc(16 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
 }
 /* A drawn line kind in the icon column of the Insert > Line rows. The Insert > Line row itself
  * opens that submenu: its line fits the 18px icon column, so its label lines up with the
  * other rows. */
 .pptx-menu__item > .pptx-menu__icon .pptx-line-glyph {
-  width: 18px;
-  height: 18px;
+  width: calc(18 * var(--pptx-ui-unit));
+  height: calc(18 * var(--pptx-ui-unit));
 }
 .pptx-menu__item:not([aria-haspopup]) > .pptx-menu__icon:has(.pptx-line-glyph) {
-  width: 36px;
+  width: calc(36 * var(--pptx-ui-unit));
 }
 .pptx-menu__item:not([aria-haspopup]) > .pptx-menu__icon .pptx-line-glyph {
-  width: 36px;
-  height: 18px;
+  width: calc(36 * var(--pptx-ui-unit));
+  height: calc(18 * var(--pptx-ui-unit));
 }
 /* Color menus: titled sections of ten columns. Each swatch is a 24px target (WCAG 2.5.8), so
  * the variant columns can touch. A container narrower than the grid, as the Format Background
@@ -1115,30 +1144,33 @@
 }
 .pptx-swatches__title {
   margin: 0;
-  padding: 8px 8px 0;
-  font-size: 11px;
+  padding: calc(8 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit)) 0;
+  font-size: calc(11 * var(--pptx-ui-unit));
   font-weight: 600;
   color: var(--doc-text-muted);
 }
 .pptx-swatches {
   display: grid;
-  grid-template-columns: repeat(10, minmax(20px, 24px));
-  gap: 4px;
-  padding: 6px 8px 8px;
+  grid-template-columns: repeat(
+    10,
+    minmax(calc(20 * var(--pptx-ui-unit)), calc(24 * var(--pptx-ui-unit)))
+  );
+  gap: calc(4 * var(--pptx-ui-unit));
+  padding: calc(6 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit));
 }
 /* The theme colors on top, then their lighter and darker variants as one block. */
 .pptx-swatches--theme {
   row-gap: 0;
 }
 .pptx-swatches--theme > .pptx-swatch:nth-child(-n + 10) {
-  margin-bottom: 6px;
+  margin-bottom: calc(6 * var(--pptx-ui-unit));
 }
 .pptx-swatches--theme > .pptx-swatch:nth-child(n + 11) {
   border-radius: 0;
 }
 .pptx-swatch {
-  width: 24px;
-  height: 24px;
+  width: calc(24 * var(--pptx-ui-unit));
+  height: calc(24 * var(--pptx-ui-unit));
   padding: 0;
   border: 1px solid var(--doc-border);
   border-radius: 4px;
@@ -1174,14 +1206,14 @@
 .pptx-custom-color {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px 8px;
+  gap: calc(6 * var(--pptx-ui-unit));
+  padding: calc(6 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit));
 }
 .pptx-custom-color__picker {
   flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 2px;
+  width: calc(28 * var(--pptx-ui-unit));
+  height: calc(28 * var(--pptx-ui-unit));
+  padding: calc(2 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 6px);
   background: var(--doc-bg-input);
@@ -1189,16 +1221,16 @@
 }
 .pptx-custom-color__hash {
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
 }
 .pptx-custom-color__hex {
   flex: 1;
   min-width: 0;
-  width: 84px;
+  width: calc(84 * var(--pptx-ui-unit));
   /* As tall as Apply beside it, also where a dialog makes its buttons taller. */
   align-self: stretch;
-  min-height: 28px;
-  padding: 0 8px;
+  min-height: calc(28 * var(--pptx-ui-unit));
+  padding: 0 calc(8 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 6px);
   background: var(--doc-bg-input);
@@ -1208,8 +1240,8 @@
   text-transform: uppercase;
 }
 .pptx-custom-color__apply {
-  height: 28px;
-  padding: 0 10px;
+  height: calc(28 * var(--pptx-ui-unit));
+  padding: 0 calc(10 * var(--pptx-ui-unit));
 }
 .pptx-custom-color__apply:disabled {
   opacity: 0.45;
@@ -3346,13 +3378,13 @@
 
 .pptx-zoom {
   position: absolute;
-  right: 18px;
-  bottom: 16px;
+  right: calc(18 * var(--pptx-ui-unit));
+  bottom: calc(16 * var(--pptx-ui-unit));
   z-index: 25;
   display: flex;
   align-items: center;
-  height: 34px;
-  padding: 0 3px;
+  height: calc(34 * var(--pptx-ui-unit));
+  padding: 0 calc(3 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-pill, 999px);
   background: var(--doc-surface);
   box-shadow: var(--doc-card-shadow-strong);
@@ -3378,39 +3410,39 @@
    height that the card takes from the bottom of the workspace. The font notice uses it too. */
 .pptx-statusbar {
   position: absolute;
-  right: 18px;
-  bottom: calc(16px + var(--pptx-notes-inset, 0px));
+  right: calc(18 * var(--pptx-ui-unit));
+  bottom: calc(16 * var(--pptx-ui-unit) + var(--pptx-notes-inset, 0px));
   z-index: 25;
   display: flex;
-  gap: 8px;
+  gap: calc(8 * var(--pptx-ui-unit));
 }
 /* The status area stands over the bottom of the canvas, so the canvas pads its bottom: the
    fitted slide stays clear of the controls, and a zoomed slide scrolls out from under them.
    58px is the area's 16px offset, its 34px height, and an 8px gap; the surface's own padding
    already gives part of it. */
 .pptx-default__views:has(> .pptx-statusbar) .pptx-default__main > .pptx-canvas {
-  padding-bottom: calc(58px - var(--doc-slide-padding, 24px));
+  padding-bottom: calc(58 * var(--pptx-ui-unit) - var(--doc-slide-padding, 24px));
 }
 .pptx-statusbar .pptx-zoom {
   position: static;
 }
 .pptx-zoom .pptx-toolbar__button {
-  height: 28px;
+  height: calc(28 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-pill, 999px);
   color: var(--doc-text-muted);
 }
 .pptx-zoom__level {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 0 6px 0 10px;
+  gap: calc(2 * var(--pptx-ui-unit));
+  height: calc(28 * var(--pptx-ui-unit));
+  padding: 0 calc(6 * var(--pptx-ui-unit)) 0 calc(10 * var(--pptx-ui-unit));
   border: 0;
   border-radius: var(--doc-radius-pill, 999px);
   background: transparent;
   color: var(--doc-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--pptx-ui-unit));
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -3549,7 +3581,7 @@
   margin: auto;
   box-sizing: border-box;
   width: calc(100vw - 40px);
-  max-width: 480px;
+  max-width: calc(480 * var(--pptx-ui-unit));
   max-height: 90dvh;
   padding: 0;
   overflow: hidden;
@@ -3558,7 +3590,7 @@
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-dialog-radius, var(--doc-radius-surface, 12px));
   box-shadow: var(--doc-card-shadow);
-  font: var(--doc-dialog-font-size, 13px) / 1.5
+  font: var(--doc-dialog-font-size, calc(13 * var(--pptx-ui-unit))) / 1.5
     var(--doc-dialog-font-family, var(--doc-font-ui, system-ui, sans-serif));
 }
 .pptx-dialog[open] {
@@ -3573,7 +3605,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 12px 4px var(--doc-dialog-padding, 24px);
+  padding: calc(16 * var(--pptx-ui-unit)) calc(12 * var(--pptx-ui-unit))
+    calc(4 * var(--pptx-ui-unit)) var(--doc-dialog-padding, calc(24 * var(--pptx-ui-unit)));
 }
 .pptx-dialog__title {
   margin: 0;
@@ -3584,15 +3617,16 @@
 .pptx-dialog__body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: calc(16 * var(--pptx-ui-unit));
   min-height: 0;
-  padding: 12px var(--doc-dialog-padding, 24px) 8px;
+  padding: calc(12 * var(--pptx-ui-unit)) var(--doc-dialog-padding, calc(24 * var(--pptx-ui-unit)))
+    calc(8 * var(--pptx-ui-unit));
   overflow-y: auto;
 }
 .pptx-dialog__section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: calc(6 * var(--pptx-ui-unit));
 }
 .pptx-dialog__label {
   margin: 0;
@@ -3603,7 +3637,7 @@
 .pptx-dialog__value {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: calc(8 * var(--pptx-ui-unit));
   margin: 0;
 }
 .pptx-dialog__muted {
@@ -3617,7 +3651,7 @@
 .pptx-dialog__list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: calc(4 * var(--pptx-ui-unit));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3625,7 +3659,7 @@
 .pptx-dialog__list li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8 * var(--pptx-ui-unit));
 }
 .pptx-dialog__footer {
   display: flex;
@@ -3633,8 +3667,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 12px var(--doc-dialog-padding, 24px) 20px;
+  gap: calc(8 * var(--pptx-ui-unit));
+  padding: calc(12 * var(--pptx-ui-unit)) var(--doc-dialog-padding, calc(24 * var(--pptx-ui-unit)))
+    calc(20 * var(--pptx-ui-unit));
 }
 /* The `error` part: the engine's refusal or a field error, before the actions. */
 .pptx-dialog__error {
@@ -3650,8 +3685,8 @@
 .pptx-dialog__textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 88px;
-  padding: 8px 10px;
+  min-height: calc(88 * var(--pptx-ui-unit));
+  padding: calc(8 * var(--pptx-ui-unit)) calc(10 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border-input);
   border-radius: var(--doc-radius-control, 8px);
   background: var(--doc-surface);
@@ -3668,8 +3703,8 @@
   margin-inline-end: auto;
 }
 .pptx-button {
-  height: 32px;
-  padding: 0 14px;
+  height: calc(32 * var(--pptx-ui-unit));
+  padding: 0 calc(14 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 8px);
   background: var(--doc-surface);
@@ -3760,23 +3795,23 @@ fieldset.pptx-dialog__section {
 }
 legend.pptx-dialog__label {
   padding: 0;
-  margin-bottom: 6px;
+  margin-bottom: calc(6 * var(--pptx-ui-unit));
 }
 .pptx-dialog__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  gap: 8px 12px;
+  grid-template-columns: repeat(auto-fit, minmax(calc(128 * var(--pptx-ui-unit)), 1fr));
+  gap: calc(8 * var(--pptx-ui-unit)) calc(12 * var(--pptx-ui-unit));
 }
 .pptx-dialog__rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: calc(8 * var(--pptx-ui-unit));
 }
 /* Fixed columns that keep the same order at every width (the Font dialog's Effects). */
 .pptx-dialog__columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 12px;
+  gap: calc(8 * var(--pptx-ui-unit)) calc(12 * var(--pptx-ui-unit));
   align-items: start;
 }
 /* Controls that belong together, kept in order on one row when the dialog is wide enough:
@@ -3785,7 +3820,7 @@ legend.pptx-dialog__label {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 8px 12px;
+  gap: calc(8 * var(--pptx-ui-unit)) calc(12 * var(--pptx-ui-unit));
 }
 /* The tabs of a dialog in one cell: the dialog takes the size of its largest tab. A tab that
  * is not shown keeps its space and is hidden, so it takes no focus. */
@@ -3798,7 +3833,7 @@ legend.pptx-dialog__label {
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: calc(16 * var(--pptx-ui-unit));
   min-width: 0;
 }
 .pptx-dialog__panels > [data-inactive] {
@@ -3807,7 +3842,7 @@ legend.pptx-dialog__label {
 .pptx-field__pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: calc(12 * var(--pptx-ui-unit));
   align-items: end;
 }
 /* A field the dialog marked with an error (`aria-invalid`), as DOCX Editor marks it. */
@@ -3832,13 +3867,13 @@ legend.pptx-dialog__label {
 .pptx-radios {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: calc(6 * var(--pptx-ui-unit));
 }
 .pptx-radio {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: calc(8 * var(--pptx-ui-unit));
+  font-size: calc(13 * var(--pptx-ui-unit));
   color: var(--doc-text);
   cursor: pointer;
 }
@@ -3851,7 +3886,7 @@ legend.pptx-dialog__label {
   display: flex;
 }
 .pptx-field__control input {
-  padding-right: 28px;
+  padding-right: calc(28 * var(--pptx-ui-unit));
 }
 /* A field with an error (Format Picture, Alt Text): the danger border beside the message that names it. */
 .pptx-field__control input[aria-invalid='true'],
@@ -3862,30 +3897,30 @@ legend.pptx-dialog__label {
 .pptx-field__unit {
   position: absolute;
   top: 50%;
-  right: 10px;
+  right: calc(10 * var(--pptx-ui-unit));
   transform: translateY(-50%);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
   pointer-events: none;
 }
 
 /* Insert > Table: the size grid (TableControls.tsx). */
 .pptx-table-grid {
-  padding: 6px 8px 4px;
+  padding: calc(6 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit)) calc(4 * var(--pptx-ui-unit));
 }
 .pptx-table-grid__cells {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: calc(3 * var(--pptx-ui-unit));
 }
 .pptx-table-grid__row {
   /* Real boxes, not `display: contents`: WebKit drops the role of a box-less row. */
   display: flex;
-  gap: 3px;
+  gap: calc(3 * var(--pptx-ui-unit));
 }
 .pptx-table-grid__cell {
-  width: 18px;
-  height: 18px;
+  width: calc(18 * var(--pptx-ui-unit));
+  height: calc(18 * var(--pptx-ui-unit));
   padding: 0;
   /* A 3:1 edge on the surface (WCAG 1.4.11). */
   border: 1px solid var(--doc-text-muted);
@@ -3902,8 +3937,8 @@ legend.pptx-dialog__label {
   outline-offset: 1px;
 }
 .pptx-table-grid__label {
-  margin: 6px 0 0;
-  font-size: 12px;
+  margin: calc(6 * var(--pptx-ui-unit)) 0 0;
+  font-size: calc(12 * var(--pptx-ui-unit));
   text-align: center;
   color: var(--doc-text-muted);
 }
@@ -3912,15 +3947,15 @@ legend.pptx-dialog__label {
 .pptx-shape-gallery {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 296px;
-  max-height: min(60vh, 520px);
-  padding: 4px 6px 6px;
+  gap: calc(10 * var(--pptx-ui-unit));
+  width: calc(296 * var(--pptx-ui-unit));
+  max-height: min(60vh, calc(520 * var(--pptx-ui-unit)));
+  padding: calc(4 * var(--pptx-ui-unit)) calc(6 * var(--pptx-ui-unit)) calc(6 * var(--pptx-ui-unit));
   overflow-y: auto;
 }
 .pptx-shape-gallery__title {
-  margin: 0 0 4px;
-  font-size: 11px;
+  margin: 0 0 calc(4 * var(--pptx-ui-unit));
+  font-size: calc(11 * var(--pptx-ui-unit));
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3929,12 +3964,12 @@ legend.pptx-dialog__label {
 .pptx-shape-gallery__grid {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
 }
 .pptx-shape-gallery__item {
   display: grid;
   place-items: center;
-  height: 34px;
+  height: calc(34 * var(--pptx-ui-unit));
   padding: 0;
   border: 0;
   border-radius: var(--doc-radius-control, 6px);
@@ -3948,34 +3983,34 @@ legend.pptx-dialog__label {
 }
 /* The layout gallery (Home > Layout, New Slide): engine-drawn tiles, three to a row. */
 .pptx-layout-gallery {
-  max-height: min(60vh, 520px);
-  padding: 0 6px 6px;
+  max-height: min(60vh, calc(520 * var(--pptx-ui-unit)));
+  padding: 0 calc(6 * var(--pptx-ui-unit)) calc(6 * var(--pptx-ui-unit));
   overflow-y: auto;
 }
 /* One group per slide master, headed by its name. */
 .pptx-layout-gallery__header {
-  padding: 8px 4px 4px;
+  padding: calc(8 * var(--pptx-ui-unit)) calc(4 * var(--pptx-ui-unit)) calc(4 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
   font-weight: 600;
 }
 .pptx-layout-gallery__grid {
   display: grid;
-  grid-template-columns: repeat(3, 112px);
-  gap: 6px;
+  grid-template-columns: repeat(3, calc(112 * var(--pptx-ui-unit)));
+  gap: calc(6 * var(--pptx-ui-unit));
 }
 .pptx-layout-gallery__item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: calc(4 * var(--pptx-ui-unit));
   align-items: stretch;
-  padding: 4px;
+  padding: calc(4 * var(--pptx-ui-unit));
   border: 0;
   border-radius: var(--doc-radius-control, 6px);
   background: transparent;
   color: var(--doc-text);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11 * var(--pptx-ui-unit));
   text-align: center;
   cursor: pointer;
 }
@@ -4012,12 +4047,12 @@ legend.pptx-dialog__label {
 }
 .pptx-layout-gallery__empty {
   margin: 0;
-  padding: 8px 10px;
+  padding: calc(8 * var(--pptx-ui-unit)) calc(10 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
 }
 .pptx-shape-icon {
-  width: 24px;
-  height: 24px;
+  width: calc(24 * var(--pptx-ui-unit));
+  height: calc(24 * var(--pptx-ui-unit));
   stroke-width: 1.25px;
   stroke-linejoin: round;
 }
@@ -4027,99 +4062,102 @@ legend.pptx-dialog__label {
 
 /* Fill control tabs and the custom gradient dialog. */
 .pptx-fill__tabs {
-  margin: 2px 4px 8px;
+  margin: calc(2 * var(--pptx-ui-unit)) calc(4 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit));
 }
 .pptx-gradient {
-  max-width: 560px;
+  max-width: calc(560 * var(--pptx-ui-unit));
 }
 .pptx-gradient__top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) calc(132 * var(--pptx-ui-unit));
+  gap: calc(20 * var(--pptx-ui-unit));
 }
 .pptx-gradient__fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: calc(14 * var(--pptx-ui-unit));
 }
 .pptx-gradient__row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
+  gap: calc(8 * var(--pptx-ui-unit));
 }
 .pptx-gradient__row .pptx-field {
-  flex: 1 1 110px;
+  flex: 1 1 calc(110 * var(--pptx-ui-unit));
 }
 .pptx-field select {
-  height: 32px;
-  padding: 0 8px;
+  height: calc(32 * var(--pptx-ui-unit));
+  padding: 0 calc(8 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border-input);
   border-radius: var(--doc-radius-control, 8px);
   background: var(--doc-surface);
   color: var(--doc-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
 }
 .pptx-gradient__color {
-  width: 44px;
-  height: 32px;
-  padding: 2px;
+  width: calc(44 * var(--pptx-ui-unit));
+  height: calc(32 * var(--pptx-ui-unit));
+  padding: calc(2 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: 8px;
   background: var(--doc-surface);
   cursor: pointer;
 }
 .pptx-gradient__preview {
-  height: 132px;
+  height: calc(132 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: 8px;
 }
 /* The pattern fill dialog (PatternDialog): 54 preset swatches, two colors, and a preview. */
 .pptx-pattern {
-  max-width: 420px;
+  max-width: calc(420 * var(--pptx-ui-unit));
 }
 /* Six rows of nine: the 54 presets. The cells shrink in a narrow viewport. */
 .pptx-pattern .pptx-swatches {
-  grid-template-columns: repeat(9, minmax(24px, 36px));
-  padding: 6px 0 8px;
+  grid-template-columns: repeat(
+    9,
+    minmax(calc(24 * var(--pptx-ui-unit)), calc(36 * var(--pptx-ui-unit)))
+  );
+  padding: calc(6 * var(--pptx-ui-unit)) 0 calc(8 * var(--pptx-ui-unit));
 }
 .pptx-pattern__row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
-  margin-top: 14px;
+  gap: calc(12 * var(--pptx-ui-unit));
+  margin-top: calc(14 * var(--pptx-ui-unit));
 }
 .pptx-pattern__row .pptx-field {
   flex: 0 0 auto;
 }
 .pptx-pattern__row .pptx-dialog__section {
-  flex: 1 1 120px;
+  flex: 1 1 calc(120 * var(--pptx-ui-unit));
 }
 .pptx-pattern__preview {
-  height: 64px;
+  height: calc(64 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: 8px;
 }
 .pptx-pattern__chip {
-  width: 32px;
-  height: 32px;
+  width: calc(32 * var(--pptx-ui-unit));
+  height: calc(32 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: 6px;
 }
 .pptx-gradient__bar {
   position: relative;
-  height: 14px;
-  margin: 10px 8px 6px;
+  height: calc(14 * var(--pptx-ui-unit));
+  margin: calc(10 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit)) calc(6 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: 4px;
 }
 .pptx-gradient__handle {
   position: absolute;
   top: 50%;
-  width: 16px;
-  height: 16px;
+  width: calc(16 * var(--pptx-ui-unit));
+  height: calc(16 * var(--pptx-ui-unit));
   padding: 0;
   border: 2px solid var(--doc-surface);
   border-radius: 4px;
@@ -4132,13 +4170,13 @@ legend.pptx-dialog__label {
   box-shadow: 0 0 0 2px var(--doc-primary);
 }
 .pptx-line-glyph {
-  width: 32px;
-  height: 16px;
+  width: calc(32 * var(--pptx-ui-unit));
+  height: calc(16 * var(--pptx-ui-unit));
   flex: 0 0 auto;
 }
 .pptx-menu__item .pptx-line-glyph {
-  width: 40px;
-  height: 20px;
+  width: calc(40 * var(--pptx-ui-unit));
+  height: calc(20 * var(--pptx-ui-unit));
 }
 /* The angle field's own unit replaces the number spinner. */
 .pptx-gradient input[type='number'] {
@@ -4153,19 +4191,19 @@ legend.pptx-dialog__label {
 .pptx-toolbar__overflow {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: min(320px, calc(100vw - 32px));
+  gap: calc(6 * var(--pptx-ui-unit));
+  max-width: min(calc(320 * var(--pptx-ui-unit)), calc(100vw - 32px));
   /* A short window scrolls the panel instead of cutting controls off, as DOCX Editor's. */
-  max-height: min(72vh, 560px);
+  max-height: min(72vh, calc(560 * var(--pptx-ui-unit)));
   overflow-y: auto;
-  padding: 2px;
+  padding: calc(2 * var(--pptx-ui-unit));
 }
 /* Each collapsed group is a section: its name over its controls. A long group (the table
    group) wraps its controls inside the panel. */
 .pptx-toolbar__overflow > .pptx-toolbar__group {
   flex-wrap: wrap;
   max-width: 100%;
-  padding-top: 6px;
+  padding-top: calc(6 * var(--pptx-ui-unit));
   border-top: 1px solid var(--doc-border);
 }
 .pptx-toolbar__overflow > .pptx-toolbar__group:first-child {
@@ -4174,42 +4212,44 @@ legend.pptx-dialog__label {
 }
 .pptx-toolbar__overflow-heading {
   flex-basis: 100%;
-  padding: 0 2px 2px;
+  padding: 0 calc(2 * var(--pptx-ui-unit)) calc(2 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
   font-size: 0.846em;
   font-weight: 600;
 }
 /* Font picker: a search field over a scrolling list. */
 .pptx-font-picker {
+  max-width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: 240px;
+  gap: calc(6 * var(--pptx-ui-unit));
+  width: calc(240 * var(--pptx-ui-unit));
 }
 .pptx-font-picker__search {
-  height: 32px;
-  margin: 2px 2px 0;
-  padding: 0 10px;
+  min-width: 0;
+  height: calc(32 * var(--pptx-ui-unit));
+  margin: calc(2 * var(--pptx-ui-unit)) calc(2 * var(--pptx-ui-unit)) 0;
+  padding: 0 calc(10 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 8px);
   background: var(--doc-surface);
   color: var(--doc-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
 }
 .pptx-font-picker__list {
-  max-height: min(50vh, 360px);
+  max-height: min(50vh, calc(360 * var(--pptx-ui-unit)));
   overflow-y: auto;
 }
 .pptx-font-picker__empty {
-  margin: 8px 10px;
+  margin: calc(8 * var(--pptx-ui-unit)) calc(10 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
 }
 /* A group (theme fonts, fonts in this presentation, all fonts), with a rule between groups. */
 .pptx-font-picker__group + .pptx-font-picker__group {
-  margin-top: 4px;
-  padding-top: 4px;
+  margin-top: calc(4 * var(--pptx-ui-unit));
+  padding-top: calc(4 * var(--pptx-ui-unit));
   border-top: 1px solid var(--doc-border);
 }
 .pptx-font-picker__heading {
@@ -4235,14 +4275,14 @@ legend.pptx-dialog__label {
       Arial,
       sans-serif
     );
-  font-size: 14px;
+  font-size: calc(14 * var(--pptx-ui-unit));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .pptx-font-picker__role {
   flex: none;
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
 }
 .pptx-menu__item.pptx-font-picker__option > .pptx-menu__check {
   flex: none;
@@ -4262,13 +4302,13 @@ legend.pptx-dialog__label {
 .pptx-tooltip {
   position: fixed;
   z-index: var(--doc-z-tooltip);
-  max-width: 280px;
-  padding: 4px 8px;
+  max-width: calc(280 * var(--pptx-ui-unit));
+  padding: calc(4 * var(--pptx-ui-unit)) calc(8 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-control, 6px);
   background: var(--doc-tooltip-bg);
   color: var(--doc-tooltip-text);
   box-shadow: var(--doc-shadow-lg);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
   font-weight: 500;
   line-height: 1.4;
   pointer-events: none;
@@ -4302,45 +4342,45 @@ legend.pptx-dialog__label {
 .pptx-link {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 300px;
-  padding: 2px;
+  gap: calc(8 * var(--pptx-ui-unit));
+  width: calc(300 * var(--pptx-ui-unit));
+  padding: calc(2 * var(--pptx-ui-unit));
 }
 .pptx-link__actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: calc(8 * var(--pptx-ui-unit));
 }
 .pptx-link__open {
   margin-right: auto;
   color: var(--doc-primary);
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
 }
 .pptx-link__error {
   margin: 0;
   color: var(--doc-error);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
 }
 /* Reading mode: the target and its actions on one row, under the caret. */
 .pptx-link[data-mode='reading'] {
   width: auto;
-  max-width: 360px;
+  max-width: calc(360 * var(--pptx-ui-unit));
 }
 .pptx-link__row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--pptx-ui-unit));
 }
 .pptx-link__url {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--pptx-ui-unit));
   min-width: 0;
-  padding: 4px 6px;
+  padding: calc(4 * var(--pptx-ui-unit)) calc(6 * var(--pptx-ui-unit));
   border-radius: 4px;
   color: var(--doc-primary);
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
   text-decoration: none;
 }
 .pptx-link__url bdi {
@@ -4350,8 +4390,8 @@ legend.pptx-dialog__label {
 }
 .pptx-link__url .pptx-icon {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: calc(14 * var(--pptx-ui-unit));
+  height: calc(14 * var(--pptx-ui-unit));
   fill: currentColor;
 }
 .pptx-link__url[data-inert] {
@@ -4373,18 +4413,18 @@ legend.pptx-dialog__label {
 .pptx-link__fields {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: calc(6 * var(--pptx-ui-unit));
 }
 .pptx-link__fields select {
   width: 100%;
-  height: 32px;
-  padding: 0 8px;
+  height: calc(32 * var(--pptx-ui-unit));
+  padding: 0 calc(8 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 8px);
   background: var(--doc-surface);
   color: var(--doc-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
 }
 .pptx-link__fields select[aria-invalid='true'] {
   border-color: var(--doc-danger);
@@ -4392,16 +4432,16 @@ legend.pptx-dialog__label {
 .pptx-link__tools {
   display: flex;
   flex: none;
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
   margin-left: auto;
-  padding-left: 4px;
+  padding-left: calc(4 * var(--pptx-ui-unit));
   border-left: 1px solid var(--doc-border);
 }
 .pptx-link__action {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: calc(28 * var(--pptx-ui-unit));
+  height: calc(28 * var(--pptx-ui-unit));
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -4410,8 +4450,8 @@ legend.pptx-dialog__label {
   cursor: pointer;
 }
 .pptx-link__action .pptx-icon {
-  width: 18px;
-  height: 18px;
+  width: calc(18 * var(--pptx-ui-unit));
+  height: calc(18 * var(--pptx-ui-unit));
   fill: currentColor;
 }
 .pptx-link__action:hover,
@@ -4539,19 +4579,19 @@ legend.pptx-dialog__label {
 /* Find bar: find and replace, over the top right of the canvas. */
 .pptx-find {
   position: absolute;
-  top: 12px;
-  right: 18px;
+  top: calc(12 * var(--pptx-ui-unit));
+  right: calc(18 * var(--pptx-ui-unit));
   z-index: 30;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: min(380px, calc(100% - 36px));
-  padding: 8px;
+  gap: calc(6 * var(--pptx-ui-unit));
+  width: min(calc(380 * var(--pptx-ui-unit)), calc(100% - 36px));
+  padding: calc(8 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-surface, 12px);
   background: var(--doc-surface);
   color: var(--doc-text);
   box-shadow: var(--doc-card-shadow-strong);
-  font-size: 13px;
+  font-size: calc(13 * var(--pptx-ui-unit));
 }
 .pptx-find[hidden] {
   display: none;
@@ -4559,16 +4599,16 @@ legend.pptx-dialog__label {
 .pptx-find__row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--pptx-ui-unit));
 }
 .pptx-find__row--replace {
-  padding-left: 34px;
+  padding-left: calc(34 * var(--pptx-ui-unit));
 }
 .pptx-find__input {
   flex: 1 1 auto;
   min-width: 0;
-  height: 30px;
-  padding: 0 10px;
+  height: calc(30 * var(--pptx-ui-unit));
+  padding: 0 calc(10 * var(--pptx-ui-unit));
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius-control, 8px);
   background: var(--doc-bg-input);
@@ -4580,52 +4620,52 @@ legend.pptx-dialog__label {
   outline-offset: 0;
 }
 .pptx-find__row .pptx-button {
-  height: 30px;
-  padding: 0 10px;
+  height: calc(30 * var(--pptx-ui-unit));
+  padding: 0 calc(10 * var(--pptx-ui-unit));
   white-space: nowrap;
 }
 .pptx-find__count {
-  min-width: 56px;
+  min-width: calc(56 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
   text-align: right;
   white-space: nowrap;
 }
 .pptx-find__options {
   display: flex;
-  gap: 14px;
-  padding-left: 38px;
+  gap: calc(14 * var(--pptx-ui-unit));
+  padding-left: calc(38 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
 }
 .pptx-find__option {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: calc(5 * var(--pptx-ui-unit));
   cursor: pointer;
 }
 .pptx-find__hint,
 .pptx-find__status {
   margin: 0;
-  padding-left: 38px;
+  padding-left: calc(38 * var(--pptx-ui-unit));
   color: var(--doc-text-muted);
-  font-size: 12px;
+  font-size: calc(12 * var(--pptx-ui-unit));
 }
 
 /* Shape Format: labeled menu triggers and the Shape Styles gallery. */
 .pptx-style-gallery {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 4px;
+  gap: calc(2 * var(--pptx-ui-unit));
+  padding: calc(4 * var(--pptx-ui-unit));
 }
 .pptx-style-gallery__row {
   display: flex;
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
 }
 .pptx-menu__item.pptx-style-gallery__cell {
   width: auto;
-  padding: 3px;
+  padding: calc(3 * var(--pptx-ui-unit));
   border-radius: var(--doc-radius-control, 6px);
 }
 .pptx-style-gallery__cell[aria-checked='true'] {
@@ -4633,8 +4673,8 @@ legend.pptx-dialog__label {
 }
 .pptx-style-gallery__swatch {
   display: block;
-  width: 40px;
-  height: 28px;
+  width: calc(40 * var(--pptx-ui-unit));
+  height: calc(28 * var(--pptx-ui-unit));
 }
 .pptx-style-gallery__shadow {
   fill: var(--doc-text);
@@ -4643,37 +4683,37 @@ legend.pptx-dialog__label {
 .pptx-corrections-grid__label,
 .pptx-corrections-grid__side {
   color: var(--doc-text-muted);
-  font-size: 11px;
-  line-height: 16px;
+  font-size: calc(11 * var(--pptx-ui-unit));
+  line-height: calc(16 * var(--pptx-ui-unit));
   text-align: center;
 }
 /* The row labels and the Contrast title take 52px at the left: the columns line up under the
    Brightness title and its labels. */
 .pptx-corrections-grid__title {
-  padding-inline-start: 52px;
+  padding-inline-start: calc(52 * var(--pptx-ui-unit));
   font-weight: 600;
 }
 .pptx-corrections-grid__head {
   display: flex;
-  gap: 2px;
-  padding-inline-start: 52px;
+  gap: calc(2 * var(--pptx-ui-unit));
+  padding-inline-start: calc(52 * var(--pptx-ui-unit));
 }
 .pptx-corrections-grid__label {
   flex: none;
-  width: 58px;
+  width: calc(58 * var(--pptx-ui-unit));
 }
 .pptx-corrections-grid__label--row {
-  width: 32px;
+  width: calc(32 * var(--pptx-ui-unit));
   align-self: center;
   text-align: end;
 }
 .pptx-corrections-grid__body {
   display: flex;
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
 }
 .pptx-corrections-grid__side {
   flex: none;
-  width: 16px;
+  width: calc(16 * var(--pptx-ui-unit));
   font-weight: 600;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
@@ -4681,12 +4721,12 @@ legend.pptx-dialog__label {
 .pptx-corrections-grid__rows {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(2 * var(--pptx-ui-unit));
 }
 .pptx-corrections-grid__swatch {
   display: block;
-  width: 52px;
-  height: 36px;
+  width: calc(52 * var(--pptx-ui-unit));
+  height: calc(36 * var(--pptx-ui-unit));
   border-radius: 3px;
 }
 .pptx-glow-grid__box {
@@ -4696,8 +4736,8 @@ legend.pptx-dialog__label {
 }
 .pptx-style-gallery__trigger {
   display: block;
-  width: 26px;
-  height: 18px;
+  width: calc(26 * var(--pptx-ui-unit));
+  height: calc(18 * var(--pptx-ui-unit));
 }
 .pptx-effects-glyph__shadow {
   fill: currentColor;
