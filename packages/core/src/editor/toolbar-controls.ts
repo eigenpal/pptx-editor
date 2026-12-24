@@ -263,6 +263,8 @@ export interface ToolbarFitGroup {
 export interface ToolbarFitMemory {
   readonly widths: Map<string, number>;
   cap: { parent: number; room: number } | null;
+  /** A change to the host scale invalidates widths of groups hidden under More. */
+  unit?: string;
 }
 
 /** A new, empty fit memory for one bar. @internal */
@@ -287,6 +289,12 @@ export function toolbarCollapsedIds(
   const view = bar.ownerDocument.defaultView;
   if (!view) return [];
   const style = view.getComputedStyle(bar);
+  const unit = style.getPropertyValue('--pptx-ui-unit');
+  if (memory.unit !== undefined && memory.unit !== unit) {
+    memory.widths.clear();
+    memory.cap = null;
+  }
+  memory.unit = unit;
   const sep = separatorCost(bar, style);
   for (const g of bar.querySelectorAll<HTMLElement>('[data-group-index]'))
     if (g.dataset.group) memory.widths.set(g.dataset.group, g.offsetWidth + sep);

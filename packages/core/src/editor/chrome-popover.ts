@@ -63,6 +63,28 @@ export interface PopoverAnchorRect {
   readonly bottom: number;
 }
 
+/** Reposition an open menu when a host resizes its controls without resizing the window. @internal */
+export function observePopoverScale(
+  panel: HTMLElement | null,
+  anchor: HTMLElement | null,
+  place: () => void
+): () => void {
+  const view = panel?.ownerDocument.defaultView;
+  if (!panel || !anchor || !view?.ResizeObserver) return () => undefined;
+  const unit = () => view.getComputedStyle(panel).getPropertyValue('--pptx-ui-unit');
+  let previous = unit();
+  // Ignore content changes, including changes to max-height made by placement itself.
+  const observer = new view.ResizeObserver(() => {
+    const next = unit();
+    if (previous === next) return;
+    previous = next;
+    place();
+  });
+  observer.observe(panel);
+  observer.observe(anchor);
+  return () => observer.disconnect();
+}
+
 /**
  * Measure `panel` against `anchor` (or `rect`, when given) and write its place to the node at once: a browser does not
  * focus into a `visibility: hidden` panel, and the focus step runs before the adapter re-renders.

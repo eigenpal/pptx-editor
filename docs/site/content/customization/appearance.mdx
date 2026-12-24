@@ -8,6 +8,34 @@ Put a theme class on a wrapper around `PptxEditor.Root`, and set `--doc-*` prope
 
 Set `colorMode` on `PptxEditor.Root` for dark controls. Only the chrome changes: the slide keeps the colors that the file defines, in both modes.
 
+## Scale controls and slides
+
+Set a positive, unitless scale on a common ancestor of the editor and its popovers. Use the document root if a menu opens in the document body.
+
+```css
+:root {
+  --ui-scale: 1.5;
+  font-size: calc(16px * var(--ui-scale));
+  --pptx-ui-scale: var(--ui-scale);
+}
+```
+
+The toolbar, menus, dialogs, popovers, and zoom controls follow this scale. For example, use `1.25` for 125%, `1.5` for 150%, or `2` for 200%. If you omit `--pptx-ui-scale`, the editor reads `--doc-ui-scale` and defaults to `1`. Changing only the root font size leaves these controls at their default size.
+
+The slide fits the available space by default. Use `defaultZoom` to start at a fixed zoom, or multiply the fitted size with `fitScale`.
+
+```tsx
+<PptxEditor document={bytes} defaultZoom="fit" fitScale={1.25} />
+```
+
+```vue
+<PptxEditor :document="bytes" default-zoom="fit" :fit-scale="1.25" />
+```
+
+A multiplier above `1` can make the slide scroll. Changing `fitScale` preserves a fixed zoom until you return to fit. The editor uses the displayed zoom for selection and editing. Your file keeps its slide size and shape positions.
+
+For a core instance, pass `zoom` and `fitScale` to `createPptxEditor`. Call `setFitScale(value)` to update the multiplier. Invalid multipliers reset it to `1`. Call `setZoom('fit')` to resume automatic fit.
+
 ## Apply an application color theme
 
 PPTX Editor uses the same `--doc-*` token names as DOCX Editor, so one override themes both products. Put your theme class on an element around `PptxEditor.Root`, and scope the tokens to every `.pptx-editor` inside it. Dialogs render outside `PptxEditor.Viewport` with their own `.pptx-editor` scope, so a rule on the viewport alone does not reach them.

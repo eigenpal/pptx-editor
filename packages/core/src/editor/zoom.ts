@@ -13,6 +13,47 @@ export function clampZoom(zoom: number): number {
 }
 
 /**
+ * Keep the measured fit separate from the host multiplier, so resizing never compounds it.
+ * The displayed zoom drives paint and hit testing. Neither p:sldSz (CT_SlideSize, ECMA-376
+ * Part 1 §19.2.1.39) nor a:xfrm (CT_Transform2D, §20.1.7.6) changes. @internal
+ */
+export class CanvasZoom {
+  private fixed: number | null = null;
+  private fit = 1;
+  private scale = 1;
+
+  constructor(initial: number | 'fit' = 'fit', scale = 1) {
+    this.set(initial);
+    this.setScale(scale);
+  }
+
+  get fitting(): boolean {
+    return this.fixed === null;
+  }
+
+  value(): number {
+    return this.fixed ?? (this.scale === 1 ? this.fit : clampZoom(this.fit * this.scale));
+  }
+
+  set(value: number | 'fit'): void {
+    this.fixed = typeof value === 'number' && Number.isFinite(value) ? clampZoom(value) : null;
+  }
+
+  setScale(value: number): boolean {
+    const scale = Number.isFinite(value) && value > 0 ? value : 1;
+    if (scale === this.scale) return false;
+    this.scale = scale;
+    return this.fitting;
+  }
+
+  measure(value: number): boolean {
+    if (Math.abs(value - this.fit) < 0.001) return false;
+    this.fit = value;
+    return this.fitting;
+  }
+}
+
+/**
  * The zoom steps the zoom buttons of the status bar move through, from end to end. `useZoom`
  * returns them as `levels`, so a host's own zoom control shows the same steps. @internal
  */

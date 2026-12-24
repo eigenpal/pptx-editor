@@ -33,6 +33,7 @@ import {
   listenPopoverDismiss,
   popoverKeyDown,
   popoverScope,
+  observePopoverScale,
   positionPopover,
   restorePopoverFocus,
   warnUnknownIcon,
@@ -294,7 +295,10 @@ export const Popover = defineComponent({
         pos.value = positionPopover(panel.value, props.anchor, props.align, props.anchorRect);
     };
     let stopListening: (() => void) | null = null;
+    let stopScale: (() => void) | undefined;
     const listen = (anchor: HTMLElement | null): void => {
+      stopScale?.();
+      stopScale = observePopoverScale(panel.value, anchor, place);
       stopListening?.();
       stopListening = listenPopoverDismiss({
         panel: () => panel.value,
@@ -326,6 +330,7 @@ export const Popover = defineComponent({
     // `<body>`, and goes back to where it was before a pointer open, else to the trigger.
     onUnmounted(() => {
       stopListening?.();
+      stopScale?.();
       restorePopoverFocus(props.anchor, focusInside, back);
     });
     return () => {
