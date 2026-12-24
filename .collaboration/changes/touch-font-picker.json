@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "Only local focus and popover placement change. The editor uses the existing font command and shared document format.",
+  "tests": ["e2e/touch-popovers.spec.ts", "packages/core/src/editor/__tests__/fixed-frame.test.ts"]
+}

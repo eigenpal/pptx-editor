@@ -155,6 +155,10 @@ Give your group a `label`, or a `labelKey` from your translation catalog. The `i
 | `paths` | Your own SVG path data in place of `name`, for a `0 -960 960 960` view box. |
 | `className` | The class of the `svg` element. The default, `pptx-icon`, gives the toolbar size, 18px, inside the editor. Give `""` or your own class to size the icon yourself. |
 
+## Format text by touch
+
+Tap **More** and open the font list to browse fonts without moving focus from the slide. Tap the search field to type a font name. Opening the list with a mouse or keyboard focuses search automatically.
+
 ## Compose the font picker
 
 `Toolbar.FontFamily` is a compound. It holds the picker state in a part-level context. With no children, it renders the default trigger and the grouped list with a search field. With children, compose its parts:

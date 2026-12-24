@@ -25,6 +25,7 @@ import {
 } from 'vue';
 import {
   firstFontPickerFamily,
+  isTouchPopoverClick,
   focusFontOption,
   fontPickerGroups,
   fontPickerRow,
@@ -53,6 +54,7 @@ interface FontFamilyState {
   readonly slot: () => ChromeSlotId;
   readonly label: () => string;
   readonly open: Ref<boolean>;
+  readonly touchOpen: Ref<boolean>;
   readonly query: Ref<string>;
   readonly groups: () => readonly FontPickerGroup[];
   readonly current: () => CurrentFont;
@@ -127,7 +129,8 @@ const FontFamilyTrigger = defineComponent({
           {...tip.value}
           {...state.off.attrs.value}
           onMousedown={keepFocus}
-          onClick={() => {
+          onClick={(event: MouseEvent) => {
+            state.touchOpen.value = isTouchPopoverClick(event);
             state.query.value = '';
             state.open.value = !state.open.value;
           }}
@@ -260,6 +263,7 @@ const FontFamilyContent = defineComponent({
           anchor={state.anchor.value}
           role="dialog"
           field
+          passive={state.touchOpen.value}
           onClose={() => (state.open.value = false)}
         >
           {{
@@ -331,6 +335,7 @@ export const FontFamilyControl = defineComponent({
     const anchor = ref<HTMLButtonElement | null>(null);
     const list = ref<HTMLElement | null>(null);
     const open = ref(false);
+    const touchOpen = ref(false);
     const query = ref('');
     // The groups change with the deck (embedded and host fonts) and with the slide's theme.
     const revision = useEditorState((s) => s.revision);
@@ -349,12 +354,13 @@ export const FontFamilyControl = defineComponent({
       if (!isOpen) return;
       await nextTick();
       revealCurrentFont(list.value);
-      focusFontOption(list.value);
+      if (!touchOpen.value) focusFontOption(list.value);
     });
     provide(fontFamilyKey, {
       slot: () => props.slot,
       label: () => label.value,
       open,
+      touchOpen,
       query,
       groups: () => {
         void revision.value;

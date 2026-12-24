@@ -1,5 +1,4 @@
 // The `editor` lane, the browser composition root: the editable surface, chrome, and commands.
-
 export * from './document-session.ts';
 export * from './document-refresh.ts';
 export { createPptxEditor } from './pptx-editor.ts';
@@ -188,6 +187,7 @@ export {
   focusMenuRowAtPointer,
   focusPanelFromPointer,
   focusPopoverOnOpen,
+  isTouchPopoverClick,
   focusTextAfterChrome,
   listenPopoverDismiss,
   listenAway,

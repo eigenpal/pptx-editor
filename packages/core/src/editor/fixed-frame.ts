@@ -110,8 +110,12 @@ const clipsAny = (style: CSSStyleDeclaration): boolean =>
   /paint|strict|content/.test(style.contain ?? '') ||
   style.contentVisibility === 'auto';
 
-/** The whole window, at the origin. */
+/** The visible part of the layout viewport, including the offset after pan or keyboard scroll. */
 function windowView(win: Window | null): FixedView {
+  const view = win?.visualViewport;
+  if (view && view.width > 0 && view.height > 0) {
+    return { left: view.offsetLeft, top: view.offsetTop, width: view.width, height: view.height };
+  }
   return { left: 0, top: 0, width: win?.innerWidth ?? 0, height: win?.innerHeight ?? 0 };
 }
 
@@ -121,7 +125,10 @@ function windowView(win: Window | null): FixedView {
  * holder escapes every ancestor up to the next holder, and an absolute one escapes static ones.
  */
 function visibleView(holder: Element, win: Window): FixedView {
-  let { left, top, width: right, height: bottom } = windowView(win);
+  const view = windowView(win);
+  let { left, top } = view;
+  let right = left + view.width;
+  let bottom = top + view.height;
   const doc = holder.ownerDocument;
   for (let el: Element | null = holder; el && el !== doc.documentElement;) {
     const style = win.getComputedStyle(el);
@@ -184,8 +191,8 @@ export function placeInFixedFrame<T extends FixedPoint>(
   if (!frame) return place(size, windowView(win));
   const holder = fixedHolder(host, win);
   const moved = frame.x !== 0 || frame.y !== 0 || frame.sx !== 1 || frame.sy !== 1;
-  if (!holder && !moved) return place(size, windowView(win));
   const view = holder ? visibleView(holder, win) : windowView(win);
+  if (!holder && !moved && !view.left && !view.top) return place(size, view);
   const at = place({ width: size.width * frame.sx, height: size.height * frame.sy }, view);
   return {
     ...at,
