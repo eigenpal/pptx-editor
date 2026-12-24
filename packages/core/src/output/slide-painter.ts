@@ -337,7 +337,8 @@ export class SlidePainter {
     const root = doc.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
     root.setAttribute('viewBox', `0 0 ${width} ${height}`);
     root.setAttribute('preserveAspectRatio', 'none');
-    // Slide runs are placed at physical EMU coordinates by the layout engine; keep LTR even inside an RTL host page.
+    // a:pPr (CT_TextParagraphProperties, ECMA-376 Part 1 §21.1.2.2.7) and a:rtl
+    // (CT_Boolean, §21.1.2.2.8) drive text direction. Host direction must not shift positioned runs.
     root.setAttribute('direction', 'ltr');
     root.setAttribute('data-slide-part', partName);
     this.#defs.element.replaceChildren();

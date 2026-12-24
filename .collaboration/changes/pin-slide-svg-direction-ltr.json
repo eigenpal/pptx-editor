@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The slide SVG sets its own base text direction. Host page direction no longer changes the displayed text. Shared operations, room metadata, repair rules, and the document model stay the same.",
+  "tests": [
+    "packages/core/src/output/__tests__/svg-document.test.ts",
+    "packages/core/src/output/__tests__/paint-rtl.test.ts"
+  ]
+}
