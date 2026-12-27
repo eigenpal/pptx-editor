@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@pptx-editor.dev/core": "workspace:*",
-    "vue": "3.5.46"
+    "vue": "3.5.48"
   },
   "license": "Apache-2.0",
   "repository": {
