@@ -542,11 +542,13 @@ for (const adapter of [{ name: 'react' }, { name: 'vue' }] as const) {
           );
           const sx = slide.width / size.width;
           const sy = slide.height / size.height;
+          const veil = layer?.nextElementSibling;
           return {
             phase: layer?.getAttribute('data-refresh-highlight'),
             opacity: layer ? Number(getComputedStyle(layer).opacity) : -1,
             belowOverlay:
-              !!layer && layer.nextElementSibling?.classList.contains('pptx-surface__overlay'),
+              veil?.matches('.pptx-surface__outside') &&
+              veil.nextElementSibling?.matches('.pptx-surface__overlay'),
             bands: bands.map((r) => ({
               left: (r.left - slide.left) / sx,
               top: (r.top - slide.top) / sy,

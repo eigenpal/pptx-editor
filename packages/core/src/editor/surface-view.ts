@@ -8,21 +8,23 @@ import { SVG_NS } from '../output/index.ts';
 const REACH = 50;
 
 /**
- * The veil over the area outside the slide (`.pptx-surface__outside`): the parts of shapes
- * dragged partly off the slide stay visible there, dimmed, as slide editors show them. The
- * slide box itself is a hole in the veil. Slide EMU. @internal
+ * Dim the parts of shapes outside the slide (ECMA-376 Part 1, 19.2.1.39 `p:sldSz`,
+ * `CT_SlideSize`, and 20.1.7.6 `a:xfrm`, `CT_Transform2D`). The veil extends many slide
+ * widths in both directions. In slide EMU its bounds can clip the right side of the
+ * selection overlay, including pointer hits. Give it its own SVG with one unit per side.
+ * @internal
  */
-export function outsideVeil(doc: Document, width: number, height: number): Element {
+export function outsideVeil(doc: Document): SVGSVGElement {
+  const veil = doc.createElementNS(SVG_NS, 'svg');
+  veil.setAttribute('class', 'pptx-surface__outside');
+  veil.setAttribute('aria-hidden', 'true');
+  veil.setAttribute('viewBox', '0 0 1 1');
+  veil.setAttribute('preserveAspectRatio', 'none');
   const path = doc.createElementNS(SVG_NS, 'path');
-  const rx = width * REACH;
-  const ry = height * REACH;
-  path.setAttribute('class', 'pptx-surface__outside');
   path.setAttribute('fill-rule', 'evenodd');
-  path.setAttribute(
-    'd',
-    `M${-rx} ${-ry}H${width + rx}V${height + ry}H${-rx}Z` + `M0 0V${height}H${width}V0Z`
-  );
-  return path;
+  path.setAttribute('d', `M${-REACH} ${-REACH}H${1 + REACH}V${1 + REACH}H${-REACH}ZM0 0V1H1V0Z`);
+  veil.append(path);
+  return veil;
 }
 
 /** A box in client pixels. */

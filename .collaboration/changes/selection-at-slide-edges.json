@@ -1,0 +1,11 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The canvas dims the area outside the slide in a separate layer. This changes only local display and hit testing. Shared operations, room metadata, repair rules, and the canonical model stay the same.",
+  "tests": [
+    "packages/core/src/editor/__tests__/canvas-interaction.test.ts",
+    "packages/core/src/editor/__tests__/surface-reach.test.ts"
+  ]
+}

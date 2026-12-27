@@ -956,12 +956,23 @@ describe('the surface', () => {
     e.destroy();
   });
 
-  test('the overlay dims the area outside the slide, with the slide as a hole', async () => {
-    const { e, host } = await attached();
-    const veil = host.querySelector('.pptx-surface__outside');
-    expect(veil?.getAttribute('fill-rule')).toBe('evenodd');
-    const { width, height } = e.session!.layout(0)!.slide;
-    expect(veil?.getAttribute('d')).toContain(`M0 0V${height}H${width}V0Z`);
+  test('the veil leaves a slide-sized hole and keeps its bounds out of the selection overlay', async () => {
+    const { e, stage } = await attached();
+    const veil = stage.querySelector(':scope > .pptx-surface__outside')!;
+    expect(veil.previousElementSibling?.classList.contains('pptx-surface__comment-bands')).toBe(
+      true
+    );
+    expect(veil.nextElementSibling?.classList.contains('pptx-surface__overlay')).toBe(true);
+    expect(veil.getAttribute('aria-hidden')).toBe('true');
+    expect(veil.getAttribute('viewBox')).toBe('0 0 1 1');
+    expect(veil.getAttribute('preserveAspectRatio')).toBe('none');
+    const path = veil.querySelector('path')!;
+    expect(path.getAttribute('fill-rule')).toBe('evenodd');
+    expect(path.getAttribute('d')).toEndWith('M0 0V1H1V0Z');
+    expect((await e.load(buildPptx({ slides: [] }))).ok).toBe(true);
+    expect(stage.querySelector('.pptx-surface__outside')).toBeNull();
+    expect((await e.load(deck())).ok).toBe(true);
+    expect(stage.querySelectorAll('.pptx-surface__outside')).toHaveLength(1);
     e.destroy();
   });
 });
