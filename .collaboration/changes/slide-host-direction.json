@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The SVG root sets the default text direction for paint only. Document operations, shared state and saved presentations stay the same.",
+  "tests": ["e2e/browser.spec.ts", "packages/core/src/output/__tests__/paint-rtl.test.ts"]
+}

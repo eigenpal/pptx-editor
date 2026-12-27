@@ -25,6 +25,8 @@ const arabic = (t: string): string =>
 describe('right-to-left paint', () => {
   test('each right-to-left word is one text element that reads right to left', () => {
     const root = paint(para(arabic('سلام دار'), '<a:pPr rtl="1" algn="r"/>'));
+    // Only the words override the slide direction.
+    expect(root.getAttribute('direction')).toBe('ltr');
     const texts = [...root.querySelectorAll('text')];
     expect(texts.map((t) => t.textContent)).toEqual(['سلام', 'دار']);
     for (const t of texts) {

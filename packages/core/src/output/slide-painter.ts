@@ -9,6 +9,7 @@ import {
   paintChildren,
   paintItem,
   paintWeight,
+  slideRoot,
   type ChildPaint,
   type PaintOptions,
   type ViewRect,
@@ -16,7 +17,7 @@ import {
 import { groupPaintsEffects } from './paint-effects.ts';
 import type { PaintContext } from './paint-fill.ts';
 import { dropPainted, PaintMeter, type PaintedItem } from './painted-items.ts';
-import { Defs, svg, SVG_NS } from './svg.ts';
+import { Defs, svg } from './svg.ts';
 
 /** Whether two views are the same rectangle (both absent counts). */
 function sameView(a: ViewRect | undefined, b: ViewRect | undefined): boolean {
@@ -334,10 +335,7 @@ export class SlidePainter {
       return { root: this.#root, content: this.#content };
     }
     const doc = this.#doc;
-    const root = doc.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
-    root.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    root.setAttribute('preserveAspectRatio', 'none');
-    root.setAttribute('data-slide-part', partName);
+    const root = slideRoot(doc, layout);
     this.#defs.element.replaceChildren();
     root.appendChild(this.#defs.element);
     const content = svg(doc, 'g', { 'data-kind': 'content' });
