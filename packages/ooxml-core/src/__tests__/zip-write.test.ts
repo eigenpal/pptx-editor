@@ -255,8 +255,8 @@ describe('the writer cap at its exact boundaries', () => {
     return out;
   }
 
-  /** The stored-entry count of `writeZip`, and whether deflating all would pass the cap. */
-  function probe(parts: Map<string, Uint8Array>): { stored: number; pastCap: boolean } {
+  /** Whether deflating every entry would pass the reader's ratio cap. */
+  function pastCap(parts: Map<string, Uint8Array>): boolean {
     const named = new Map([...parts].map(([name, data]) => [name.slice(1), data]));
     const all = drain(writeZipEntriesSteps(named, MTIME)).value;
     // Count each entry as the reader does: the larger of its compressed and declared size.
@@ -267,12 +267,20 @@ describe('the writer cap at its exact boundaries', () => {
       counted += Math.max(view.getUint32(at + 20, true), view.getUint32(at + 24, true));
       at += 46 + view.getUint16(at + 28, true);
     }
-    const pastCap =
+    return (
       counted > ZIP_RATIO_EXEMPT_BYTES &&
-      counted / all.length > (DEFAULT_ZIP_LIMITS.maxRatio ?? 200);
+      counted / all.length > (DEFAULT_ZIP_LIMITS.maxRatio ?? 200)
+    );
+  }
+
+  /** The stored-entry count of `writeZip`, and whether deflating all would pass the cap. */
+  function probe(parts: Map<string, Uint8Array>): { stored: number; pastCap: boolean } {
     const saved = writeZip(parts);
     expect(readZip(saved).ok).toBe(true);
-    return { stored: readIndependently(saved).filter((e) => e.method === 0).length, pastCap };
+    return {
+      stored: readIndependently(saved).filter((e) => e.method === 0).length,
+      pastCap: pastCap(parts),
+    };
   }
 
   test('an archive of exactly 8 MiB is exempt; one byte more is stored to stay readable', () => {
@@ -281,16 +289,22 @@ describe('the writer cap at its exact boundaries', () => {
   }, 60_000);
 
   test('at the 200:1 ratio, the writer stores exactly when deflating all would pass it', () => {
-    // 9 MB of zeros and a little noise. Deflated whole (by this writer), these sizes give
-    // about 200.09, 200.002, 199.998, and 199.91 to 1: two just past the cap, two within it.
-    const results = [35_679, 35_699, 35_700, 35_720].map((extra) =>
-      probe(
-        new Map([
-          ['/a.bin', new Uint8Array(9_000_000)],
-          ['/b.bin', noise(extra)],
-        ])
-      )
-    );
+    // 9 MB of zeros and a little noise. How small the zeros deflate depends on the compressor's
+    // version, so find the two neighboring noise sizes on each side of the cap.
+    const zeros = new Uint8Array(9_000_000);
+    const parts = (extra: number): Map<string, Uint8Array> =>
+      new Map([
+        ['/a.bin', zeros],
+        ['/b.bin', noise(extra)],
+      ]);
+    let past = 30_000;
+    let within = 45_000;
+    while (within - past > 1) {
+      const middle = (past + within) >> 1;
+      if (pastCap(parts(middle))) past = middle;
+      else within = middle;
+    }
+    const results = [past - 20, past, within, within + 20].map((extra) => probe(parts(extra)));
     expect(results.map((r) => r.pastCap)).toEqual([true, true, false, false]);
     expect(results.map((r) => r.stored > 0)).toEqual([true, true, false, false]);
   }, 120_000);

@@ -54,7 +54,7 @@
     }
   },
   "devDependencies": {
-    "@napi-rs/canvas": "^1.2.0",
+    "@napi-rs/canvas": "^1.2.1",
     "@pptx-editor.dev/core": "workspace:*"
   },
   "license": "LicenseRef-EigenPal-Pro-Evaluation-1.0",

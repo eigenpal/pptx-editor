@@ -6,6 +6,7 @@
 // deck gets (`deckFontFamilies`), must be in one of these folders. A font collection (`.ttc`,
 // `.otc`) gives one font for each of its faces.
 
+import { GLYPH_FALLBACK_FACE_FAMILIES } from '@docx-editor.dev/fonts';
 import { strFromU8, unzipSync } from 'fflate';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -334,12 +335,22 @@ export function postScriptFamilies(files: readonly string[]): Map<string, string
   return out;
 }
 
+/**
+ * The packaged files that the engine loads. `@docx-editor.dev/fonts` also ships glyph fallback
+ * faces, which the engine does not load (`loadSubstitute` in core asks for the substitutes only),
+ * so a PDF that draws with one of them took it from the system.
+ */
+function engineFontFiles(): string[] {
+  const unloaded = new Set(GLYPH_FALLBACK_FACE_FAMILIES.map((f) => f.toLowerCase()));
+  return readdirSync(ENGINE_FONTS_DIR)
+    .filter((f) => /\.(ttf|otf)$/i.test(f))
+    .map((f) => join(ENGINE_FONTS_DIR, f))
+    .filter((file) => [...postScriptFamilies([file]).values()].every((f) => !unloaded.has(f)));
+}
+
 /** The engine's fonts, the fallback fonts, and `files`: every font the harness page can draw with. */
 export function harnessFontFiles(files: readonly string[]): string[] {
-  const engine = readdirSync(ENGINE_FONTS_DIR)
-    .filter((f) => /\.(ttf|otf)$/i.test(f))
-    .map((f) => join(ENGINE_FONTS_DIR, f));
-  return [...new Set([...engine, ...FALLBACK_FONTS, ...files])];
+  return [...new Set([...engineFontFiles(), ...FALLBACK_FONTS, ...files])];
 }
 
 /** A font of a PDF, as `pdf.ts` lists it. */

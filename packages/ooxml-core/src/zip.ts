@@ -119,9 +119,10 @@ const u64 = (d: Uint8Array, p: number): number => u32(d, p) + u32(d, p + 4) * 0x
  * ignores the declared size, so directory records that all point at one stored entry would
  * inflate the same bytes again and again. This walks the central directory exactly as fflate
  * does (same end record, same zip64 fields) and needs at least 46 bytes per record, so it is
- * linear in the input.
+ * linear in the input. A number is the total size that the file entries declare, counted as
+ * `readZip` counts it.
  */
-function checkLayout(d: Uint8Array): ZipRejection | null {
+function checkLayout(d: Uint8Array): ZipRejection | number {
   const n = d.length;
   if (n < 22) return 'inflate-error';
   let e = n - 22;
@@ -142,20 +143,20 @@ function checkLayout(d: Uint8Array): ZipRejection | null {
   }
   const spans: [number, number][] = [];
   let compressedTotal = 0;
+  let declaredTotal = 0;
   for (let i = 0; i < count; i += 1) {
     if (offset + 46 > n || u32(d, offset) !== 0x02014b50) return 'inflate-error';
     const nameLength = u16(d, offset + 28);
     const extraLength = u16(d, offset + 30);
     const extraStart = offset + 46 + nameLength;
     let size = u32(d, offset + 20);
+    let original = u32(d, offset + 24);
     let local = u32(d, offset + 42);
-    if (
-      zip64 &&
-      (size === 0xffffffff || local === 0xffffffff || u32(d, offset + 24) === 0xffffffff)
-    ) {
+    if (zip64 && (size === 0xffffffff || local === 0xffffffff || original === 0xffffffff)) {
       const wide = zip64Fields(d, extraStart, extraLength, offset);
       if (!wide) return 'inflate-error';
       size = wide.size;
+      original = wide.original;
       local = wide.local;
     }
     offset = extraStart + extraLength + u16(d, offset + 32);
@@ -163,13 +164,14 @@ function checkLayout(d: Uint8Array): ZipRejection | null {
     const dataStart = local + 30 + u16(d, local + 26) + u16(d, local + 28);
     if (dataStart + size > n) return 'inflate-error';
     compressedTotal += size;
+    if (d[extraStart - 1] !== 0x2f) declaredTotal += Math.max(original, size);
     spans.push([local, dataStart + size]);
   }
   if (compressedTotal > n) return 'overlapping-entries';
   spans.sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < spans.length; i += 1)
     if (spans[i]![0] < spans[i - 1]![1]) return 'overlapping-entries';
-  return null;
+  return declaredTotal;
 }
 
 /** The zip64 extra field values that fflate substitutes for 0xFFFFFFFF markers. */
@@ -178,7 +180,7 @@ function zip64Fields(
   start: number,
   length: number,
   record: number
-): { size: number; local: number } | null {
+): { size: number; original: number; local: number } | null {
   const end = start + length;
   const sizeWide = u32(d, record + 20) === 0xffffffff;
   const originalWide = u32(d, record + 24) === 0xffffffff;
@@ -187,12 +189,25 @@ function zip64Fields(
     if (u16(d, b) !== 1) continue;
     const at = (slot: number): number => b + 4 + 8 * slot;
     const size = sizeWide ? u64(d, at(Number(originalWide))) : u32(d, record + 20);
+    const original = originalWide ? u64(d, at(0)) : u32(d, record + 24);
     const local = localWide
       ? u64(d, at(Number(originalWide) + Number(sizeWide)))
       : u32(d, record + 42);
-    return { size, local };
+    return { size, original, local };
   }
   return null;
+}
+
+/** The budget that `total` uncompressed bytes from an archive of `archiveBytes` cross, if any. */
+function crossedBudget(
+  total: number,
+  archiveBytes: number,
+  caps: ResolvedLimits
+): 'zip.maxTotalBytes' | 'zip.maxRatio' | undefined {
+  if (total > caps.maxTotalBytes) return 'zip.maxTotalBytes';
+  if (total > ZIP_RATIO_EXEMPT_BYTES && total / Math.max(1, archiveBytes) > caps.maxRatio)
+    return 'zip.maxRatio';
+  return undefined;
 }
 
 /**
@@ -214,7 +229,7 @@ export function readZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMIT
   if (!caps) return { ok: false, reason: 'invalid-limits' };
   if (!(bytes instanceof Uint8Array)) return { ok: false, reason: 'inflate-error' };
   const layout = checkLayout(bytes);
-  if (layout) return { ok: false, reason: layout };
+  if (typeof layout !== 'number') return { ok: false, reason: layout };
   let entryCount = 0;
   let totalUncompressed = 0;
   let badDetail: string | undefined;
@@ -245,13 +260,8 @@ export function readZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMIT
         // Both budgets are checked before this entry is decompressed. A stored entry is
         // copied at `size` bytes whatever it declares as `originalSize`.
         totalUncompressed += Math.max(file.originalSize, file.size);
-        if (totalUncompressed > caps.maxTotalBytes)
-          throw new ZipViolation('too-large', 'zip.maxTotalBytes');
-        if (
-          totalUncompressed > ZIP_RATIO_EXEMPT_BYTES &&
-          totalUncompressed / Math.max(1, bytes.byteLength) > caps.maxRatio
-        )
-          throw new ZipViolation('too-large', 'zip.maxRatio');
+        const limit = crossedBudget(totalUncompressed, bytes.byteLength, caps);
+        if (limit) throw new ZipViolation('too-large', limit);
         return true;
       },
     });
@@ -263,6 +273,11 @@ export function readZip(bytes: Uint8Array, limits: ZipLimits = DEFAULT_ZIP_LIMIT
         detail: badDetail,
         ...(e.limit === undefined ? {} : { limit: e.limit }),
       };
+    // From 0.8.4, fflate refuses an entry that declares more than deflate can expand to (1032
+    // times its compressed size) before it calls the filter. Report the budget such an archive
+    // crosses, so the person still reads that the file is too large.
+    const limit = crossedBudget(layout, bytes.byteLength, caps);
+    if (limit) return { ok: false, reason: 'too-large', limit };
     return { ok: false, reason: 'inflate-error' };
   }
 

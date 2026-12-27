@@ -251,6 +251,19 @@ describe('K4: where the ratio cap starts, as in DOCX Editor', () => {
     const cd = zip.length - 22 - (46 + 'bomb.bin'.length);
     view.setUint32(cd + 24, 200 * 1024 * 1024, true);
     expect(readZip(zip)).toMatchObject({ ok: false, reason: 'too-large', limit: 'zip.maxRatio' });
+    // The total size limit comes first, as for an entry whose size deflate can reach.
+    expect(readZip(zip, { ...DEFAULT_ZIP_LIMITS, maxTotalBytes: 1e6 })).toMatchObject({
+      ok: false,
+      reason: 'too-large',
+      limit: 'zip.maxTotalBytes',
+    });
+  });
+
+  test('an impossible declared size within the limits is a damaged archive', () => {
+    const zip = zipSync({ 'a.bin': new Uint8Array(1024) });
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    view.setUint32(zip.length - 22 - (46 + 'a.bin'.length) + 24, 1024 * 1024, true);
+    expect(readZip(zip)).toEqual({ ok: false, reason: 'inflate-error' });
   });
 });
 
