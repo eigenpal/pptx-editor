@@ -101,6 +101,10 @@ export interface PptxEditorRootProps {
    * once, when the editor is created.
    */
   readonly autoCorrect?: boolean;
+  /** Initial slide zoom, read once. Defaults to automatic fit. */
+  readonly defaultZoom?: number | 'fit';
+  /** Positive multiplier for automatic fit. Changes apply without a reload. */
+  readonly fitScale?: number;
   /**
    * Reads the DrawingML clipboard package from the system clipboard, for a desktop host that
    * can. A paste of copied shapes from another application then pastes editable shapes, not
@@ -187,6 +191,8 @@ export const PptxEditorRoot = forwardRef<PptxEditorRef, PptxEditorRootProps>(
         ...(props.fontFamilies ? { fontFamilies: props.fontFamilies } : {}),
         ...(props.fonts ? { fonts: props.fonts } : {}),
         ...(props.modules ? { modules: props.modules } : {}),
+        ...(props.defaultZoom !== undefined ? { zoom: props.defaultZoom } : {}),
+        ...(props.fitScale !== undefined ? { fitScale: props.fitScale } : {}),
         ...(props.autoCorrect === false ? { autoCorrect: false } : {}),
         ...(props.readClipboardDrawing ? { readClipboardDrawing: props.readClipboardDrawing } : {}),
         ...(props.author ? { author: props.author } : {}),
@@ -221,6 +227,11 @@ export const PptxEditorRoot = forwardRef<PptxEditorRef, PptxEditorRootProps>(
     useEffect(() => {
       editor?.setMode(mode);
     }, [editor, mode]);
+
+    const fitScale = props.fitScale ?? 1;
+    useEffect(() => {
+      editor?.setFitScale(fitScale);
+    }, [editor, fitScale]);
 
     // A new author applies to later comments; the instance ignores the same name.
     const author = props.author;

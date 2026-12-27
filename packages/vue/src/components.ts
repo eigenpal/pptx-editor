@@ -92,6 +92,10 @@ const pptxEditorRootProps = {
    * once, when the editor is created.
    */
   autoCorrect: { type: Boolean, default: true },
+  /** Initial slide zoom, read once. Defaults to automatic fit. */
+  defaultZoom: { type: [Number, String] as PropType<number | 'fit'>, default: undefined },
+  /** Positive multiplier for automatic fit. Changes apply without a reload. */
+  fitScale: { type: Number, default: 1 },
   /**
    * Reads the DrawingML clipboard package from the system clipboard, for a desktop host that
    * can. A paste of copied shapes from another application then pastes editable shapes, not
@@ -208,6 +212,8 @@ export const PptxEditorRoot = defineComponent({
         ...(props.fontFamilies ? { fontFamilies: props.fontFamilies } : {}),
         ...(props.fonts ? { fonts: props.fonts } : {}),
         ...(props.modules ? { modules: props.modules } : {}),
+        ...(props.defaultZoom !== undefined ? { zoom: props.defaultZoom } : {}),
+        fitScale: props.fitScale,
         ...(props.autoCorrect === false ? { autoCorrect: false } : {}),
         ...(props.readClipboardDrawing ? { readClipboardDrawing: props.readClipboardDrawing } : {}),
         ...(props.author ? { author: props.author } : {}),
@@ -244,6 +250,10 @@ export const PptxEditorRoot = defineComponent({
     watch(
       () => props.mode,
       (mode) => editor.value?.setMode(mode)
+    );
+    watch(
+      () => props.fitScale,
+      (scale) => editor.value?.setFitScale(scale)
     );
     // A new author applies to later comments; the instance ignores the same name.
     watch(

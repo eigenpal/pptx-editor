@@ -165,9 +165,17 @@ describe('the stylesheet', () => {
     );
   });
 
-  test('a color swatch is a 24px target, and 20px in a container narrower than the grid', () => {
-    expect(css).toMatch(/\.pptx-swatch \{\s*width: 24px;\s*height: 24px;/);
-    expect(css).toContain('grid-template-columns: repeat(10, minmax(20px, 24px));');
+  test('color swatches scale from 24px targets with a 20px minimum in a narrow grid', () => {
+    const rules = css.replace(/\s+/g, ' ');
+    const size = 'calc(24 * var(--pptx-ui-unit))';
+    const minimum = 'calc(20 * var(--pptx-ui-unit))';
+    expect(rules).toContain(
+      '--pptx-ui-unit: calc(1px * var(--pptx-ui-scale, var(--doc-ui-scale, 1)));'
+    );
+    expect(rules).toContain(`.pptx-swatch { width: ${size}; height: ${size};`);
+    expect(rules.replaceAll(' ', '')).toContain(
+      `grid-template-columns:repeat(10,minmax(${minimum},${size}));`.replaceAll(' ', '')
+    );
     expect(css).toMatch(
       /\.pptx-swatches > \.pptx-swatch \{\s*width: 100%;\s*height: auto;\s*aspect-ratio: 1;/
     );

@@ -26,6 +26,8 @@ export interface PptxEditorOptions extends Omit<OpenOptions, 'fonts'> {
   readonly document?: Uint8Array;
   readonly mode?: EditorMode;
   readonly zoom?: number | 'fit';
+  /** Multiply the automatic fit by this positive number. Defaults to 1. */
+  readonly fitScale?: number;
   /** Whether drags snap to smart guides; on by default. `toggleSmartGuides` switches it. */
   readonly smartGuides?: boolean;
   /**
@@ -102,6 +104,8 @@ export interface FontMeasurementState {
 
 /** The editor instance: the Editor contract plus engine extras. @public */
 export interface PptxEditorInstance extends Editor {
+  /** Update the fit multiplier without leaving a fixed zoom. Invalid values reset it to 1. */
+  setFitScale(scale: number): void;
   /**
    * Replace host font resources without replacing the document or its edit history, as DOCX
    * Editor's `setFonts`. The previous resolution is cancelled (its `AbortSignal` aborts).

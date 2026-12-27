@@ -179,3 +179,33 @@ describe('the fontFamilies prop (Vue)', () => {
     expect(editor.fontFamilies()).not.toContain('Lato');
   });
 });
+
+test('defaultZoom applies once and fitScale updates the same open deck', async () => {
+  const ref: { editor: PptxEditorInstance | null } = { editor: null };
+  const defaultZoom = shallowRef(1.25);
+  const fitScale = shallowRef(1.5);
+  mount(
+    defineComponent({
+      setup: () => () =>
+        h(PptxEditor, {
+          document: deck,
+          defaultZoom: defaultZoom.value,
+          fitScale: fitScale.value,
+          onReady: (e: PptxEditorInstance) => (ref.editor = e),
+        }),
+    })
+  );
+  const editor = await ready(ref);
+  const session = editor.session;
+  expect(editor.snapshot().zoom).toBe(1.25);
+  defaultZoom.value = 2;
+  fitScale.value = 1;
+  await nextTick();
+  expect(editor.snapshot().zoom).toBe(1.25);
+  editor.setZoom('fit');
+  const fit = editor.snapshot().zoom;
+  fitScale.value = 1.5;
+  await nextTick();
+  expect(editor.snapshot().zoom).toBeCloseTo(fit * 1.5);
+  expect(ref.editor?.session).toBe(session);
+});
