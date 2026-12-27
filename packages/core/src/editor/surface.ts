@@ -134,6 +134,7 @@ export { itemById } from '../automation/commands/placement.ts';
 export class SlideSurface {
   readonly root: HTMLDivElement;
   readonly #stage: HTMLDivElement;
+  readonly #veil: SVGSVGElement;
   readonly #overlay: SVGSVGElement;
   /** The pointer's cursor, on a layer over the slide (surface-paint.ts). */
   readonly #cursor: CursorLayer;
@@ -192,6 +193,7 @@ export class SlideSurface {
     this.root.className = 'pptx-surface';
     this.#stage = doc.createElement('div');
     this.#stage.className = 'pptx-surface__stage';
+    this.#veil = outsideVeil(doc);
     this.#overlay = doc.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
     this.#overlay.setAttribute('class', 'pptx-surface__overlay');
     this.#overlay.setAttribute('aria-hidden', 'true'); // Selection chrome: the live region says it.
@@ -331,6 +333,7 @@ export class SlideSurface {
       this.#stage.querySelector('.pptx-surface__slide')?.remove();
       this.#paintKey = null;
       this.#painter = null;
+      this.#veil.remove();
       this.#overlay.replaceChildren();
       this.#commentMarkers.clear();
       // Focus can still land here (Close on an open failure): give the canvas a true name.
@@ -382,6 +385,7 @@ export class SlideSurface {
           this.render();
         });
       paint.placeSlide(this.#stage, svg);
+      if (!this.#veil.parentNode) this.#overlay.before(this.#veil);
       // A repaint during a drag (a peer's edit to another shape) keeps the preview.
       this.#drag.repainted(layout);
     }
@@ -394,11 +398,7 @@ export class SlideSurface {
     const doc = this.host.ownerDocument;
     const ns = SVG_NS;
     const px = EMU_PER_PX / zoom;
-    // The area outside the slide, dimmed over the parts of shapes that lie there.
-    const parts: Element[] = [
-      outsideVeil(doc, layout.slide.width, layout.slide.height),
-      ...this.#placeholderChrome.elements(doc, layout, px),
-    ];
+    const parts = this.#placeholderChrome.elements(doc, layout, px);
     const sel = this.#composition.selection(this.editor.selection());
     const ids = sel.kind === 'shapes' ? sel.nodeIds : sel.kind === 'none' ? [] : [sel.nodeId];
     const scope = selectionScope(layout.items, sel);

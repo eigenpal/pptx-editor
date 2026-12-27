@@ -590,8 +590,8 @@ export class RefreshHighlights {
       this.#layer.setAttribute('aria-hidden', 'true');
       this.#style(this.#layer, s, s.borderWidth ?? 2);
     }
-    const overlay = stage.querySelector(':scope > .pptx-surface__overlay');
-    if (this.#layer.parentNode !== stage) stage.insertBefore(this.#layer, overlay);
+    const veil = stage.querySelector(':scope > .pptx-surface__outside');
+    if (this.#layer.parentNode !== stage) stage.insertBefore(this.#layer, veil);
     // A layer that showed marks stays shown: only the marks of new places enter.
     const kept = this.#kept?.layer ? this.#kept : null;
     this.#layer.setAttribute(MARK, this.#phaseOf(!kept));

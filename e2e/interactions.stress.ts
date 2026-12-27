@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { PptxEditorInstance } from '../packages/core/src/editor/index.ts';
+import { buildPptx, shape } from '../scripts/fixtures/builder.ts';
 import { textDeck } from '../scripts/bench/text-deck.ts';
 
 declare global {
@@ -7,6 +8,53 @@ declare global {
     __pptxEditor: PptxEditorInstance;
   }
 }
+
+test('selection handles accept pointer input at both edges of a widescreen slide', async ({
+  page,
+}) => {
+  const box = (id: number, x: number) =>
+    shape({
+      id,
+      x,
+      y: 2_600_000,
+      cx: 1_800_000,
+      cy: 1_520_000,
+      fill: '<a:solidFill><a:srgbClr val="24938A"/></a:solidFill>',
+    });
+  // Leave 450,000 EMU at each edge of the fixture builder's 12,192,000 EMU slide.
+  const deck = buildPptx({
+    slides: [{ layout: 'blank', shapes: box(2, 450_000) + box(3, 9_942_000) }],
+  });
+  await page.goto('/?deck=basic');
+  await page.waitForSelector('.pptx-surface__slide');
+  await page.evaluate(async (data) => {
+    const result = await window.__pptxEditor.load(new Uint8Array(data));
+    if (!result.ok) throw new Error(JSON.stringify(result));
+  }, Array.from(deck));
+  const shapes = page.locator('.pptx-surface__slide [data-kind="shape"]');
+  const handles = page.locator('.pptx-surface__overlay [data-handle]');
+  for (const zoom of ['fit', 0.5] as const) {
+    await page.evaluate((z) => window.__pptxEditor.setZoom(z), zoom);
+    for (const index of [0, 1]) {
+      const bounds = (await shapes.nth(index).boundingBox())!;
+      await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      const outline = page.locator('.pptx-surface__outline');
+      await expect(outline).toBeVisible();
+      const frame = (await outline.boundingBox())!;
+      expect(frame.x + frame.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 0);
+      // Clipped handles still have the expected DOM boxes. Hit-test their centers.
+      const hits = await handles.evaluateAll((nodes) =>
+        nodes.flatMap((node) => {
+          const { left, top, width, height } = node.getBoundingClientRect();
+          return document.elementFromPoint(left + width / 2, top + height / 2) === node
+            ? [node.getAttribute('data-handle')]
+            : [];
+        })
+      );
+      expect(hits.sort()).toEqual(['e', 'n', 'ne', 'nw', 'rot', 's', 'se', 'sw', 'w']);
+    }
+  }
+});
 
 test('rapid navigation, zoom, resize, find, and history keep both adapters responsive', async ({
   page,

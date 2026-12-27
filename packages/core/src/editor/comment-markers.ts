@@ -113,9 +113,9 @@ export class CommentMarkers {
         this.#layers.push(svg);
       }
     }
-    const overlay = this.stage?.querySelector(':scope > .pptx-surface__overlay') ?? null;
+    const veil = this.stage?.querySelector(':scope > .pptx-surface__outside') ?? null;
     for (const svg of this.#layers)
-      if (svg.parentNode !== this.stage) this.stage!.insertBefore(svg, overlay);
+      if (svg.parentNode !== this.stage) this.stage!.insertBefore(svg, veil);
     return this.#layers;
   }
 
