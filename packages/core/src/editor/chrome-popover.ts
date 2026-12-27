@@ -36,8 +36,11 @@ export function placePopover(
   viewport: { readonly width: number; readonly height: number }
 ): PopoverPlacement {
   const { width, height } = panel;
-  const roomBelow = viewport.height - anchor.bottom - GAP - EDGE;
-  const roomAbove = anchor.top - GAP - EDGE;
+  // A keyboard or a pan can move the trigger outside the visual viewport.
+  const start = Math.max(EDGE, anchor.bottom + GAP);
+  const end = Math.min(viewport.height - EDGE, anchor.top - GAP);
+  const roomBelow = viewport.height - start - EDGE;
+  const roomAbove = end - EDGE;
   const below = height <= roomBelow || roomBelow >= roomAbove;
   const room = Math.max(0, below ? roomBelow : roomAbove);
   return {
@@ -45,7 +48,7 @@ export function placePopover(
       EDGE,
       Math.min(align === 'end' ? anchor.right - width : anchor.left, viewport.width - width - EDGE)
     ),
-    top: below ? anchor.bottom + GAP : Math.max(EDGE, anchor.top - Math.min(height, room) - GAP),
+    top: below ? start : Math.max(EDGE, end - Math.min(height, room)),
     maxHeight: room,
     // Scroll only a panel taller than its room, so a short one never clips a nested layer.
     scroll: height > room,
@@ -96,12 +99,24 @@ export function positionPopover(
   return next;
 }
 
+/**
+ * Opening the font picker changes only the interface. It leaves a:rPr (CT_TextCharacterProperties, ECMA-376
+ * Part 1 §21.1.2.3.9) and a:latin (CT_TextFont, §21.1.2.3.7) unchanged until a pick.
+ * More and the font picker keep the slide input on a touch open. Use the activation event so
+ * keyboard and mouse opens still move focus on hybrid devices. Older touch browsers send
+ * a MouseEvent with a click count but no pointer type. @internal
+ */
+export function isTouchPopoverClick(event: MouseEvent): boolean {
+  if ('pointerType' in event) return event.pointerType === 'touch';
+  return event.detail > 0 && !!event.view?.matchMedia?.('(pointer: coarse)').matches;
+}
+
 /** How a popover takes focus and handles keys. @internal */
 export interface PopoverFocusOptions {
   readonly role: 'menu' | 'dialog';
   /** A dialog panel opened from the keyboard takes focus at its first control. */
   readonly focusFirst: boolean;
-  /** A dialog with a field to type in: its field takes focus for every user. */
+  /** A dialog with a field to type in: its field takes focus unless passive. */
   readonly field?: boolean;
   /**
    * A panel that takes no focus when it opens (the link popup's reading mode): the keys stay
@@ -253,6 +268,8 @@ export function listenPopoverDismiss(options: {
   readonly anchor: HTMLElement | null;
   /** Whether focus has been inside the popover. */
   readonly focusInside: () => boolean;
+  /** Refit a mounted panel when the on-screen keyboard changes the visible area. */
+  readonly onViewportChange?: () => void;
   readonly onClose: () => void;
 }): () => void {
   const { anchor, panel } = options;
@@ -300,6 +317,12 @@ export function listenPopoverDismiss(options: {
   // The document that holds the popover (an editor can live in another frame).
   const doc = ownDocument(anchor ?? panel());
   const stopAway = listenAway(panel, options.onClose, doc);
+  const viewport = doc.defaultView?.visualViewport;
+  const move = options.onViewportChange;
+  if (move) {
+    viewport?.addEventListener('resize', move);
+    viewport?.addEventListener('scroll', move);
+  }
   doc.addEventListener('mousedown', down);
   // The slide surface prevents the default of a press on a handle, and then no `mousedown`
   // follows: the pointer press closes the popover as well.
@@ -308,6 +331,10 @@ export function listenPopoverDismiss(options: {
   doc.addEventListener('focusin', focus);
   return () => {
     OPEN_POPOVERS.splice(OPEN_POPOVERS.indexOf(token), 1);
+    if (move) {
+      viewport?.removeEventListener('resize', move);
+      viewport?.removeEventListener('scroll', move);
+    }
     stopAway();
     doc.removeEventListener('mousedown', down);
     doc.removeEventListener('pointerdown', down);

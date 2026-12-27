@@ -181,3 +181,18 @@ test('a tall popover placed twice still scrolls: the first cap does not hide its
   anchor.remove();
   panel.remove();
 });
+
+test('visual viewport offsets and clipping use the same client coordinates', () => {
+  const view = new GlobalWindow({ width: 1000, height: 800 });
+  const doc = view.document as unknown as Document;
+  Object.defineProperty(view, 'visualViewport', {
+    value: { offsetLeft: 30, offsetTop: 80, width: 350, height: 360 },
+  });
+  const el = host(0, 0, 1, doc.body);
+  const place = (_: FixedSize, area: FixedView) => ({ left: 0, top: 0, maxHeight: area.height });
+  expect(placeInFixedFrame(el, SIZE, place)).toEqual({ left: 30, top: 80, maxHeight: 360 });
+  el.style.transform = 'translateY(0)';
+  el.style.overflow = 'hidden';
+  el.getBoundingClientRect = () => box(10, 120, 500, 500);
+  expect(placeInFixedFrame(el, SIZE, place)).toEqual({ left: 30, top: 120, maxHeight: 320 });
+});

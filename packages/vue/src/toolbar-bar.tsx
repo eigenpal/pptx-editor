@@ -24,6 +24,7 @@ import {
   formatSelectionHasLineEnds,
   formatTargetKey,
   observeToolbarFit,
+  isTouchPopoverClick,
   toolbarCollapsedIds,
 } from '@pptx-editor.dev/core/editor';
 import { Icon, Popover, keepFocus } from './chrome.tsx';
@@ -98,6 +99,7 @@ export const PresetToolbar = defineComponent({
     const memory = createToolbarFitMemory();
     const collapsed = shallowRef<readonly string[]>([]);
     const open = ref(false);
+    const touchOpen = ref(false);
     const roving = useRovingToolbar(root);
 
     let stopObserving: (() => void) | null = null;
@@ -200,11 +202,15 @@ export const PresetToolbar = defineComponent({
                 data-active={open.value ? '' : undefined}
                 aria-controls={open.value ? panelId : undefined}
                 onMousedown={keepFocus}
-                onClick={() => (open.value = !open.value)}
+                onClick={(event: MouseEvent) => {
+                  touchOpen.value = isTouchPopoverClick(event);
+                  open.value = !open.value;
+                }}
                 onKeydown={(event: KeyboardEvent) => {
                   // As DOCX Editor's More button: ArrowDown opens the panel at its first control.
                   if (event.key !== 'ArrowDown') return;
                   event.preventDefault();
+                  touchOpen.value = false;
                   open.value = true;
                 }}
               >
@@ -214,6 +220,7 @@ export const PresetToolbar = defineComponent({
                 <Popover
                   id={panelId}
                   anchor={more.value}
+                  passive={touchOpen.value}
                   align="end"
                   role="dialog"
                   focusFirst

@@ -244,7 +244,7 @@ export interface PopoverProps {
   focusFirst?: boolean;
   /**
    * A dialog with a field to type in (the font search): its field takes focus when it opens,
-   * for pointer and keyboard users alike.
+   * unless the panel is passive.
    */
   field?: boolean;
   /** A panel that takes no focus when it opens: the keys stay in the slide text. */
@@ -265,7 +265,7 @@ export interface PopoverProps {
  * the arrow keys, Home, and End move through the rows (by grid rows in a swatch grid), and
  * every row is one `tabIndex=-1` stop. As a `dialog` it holds a form or controls (the font
  * search, the link field, the More card). With `field`, its field takes focus when it opens,
- * for pointer and keyboard users. Otherwise, when the trigger has focus at open (a keyboard
+ * unless the panel is passive. Otherwise, when the trigger has focus at open (a keyboard
  * user), focus moves to the first row or control; after a pointer open the panel itself takes
  * focus (core's `focusPopoverOnOpen`), so typing and the arrow keys reach the popover, not the
  * slide text. Escape returns focus to the trigger. Another close gives focus back to where it
@@ -321,9 +321,12 @@ export function Popover({
         panel: () => ref.current,
         anchor,
         focusInside: () => focusInside.current,
+        onViewportChange: () => {
+          if (anchor) setPos(positionPopover(ref.current, anchor, align, anchorRect));
+        },
         onClose: () => onCloseRef.current(),
       }),
-    [anchor]
+    [anchor, align, anchorRect]
   );
   // The menu inherits tokens from the nearest editor scope by rendering inside it.
   const scope = popoverScope(anchor);

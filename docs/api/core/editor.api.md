@@ -3988,6 +3988,9 @@ export function isToolbarBarSlot(slot: string, options?: {
 }): boolean;
 
 // @internal
+export function isTouchPopoverClick(event: MouseEvent): boolean;
+
+// @internal
 export function keepCurrentSlideInView(list: HTMLElement | null, item: string): () => void;
 
 // @internal
@@ -4142,6 +4145,7 @@ export function listenPopoverDismiss(options: {
     readonly panel: () => HTMLElement | null;
     readonly anchor: HTMLElement | null;
     readonly focusInside: () => boolean;
+    readonly onViewportChange?: () => void;
     readonly onClose: () => void;
 }): () => void;
 
