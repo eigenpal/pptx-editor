@@ -915,13 +915,27 @@ export function paintChildren(
 const SEAM = PX / 2;
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
+/**
+ * SVG anchors each positioned glyph at its start edge. Keep the host page from
+ * switching that edge for text that layout positioned from the left.
+ * ECMA-376 Part 1, 21.1.2.2.7 (a:pPr, CT_TextParagraphProperties) defaults rtl to false.
+ * Keep the right-edge anchors in paint-text.ts for runs that layout resolved as RTL
+ * (see ECMA-376 Part 1, 21.1.2.2.8, a:rtl, CT_Boolean).
+ */
+export function slideRoot(doc: Document, layout: SlideLayout): SVGSVGElement {
+  const { width, height, partName } = layout.slide;
+  const root = doc.createElementNS(SVG_NS, 'svg');
+  root.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  root.setAttribute('preserveAspectRatio', 'none');
+  root.setAttribute('data-slide-part', partName);
+  root.setAttribute('direction', 'ltr');
+  return root;
+}
+
 /** Paint a slide into a new `<svg>` sized by viewBox in EMU. The caller sets CSS size. */
 export function paintSlide(doc: Document, layout: SlideLayout, opts: PaintOptions): SVGSVGElement {
   const { width, height } = layout.slide;
-  const root = doc.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
-  root.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  root.setAttribute('preserveAspectRatio', 'none');
-  root.setAttribute('data-slide-part', layout.slide.partName);
+  const root = slideRoot(doc, layout);
   const defs = new Defs(doc, opts.idPrefix);
   root.appendChild(defs.element);
   const ctx: PaintContext = {

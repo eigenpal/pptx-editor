@@ -72,6 +72,30 @@ test('PDF export: File > Presentation as PDF downloads one page per slide', asyn
   expect(bytes.toString('latin1').match(/\/Type \/Page\b(?!s)/g)).toHaveLength(5);
 });
 
+test('host direction leaves slide and thumbnail glyphs in place', async ({ page }) => {
+  await ready(page);
+  const title = page
+    .locator('.pptx-surface__slide text, .pptx-rail__thumb text')
+    .filter({ hasText: 'PPTX Editor' });
+  await expect(title).toHaveCount(2);
+  // SVG interprets each x coordinate as a start edge. Compare the rendered glyphs,
+  // since the x attributes stay the same even when the browser changes that edge.
+  const positions = await title.evaluateAll((nodes) => {
+    const starts = (dir: string) => {
+      document.documentElement.dir = dir;
+      return nodes.map((node) => {
+        const text = node as SVGTextElement;
+        return Array.from(
+          { length: text.getNumberOfChars() },
+          (_, i) => text.getStartPositionOfChar(i).x
+        );
+      });
+    };
+    return { ltr: starts('ltr'), rtl: starts('rtl') };
+  });
+  expect(positions.rtl).toEqual(positions.ltr);
+});
+
 test('layout: the find bar keeps the slide clear, and a zoomed slide scrolls to every edge', async ({
   page,
 }) => {
