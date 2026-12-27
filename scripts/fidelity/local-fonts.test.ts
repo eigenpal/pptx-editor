@@ -1,12 +1,17 @@
 import { describe, expect, test } from 'bun:test';
-import { join } from 'node:path';
+import { ALL_DEFAULT_FONT_FAMILIES, loadDefaultFonts } from '@docx-editor.dev/fonts';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import {
+  ENGINE_FONTS_DIR,
   FIXTURE_FONTS_DIR,
   MAX_COLLECTION_FACES,
   collectionFace,
   faceOffsets,
   foreignReferenceFonts,
   foreignOurFonts,
+  harnessFontFiles,
   localFonts,
   localFontsIdentity,
   referenceFontsInstalled,
@@ -59,6 +64,16 @@ describe('local fonts', () => {
         new Map([['LiberationSans', 'Liberation Sans']])
       )
     ).toEqual(['ArialMT']);
+  });
+  test('the packaged faces of the harness are exactly the ones the engine loads', async () => {
+    // A packaged face that the engine does not load would hide a system font of that name.
+    const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+    const { sources, failures } = await loadDefaultFonts({ families: ALL_DEFAULT_FONT_FAMILIES });
+    expect(failures).toEqual([]);
+    const listed = harnessFontFiles([]).filter((f) => dirname(f) === ENGINE_FONTS_DIR);
+    expect(listed.map((f) => digest(readFileSync(f))).sort()).toEqual(
+      [...new Set(sources.map((s) => digest(s.bytes)))].sort()
+    );
   });
   test('every fixture rejects fonts outside the open font set', () => {
     expect(
