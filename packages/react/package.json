@@ -9,6 +9,7 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "react-server": "./dist/react-server.js",
       "import": "./dist/index.js"
     },
     "./styles.css": "./src/styles/editor.css",

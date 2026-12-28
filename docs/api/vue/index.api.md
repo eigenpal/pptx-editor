@@ -177,7 +177,7 @@ export { AnchorHighlightOptions }
 
 // @public
 export const BackgroundDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -198,13 +198,34 @@ export const BackgroundDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -232,7 +253,7 @@ export const BackgroundDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -263,13 +284,13 @@ export const BackgroundDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -303,7 +324,7 @@ export { BulletFormatRead }
 
 // @public
 export const BulletsAndNumberingDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -324,13 +345,34 @@ export const BulletsAndNumberingDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -358,7 +400,7 @@ export const BulletsAndNumberingDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -389,13 +431,13 @@ export const BulletsAndNumberingDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -438,7 +480,7 @@ export { ColorMode }
 
 // @public
 export const ColumnsDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -459,13 +501,34 @@ export const ColumnsDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -493,7 +556,7 @@ export const ColumnsDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -524,13 +587,13 @@ export const ColumnsDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -560,7 +623,7 @@ export { composeFontOrigins }
 export { ComputedRefreshChange }
 
 // @public
-export const ContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ContextMenu: vue.DefineComponent<{
     readonly at: {
         readonly type: PropType<ContextMenuPoint>;
         readonly required: true;
@@ -585,7 +648,7 @@ export const ContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly at: {
         readonly type: PropType<ContextMenuPoint>;
         readonly required: true;
@@ -610,11 +673,11 @@ export const ContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly keyboard: boolean;
     readonly owner: HTMLElement | null;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type ContextMenuNamedRows = {
@@ -736,7 +799,7 @@ export { EditorSnapshot }
 
 // @public
 export const EquationDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -757,13 +820,34 @@ export const EquationDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -791,7 +875,7 @@ export const EquationDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -822,13 +906,13 @@ export const EquationDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -853,7 +937,7 @@ export interface EquationDialogFields {
 export type EquationDialogProps = ExtractPublicPropTypes<typeof equationDialogProps>;
 
 // @public
-export const FillControl: vue.DefineComponent<vue.ExtractPropTypes<{
+export const FillControl: vue.DefineComponent<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -862,7 +946,7 @@ export const FillControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -871,7 +955,7 @@ export const FillControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @public
 export type FillControlProps = ExtractPublicPropTypes<typeof slotPartProps$1>;
@@ -893,7 +977,7 @@ export { FontConfigurationFragment }
 
 // @public
 export const FontDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -914,13 +998,34 @@ export const FontDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -948,7 +1053,7 @@ export const FontDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -979,13 +1084,13 @@ export const FontDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -1062,7 +1167,7 @@ export { FontUrlSource }
 export { FORMAT_SECTIONS }
 
 // @public
-export const FormatPanel: vue.DefineComponent<vue.ExtractPropTypes<{
+export const FormatPanel: vue.DefineComponent<{
     sections: {
         type: PropType<readonly FormatSectionId[]>;
         default: undefined;
@@ -1071,7 +1176,7 @@ export const FormatPanel: vue.DefineComponent<vue.ExtractPropTypes<{
         type: StringConstructor;
         default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     sections: {
         type: PropType<readonly FormatSectionId[]>;
         default: undefined;
@@ -1080,26 +1185,26 @@ export const FormatPanel: vue.DefineComponent<vue.ExtractPropTypes<{
         type: StringConstructor;
         default: undefined;
     };
-}>> & Readonly<{}>, {
-    className: string;
+}>>, {
     sections: readonly FormatSectionId[];
-}, SlotsType<Partial<Record<"default" | FormatSectionId, () => VNodeChild>>>, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    className: string;
+}, SlotsType<Partial<Record<"default" | FormatSectionId, () => VNodeChild>>>>;
 
 // @public
 export type FormatPanelProps = ExtractPublicPropTypes<typeof formatPanelProps>;
 
 // @public
-export const FormatSection: vue.DefineComponent<vue.ExtractPropTypes<{
+export const FormatSection: vue.DefineComponent<{
     section: {
         type: PropType<FormatSectionDefinition>;
         required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     section: {
         type: PropType<FormatSectionDefinition>;
         required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 export { FormatSectionDefinition }
 
@@ -1111,7 +1216,7 @@ export type FormatSectionProps = ExtractPublicPropTypes<typeof formatSectionProp
 export { formatSectionsOf }
 
 // @public
-export const GradientDialog: vue.DefineComponent<vue.ExtractPropTypes<{
+export const GradientDialog: vue.DefineComponent<{
     readonly open: {
         readonly type: BooleanConstructor;
         readonly required: true;
@@ -1128,7 +1233,7 @@ export const GradientDialog: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<(gradient: GradientFill) => void>;
         readonly required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly open: {
         readonly type: BooleanConstructor;
         readonly required: true;
@@ -1145,9 +1250,9 @@ export const GradientDialog: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<(gradient: GradientFill) => void>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly initial: GradientFill | null;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type GradientDialogProps = ExtractPublicPropTypes<typeof gradientDialogProps>;
@@ -1163,7 +1268,7 @@ export type HyperLinkActionProps = HyperLinkPartProps;
 export type HyperLinkPartProps = ExtractPublicPropTypes<typeof partProps$2>;
 
 // @public
-export const HyperlinkPopup: vue.DefineComponent<vue.ExtractPropTypes<{
+export const HyperlinkPopup: vue.DefineComponent<{
     readonly anchor: {
         readonly type: PropType<HTMLElement | null>;
         readonly required: true;
@@ -1184,7 +1289,7 @@ export const HyperlinkPopup: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly anchor: {
         readonly type: PropType<HTMLElement | null>;
         readonly required: true;
@@ -1205,10 +1310,10 @@ export const HyperlinkPopup: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
-    readonly className: string;
+}>>, {
     readonly mode: "reading" | "editing";
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    readonly className: string;
+}, {}>;
 
 export { HyperlinkPopupActions }
 
@@ -1225,7 +1330,7 @@ export { HyperlinkPopupState }
 export type HyperLinkProps = ExtractPublicPropTypes<typeof rootProps>;
 
 // @public
-export const Icon: vue.DefineComponent<vue.ExtractPropTypes<{
+export const Icon: vue.DefineComponent<{
     readonly name: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1238,7 +1343,7 @@ export const Icon: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: "pptx-icon";
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly name: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1251,18 +1356,18 @@ export const Icon: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: "pptx-icon";
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly name: string;
     readonly paths: readonly string[] | null;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type IconProps = ExtractPublicPropTypes<typeof iconProps>;
 
 // @public
 export const ImageAltTextDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -1283,13 +1388,34 @@ export const ImageAltTextDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -1317,7 +1443,7 @@ export const ImageAltTextDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -1348,13 +1474,13 @@ export const ImageAltTextDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -1382,7 +1508,7 @@ export type ImageAltTextDialogProps = ExtractPublicPropTypes<typeof imageAltText
 
 // @public
 export const ImagePropertiesDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -1403,13 +1529,34 @@ export const ImagePropertiesDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -1437,7 +1584,7 @@ export const ImagePropertiesDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -1468,13 +1615,13 @@ export const ImagePropertiesDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -1511,7 +1658,7 @@ export { isFontResolver }
 export function keepFocus(e: MouseEvent): void;
 
 // @internal
-export const LayoutControl: vue.DefineComponent<vue.ExtractPropTypes<{
+export const LayoutControl: vue.DefineComponent<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -1520,9 +1667,9 @@ export const LayoutControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null)[], {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null)[], unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -1531,13 +1678,13 @@ export const LayoutControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @internal
 export type LayoutControlProps = ExtractPublicPropTypes<typeof slotPartProps>;
 
 // @public
-export const LayoutGallery: vue.DefineComponent<vue.ExtractPropTypes<{
+export const LayoutGallery: vue.DefineComponent<{
     readonly value: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1558,9 +1705,9 @@ export const LayoutGallery: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     change: (_layoutId: string) => true;
-}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly value: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1581,21 +1728,21 @@ export const LayoutGallery: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{
+}>> & {
     onChange?: ((_layoutId: string) => any) | undefined;
-}>, {
-    readonly className: string;
+}, {
     readonly disabled: boolean;
+    readonly className: string;
     readonly value: string;
     readonly disabledReason: string | null;
     readonly layouts: readonly SlideLayoutSummary[];
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type LayoutGalleryProps = ExtractPublicPropTypes<typeof layoutGalleryProps>;
 
 // @public
-export const LineGlyph: vue.DefineComponent<vue.ExtractPropTypes<{
+export const LineGlyph: vue.DefineComponent<{
     readonly value: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -1604,7 +1751,7 @@ export const LineGlyph: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly value: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -1613,15 +1760,15 @@ export const LineGlyph: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly start: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type LineGlyphProps = ExtractPublicPropTypes<typeof lineGlyphProps>;
 
 // @public
-export const LineMenuControl: vue.DefineComponent<vue.ExtractPropTypes<{
+export const LineMenuControl: vue.DefineComponent<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -1630,9 +1777,9 @@ export const LineMenuControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null)[] | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null)[] | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -1641,7 +1788,7 @@ export const LineMenuControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @public
 export type LineMenuControlProps = ExtractPublicPropTypes<typeof slotPartProps$1>;
@@ -1665,7 +1812,7 @@ export { MarkedFontResolver }
 export { MAX_RESOLVER_FAMILIES }
 
 // @public
-export const MenuEntry: DefineComponent<vue.ExtractPropTypes<{
+export const MenuEntry: DefineComponent<{
     readonly label: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1698,7 +1845,7 @@ export const MenuEntry: DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeMenuId | (string & {})>;
         readonly required: true;
     };
-}>, () => null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly label: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1731,7 +1878,7 @@ export const MenuEntry: DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeMenuId | (string & {})>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly preset: boolean;
     readonly label: string;
@@ -1739,15 +1886,15 @@ export const MenuEntry: DefineComponent<vue.ExtractPropTypes<{
     readonly icon: string | VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
-    readonly after: (string & {}) | ChromeMenuId;
     readonly labelKey: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    readonly after: (string & {}) | ChromeMenuId;
+}, {}>;
 
 // @public
 export type MenuEntryProps = ExtractPublicPropTypes<typeof menuEntryProps>;
 
 // @public
-export const MenuGroup: DefineComponent<vue.ExtractPropTypes<{
+export const MenuGroup: DefineComponent<{
     readonly label: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1764,7 +1911,7 @@ export const MenuGroup: DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly label: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -1781,18 +1928,18 @@ export const MenuGroup: DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly label: string;
     readonly hidden: boolean;
     readonly labelKey: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type MenuGroupProps = ExtractPublicPropTypes<typeof menuGroupProps>;
 
 // @internal
-export const MenuItem: vue.DefineComponent<vue.ExtractPropTypes<{
+export const MenuItem: vue.DefineComponent<{
     readonly onSelect: {
         readonly type: PropType<() => void>;
         readonly required: true;
@@ -1825,7 +1972,7 @@ export const MenuItem: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly onSelect: {
         readonly type: PropType<() => void>;
         readonly required: true;
@@ -1858,15 +2005,15 @@ export const MenuItem: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
-    readonly title: string;
+}>>, {
     readonly disabled: boolean;
-    readonly option: boolean;
+    readonly title: string;
     readonly description: string;
-    readonly checkbox: boolean;
     readonly checked: boolean;
+    readonly checkbox: boolean;
     readonly reason: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    readonly option: boolean;
+}, {}>;
 
 // @internal
 export type MenuItemProps = ExtractPublicPropTypes<typeof menuItemProps>;
@@ -1923,10 +2070,10 @@ export type MenuRowPartProps = ExtractPublicPropTypes<typeof menuRowPartProps>;
 export type MenuRowProps = ExtractPublicPropTypes<typeof menuRowProps>;
 
 // @public
-export const MenuSeparator: DefineComponent<{}, () => JSX.Element, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+export const MenuSeparator: DefineComponent<{}, () => JSX.Element, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{}>>, {}, {}>;
 
 // @public
-export const MenuSlotItem: DefineComponent<vue.ExtractPropTypes<{
+export const MenuSlotItem: DefineComponent<{
     readonly slotId: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -1959,7 +2106,7 @@ export const MenuSlotItem: DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slotId: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -1992,7 +2139,7 @@ export const MenuSlotItem: DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly value: string;
     readonly hidden: boolean;
@@ -2002,7 +2149,7 @@ export const MenuSlotItem: DefineComponent<vue.ExtractPropTypes<{
     readonly labelKey: string;
     readonly shortcutKey: string;
     readonly direct: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type MenuSlotItemProps = ExtractPublicPropTypes<typeof menuSlotItemProps>;
@@ -2014,7 +2161,7 @@ export const MenuSubmenu: DefineComponent<typeof menuSubmenuProps, () => (JSX.El
 export type MenuSubmenuProps = ExtractPublicPropTypes<typeof menuSubmenuProps>;
 
 // @public
-export const MenuTableGrid: vue.DefineComponent<vue.ExtractPropTypes<{
+export const MenuTableGrid: vue.DefineComponent<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly default: "table.insert";
@@ -2037,7 +2184,7 @@ export const MenuTableGrid: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly default: "table.insert";
@@ -2060,12 +2207,12 @@ export const MenuTableGrid: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly label: string;
     readonly slot: ChromeSlotId;
     readonly autoFocus: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type MenuTableGridProps = ExtractPublicPropTypes<typeof menuTableGridProps>;
@@ -2073,7 +2220,7 @@ export type MenuTableGridProps = ExtractPublicPropTypes<typeof menuTableGridProp
 export { NavigateToChangeOptions }
 
 // @internal
-export const NewSlideControl: vue.DefineComponent<vue.ExtractPropTypes<{
+export const NewSlideControl: vue.DefineComponent<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -2082,7 +2229,7 @@ export const NewSlideControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -2091,7 +2238,7 @@ export const NewSlideControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @internal
 export type NewSlideControlProps = ExtractPublicPropTypes<typeof slotPartProps>;
@@ -2108,7 +2255,7 @@ export interface OpenFailureContext {
 
 // @public
 export const PageSetupDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -2137,15 +2284,44 @@ export const PageSetupDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly theme: {
+            readonly type: PropType<"light" | "dark">;
+            readonly default: "light";
+        };
+        readonly onThemeChange: {
+            readonly type: PropType<(theme: "light" | "dark") => void>;
+            readonly default: undefined;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
         readonly theme: "light" | "dark";
         readonly onThemeChange: (theme: "light" | "dark") => void;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -2181,7 +2357,7 @@ export const PageSetupDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -2222,15 +2398,15 @@ export const PageSetupDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
     readonly theme: "light" | "dark";
     readonly onThemeChange: (theme: "light" | "dark") => void;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -2262,7 +2438,7 @@ export { PaneRequest }
 
 // @public
 export const ParagraphDialog: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly required: true;
@@ -2283,13 +2459,34 @@ export const ParagraphDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly required: true;
+        };
+        readonly onClose: {
+            readonly type: PropType<() => void>;
+            readonly required: true;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -2317,7 +2514,7 @@ export const ParagraphDialog: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -2348,13 +2545,13 @@ export const ParagraphDialog: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
     Header: vue.DefineComponent<DialogPartProps>;
     Title: vue.DefineComponent<DialogPartProps>;
     Body: vue.DefineComponent<DialogPartProps>;
@@ -2380,7 +2577,7 @@ export { ParagraphFormatCommand }
 export { ParagraphFormatRead }
 
 // @public
-export const PatternDialog: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PatternDialog: vue.DefineComponent<{
     readonly open: {
         readonly type: BooleanConstructor;
         readonly required: true;
@@ -2401,7 +2598,7 @@ export const PatternDialog: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<(pattern: PatternFill) => void>;
         readonly required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly open: {
         readonly type: BooleanConstructor;
         readonly required: true;
@@ -2422,10 +2619,10 @@ export const PatternDialog: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<(pattern: PatternFill) => void>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {
-    readonly base: string;
+}>>, {
     readonly initial: PatternFill | null;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    readonly base: string;
+}, {}>;
 
 // @public
 export type PatternDialogProps = ExtractPublicPropTypes<typeof patternDialogProps>;
@@ -2435,7 +2632,7 @@ export { PatternFill }
 export { PatternPreset }
 
 // @internal
-export const Popover: vue.DefineComponent<vue.ExtractPropTypes<{
+export const Popover: vue.DefineComponent<{
     readonly anchor: {
         readonly type: PropType<HTMLElement | null>;
         readonly default: null;
@@ -2480,7 +2677,7 @@ export const Popover: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<PopoverAnchorRect | null>;
         readonly default: null;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly anchor: {
         readonly type: PropType<HTMLElement | null>;
         readonly default: null;
@@ -2525,25 +2722,25 @@ export const Popover: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<PopoverAnchorRect | null>;
         readonly default: null;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
-    readonly label: string;
     readonly anchor: HTMLElement | null;
+    readonly label: string;
     readonly role: "menu" | "dialog";
     readonly align: "end" | "start";
-    readonly field: boolean;
     readonly id: string;
+    readonly field: boolean;
     readonly focusFirst: boolean;
     readonly passive: boolean;
     readonly anchorRect: PopoverAnchorRect | null;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @internal
 export type PopoverProps = ExtractPublicPropTypes<typeof popoverProps>;
 
 // @public
 export const PptxEditor: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly document: {
             readonly type: PropType<Uint8Array>;
             readonly default: undefined;
@@ -2624,25 +2821,110 @@ export const PptxEditor: {
             readonly type: PropType<boolean | NotesPaneProps>;
             readonly default: true;
         };
-    }>> & Readonly<{
+    }>> & {
         onReady?: ((_editor: PptxEditorInstance) => any) | undefined;
         onChange?: ((_editor: PptxEditorInstance) => any) | undefined;
         onFontError?: ((_error: EditorFontError) => any) | undefined;
-    }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         ready: (_editor: PptxEditorInstance) => true;
         change: (_editor: PptxEditorInstance) => true;
         fontError: (_error: EditorFontError) => true;
-    }, vue.PublicProps, {
-        readonly document: Uint8Array<ArrayBufferLike>;
-        readonly mode: EditorMode;
-        readonly locale: LocaleCatalog;
+    }, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly document: {
+            readonly type: PropType<Uint8Array>;
+            readonly default: undefined;
+        };
+        readonly mode: {
+            readonly type: PropType<EditorMode>;
+            readonly default: "edit";
+        };
+        readonly locale: {
+            readonly type: PropType<LocaleCatalog>;
+            readonly default: undefined;
+        };
+        readonly fontFamilies: {
+            readonly type: PropType<readonly string[]>;
+            readonly default: undefined;
+        };
+        readonly modules: {
+            readonly type: PropType<readonly EditorModule[]>;
+            readonly default: undefined;
+        };
+        readonly autoCorrect: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly defaultZoom: {
+            readonly type: PropType<number | "fit">;
+            readonly default: undefined;
+        };
+        readonly fitScale: {
+            readonly type: NumberConstructor;
+            readonly default: 1;
+        };
+        readonly readClipboardDrawing: {
+            readonly type: PropType<ClipboardDrawingReader>;
+            readonly default: undefined;
+        };
+        readonly author: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly popups: {
+            readonly type: PropType<PptxEditorPopups>;
+            readonly default: undefined;
+        };
+        readonly colorMode: {
+            readonly type: PropType<ColorMode>;
+            readonly default: undefined;
+        };
+        readonly fonts: {
+            readonly type: PropType<EditorFontsOption>;
+            readonly default: undefined;
+        };
+        readonly openFailure: {
+            readonly type: PropType<boolean | PptxEditorOpenFailureProps>;
+            readonly default: true;
+        };
+        readonly toolbar: {
+            readonly type: PropType<boolean | ToolbarProps>;
+            readonly default: true;
+        };
+        readonly menu: {
+            readonly type: PropType<boolean | MenuProps>;
+            readonly default: false;
+        };
+        readonly contextMenu: {
+            readonly type: PropType<boolean | PptxEditorContextMenuProps>;
+            readonly default: true;
+        };
+        readonly hyperlinkPopup: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly slideRail: {
+            readonly type: PropType<boolean | SlideRailProps>;
+            readonly default: true;
+        };
+        readonly notesPane: {
+            readonly type: PropType<boolean | NotesPaneProps>;
+            readonly default: true;
+        };
+    }>> & {
+        onReady?: ((_editor: PptxEditorInstance) => any) | undefined;
+        onChange?: ((_editor: PptxEditorInstance) => any) | undefined;
+        onFontError?: ((_error: EditorFontError) => any) | undefined;
+    }, {
         readonly menu: boolean | MenuProps;
         readonly contextMenu: boolean | PptxEditorContextMenuProps;
+        readonly mode: EditorMode;
         readonly toolbar: boolean | ToolbarProps;
         readonly fonts: EditorFontsOption;
         readonly openFailure: boolean | PptxEditorOpenFailureProps;
+        readonly document: Uint8Array<ArrayBufferLike>;
+        readonly locale: LocaleCatalog;
         readonly fontFamilies: readonly string[];
         readonly modules: readonly EditorModule[];
         readonly autoCorrect: boolean;
@@ -2658,7 +2940,7 @@ export const PptxEditor: {
     }, true, {}, SlotsType<{
         default?: () => VNodeChild;
         openFailureActions?: (context: OpenFailureContext) => VNodeChild;
-    }>, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }>, {
         P: {};
         B: {};
         D: {};
@@ -2746,21 +3028,21 @@ export const PptxEditor: {
             readonly type: PropType<boolean | NotesPaneProps>;
             readonly default: true;
         };
-    }>> & Readonly<{
+    }>> & {
         onReady?: ((_editor: PptxEditorInstance) => any) | undefined;
         onChange?: ((_editor: PptxEditorInstance) => any) | undefined;
         onFontError?: ((_error: EditorFontError) => any) | undefined;
-    }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>, {}, {}, {}, {
-        readonly document: Uint8Array<ArrayBufferLike>;
-        readonly mode: EditorMode;
-        readonly locale: LocaleCatalog;
         readonly menu: boolean | MenuProps;
         readonly contextMenu: boolean | PptxEditorContextMenuProps;
+        readonly mode: EditorMode;
         readonly toolbar: boolean | ToolbarProps;
         readonly fonts: EditorFontsOption;
         readonly openFailure: boolean | PptxEditorOpenFailureProps;
+        readonly document: Uint8Array<ArrayBufferLike>;
+        readonly locale: LocaleCatalog;
         readonly fontFamilies: readonly string[];
         readonly modules: readonly EditorModule[];
         readonly autoCorrect: boolean;
@@ -2858,25 +3140,25 @@ export const PptxEditor: {
         readonly type: PropType<boolean | NotesPaneProps>;
         readonly default: true;
     };
-}>> & Readonly<{
+}>> & {
     onReady?: ((_editor: PptxEditorInstance) => any) | undefined;
     onChange?: ((_editor: PptxEditorInstance) => any) | undefined;
     onFontError?: ((_error: EditorFontError) => any) | undefined;
-}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     ready: (_editor: PptxEditorInstance) => true;
     change: (_editor: PptxEditorInstance) => true;
     fontError: (_error: EditorFontError) => true;
 }, string, {
-    readonly document: Uint8Array<ArrayBufferLike>;
-    readonly mode: EditorMode;
-    readonly locale: LocaleCatalog;
     readonly menu: boolean | MenuProps;
     readonly contextMenu: boolean | PptxEditorContextMenuProps;
+    readonly mode: EditorMode;
     readonly toolbar: boolean | ToolbarProps;
     readonly fonts: EditorFontsOption;
     readonly openFailure: boolean | PptxEditorOpenFailureProps;
+    readonly document: Uint8Array<ArrayBufferLike>;
+    readonly locale: LocaleCatalog;
     readonly fontFamilies: readonly string[];
     readonly modules: readonly EditorModule[];
     readonly autoCorrect: boolean;
@@ -2892,8 +3174,8 @@ export const PptxEditor: {
 }, {}, string, SlotsType<{
     default?: () => VNodeChild;
     openFailureActions?: (context: OpenFailureContext) => VNodeChild;
-}>, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-    Root: vue.DefineComponent<vue.ExtractPropTypes<{
+}>> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    Root: vue.DefineComponent<{
         readonly document: {
             readonly type: PropType<Uint8Array>;
             readonly default: undefined;
@@ -2946,15 +3228,15 @@ export const PptxEditor: {
             readonly type: PropType<ColorMode>;
             readonly default: undefined;
         };
-    }>, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>[] | undefined)[], {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }>[] | undefined)[], unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         ready: (_editor: PptxEditorInstance) => true;
         change: (_editor: PptxEditorInstance) => true;
         fontError: (_error: EditorFontError) => true;
-    }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly document: {
             readonly type: PropType<Uint8Array>;
             readonly default: undefined;
@@ -3007,15 +3289,15 @@ export const PptxEditor: {
             readonly type: PropType<ColorMode>;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         onReady?: ((_editor: PptxEditorInstance) => any) | undefined;
         onChange?: ((_editor: PptxEditorInstance) => any) | undefined;
         onFontError?: ((_error: EditorFontError) => any) | undefined;
-    }>, {
-        readonly document: Uint8Array<ArrayBufferLike>;
+    }, {
         readonly mode: EditorMode;
-        readonly locale: LocaleCatalog;
         readonly fonts: EditorFontsOption;
+        readonly document: Uint8Array<ArrayBufferLike>;
+        readonly locale: LocaleCatalog;
         readonly fontFamilies: readonly string[];
         readonly modules: readonly EditorModule[];
         readonly autoCorrect: boolean;
@@ -3025,8 +3307,8 @@ export const PptxEditor: {
         readonly author: string;
         readonly popups: PptxEditorPopups;
         readonly colorMode: ColorMode;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Viewport: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Viewport: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -3035,9 +3317,9 @@ export const PptxEditor: {
             readonly type: PropType<string | false>;
             readonly default: undefined;
         };
-    }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -3046,25 +3328,25 @@ export const PptxEditor: {
             readonly type: PropType<string | false>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly label: string | false;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Content: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Content: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => VNodeChild[], {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => VNodeChild[], unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }, {}>;
     Toolbar: PptxEditorToolbarNamespace;
-    ToolbarControl: vue.DefineComponent<vue.ExtractPropTypes<{
+    ToolbarControl: vue.DefineComponent<{
         readonly group: {
             readonly type: StringConstructor;
             readonly required: true;
@@ -3073,7 +3355,7 @@ export const PptxEditor: {
             readonly type: PropType<_pptx_editor_dev_core_editor.ChromeControl>;
             readonly required: true;
         };
-    }>, () => vue.VNode, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue.VNode, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly group: {
             readonly type: StringConstructor;
             readonly required: true;
@@ -3082,9 +3364,9 @@ export const PptxEditor: {
             readonly type: PropType<_pptx_editor_dev_core_editor.ChromeControl>;
             readonly required: true;
         };
-    }>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }>>, {}, {}>;
     SlideRail: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly toggle: {
                 readonly type: BooleanConstructor;
                 readonly default: undefined;
@@ -3121,11 +3403,50 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{
+        }>> & {
             "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
             'update:open': (_open: boolean) => true;
-        }, vue.PublicProps, {
+        }, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly toggle: {
+                readonly type: BooleanConstructor;
+                readonly default: undefined;
+            };
+            readonly orientation: {
+                readonly type: PropType<_pptx_editor_dev_core_editor.SlideRailOrientation>;
+                readonly default: undefined;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly t: {
+                readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
+                readonly default: undefined;
+            };
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly default: undefined;
+            };
+            readonly defaultOpen: {
+                readonly type: BooleanConstructor;
+                readonly default: undefined;
+            };
+            readonly paneWidth: {
+                readonly type: NumberConstructor;
+                readonly default: undefined;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>> & {
+            "onUpdate:open"?: ((_open: boolean) => any) | undefined;
+        }, {
             readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly className: string;
             readonly style: vue.CSSProperties;
@@ -3135,7 +3456,7 @@ export const PptxEditor: {
             readonly open: boolean;
             readonly defaultOpen: boolean;
             readonly paneWidth: number;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -3179,9 +3500,9 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{
+        }>> & {
             "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, {
+        }, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, {
             readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly className: string;
             readonly style: vue.CSSProperties;
@@ -3232,9 +3553,9 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         'update:open': (_open: boolean) => true;
     }, string, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
@@ -3246,8 +3567,8 @@ export const PptxEditor: {
         readonly open: boolean;
         readonly defaultOpen: boolean;
         readonly paneWidth: number;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-        AddSlide: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+        AddSlide: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3264,7 +3585,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3281,15 +3602,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        ChooseLayout: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        ChooseLayout: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3306,7 +3627,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3323,15 +3644,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Duplicate: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Duplicate: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3348,7 +3669,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3365,15 +3686,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        MoveEarlier: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        MoveEarlier: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3390,7 +3711,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3407,15 +3728,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        MoveLater: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        MoveLater: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3432,7 +3753,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3449,15 +3770,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Delete: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Delete: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3474,7 +3795,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3491,15 +3812,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Collapse: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Collapse: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3516,7 +3837,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3533,15 +3854,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Expand: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Expand: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3558,7 +3879,7 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3575,15 +3896,15 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Action: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Action: vue.DefineComponent<{
             readonly label: {
                 readonly type: StringConstructor;
                 readonly required: true;
@@ -3612,11 +3933,11 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+        }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
             select: () => true;
-        }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly label: {
                 readonly type: StringConstructor;
                 readonly required: true;
@@ -3645,33 +3966,33 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{
+        }>> & {
             onSelect?: (() => any) | undefined;
-        }>, {
-            readonly className: string;
+        }, {
             readonly disabled: boolean;
+            readonly className: string;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
             readonly active: boolean | undefined;
             readonly disabledReason: string;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+        }, {}>;
     };
-    SlideSorter: vue.DefineComponent<vue.ExtractPropTypes<{
+    SlideSorter: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    NotesPane: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    NotesPane: vue.DefineComponent<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly default: undefined;
@@ -3692,9 +4013,9 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         'update:open': (_open: boolean) => true;
-    }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly open: {
             readonly type: BooleanConstructor;
             readonly default: undefined;
@@ -3715,29 +4036,29 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-    }>, {
+    }, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly open: boolean;
         readonly defaultOpen: boolean;
         readonly showFormatButtons: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    ZoomPill: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    ZoomPill: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    SidePanel: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    SidePanel: vue.DefineComponent<{
         readonly paneWidth: {
             readonly type: NumberConstructor;
             readonly default: undefined;
@@ -3758,10 +4079,10 @@ export const PptxEditor: {
             readonly type: PropType<_pptx_editor_dev_core_editor.SidePanelTab>;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         tabChange: (_tab: _pptx_editor_dev_core_editor.SidePanelTab) => true;
         'update:tab': (_tab: _pptx_editor_dev_core_editor.SidePanelTab) => true;
-    }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly paneWidth: {
             readonly type: NumberConstructor;
             readonly default: undefined;
@@ -3782,10 +4103,10 @@ export const PptxEditor: {
             readonly type: PropType<_pptx_editor_dev_core_editor.SidePanelTab>;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         onTabChange?: ((_tab: "comments" | "diagram" | "format" | "chart" | "animations" | "selection") => any) | undefined;
         "onUpdate:tab"?: ((_tab: "comments" | "diagram" | "format" | "chart" | "animations" | "selection") => any) | undefined;
-    }>, {
+    }, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly paneWidth: number;
@@ -3798,23 +4119,23 @@ export const PptxEditor: {
         chart?: (() => VNodeChild) | undefined;
         animations?: (() => VNodeChild) | undefined;
         selection?: (() => VNodeChild) | undefined;
-    }>, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    SelectionPane: vue.DefineComponent<vue.ExtractPropTypes<{
+    }>>;
+    SelectionPane: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    FontNotice: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    FontNotice: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -3823,7 +4144,7 @@ export const PptxEditor: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -3832,11 +4153,11 @@ export const PptxEditor: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    EditNotice: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    EditNotice: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -3845,7 +4166,7 @@ export const PptxEditor: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -3854,11 +4175,11 @@ export const PptxEditor: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    OpenFailure: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    OpenFailure: vue.DefineComponent<{
         readonly t: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
@@ -3899,9 +4220,9 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         dismiss: (_failure: _pptx_editor_dev_core_contracts.DocumentOpenFailure) => true;
-    }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly t: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
@@ -3942,9 +4263,9 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         onDismiss?: ((_failure: _pptx_editor_dev_core_contracts.DocumentOpenFailure) => any) | undefined;
-    }>, {
+    }, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly title: string;
         readonly message: VNodeChild | ((failure: _pptx_editor_dev_core_contracts.DocumentOpenFailure) => VNodeChild);
@@ -3958,9 +4279,9 @@ export const PptxEditor: {
     }, SlotsType<{
         actions?: (context: OpenFailureContext) => VNodeChild;
         message?: (context: OpenFailureContext) => VNodeChild;
-    }>, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }>>;
     Loading: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly when: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -3977,14 +4298,31 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly when: {
+                readonly type: BooleanConstructor;
+                readonly default: false;
+            };
+            readonly overlay: {
+                readonly type: BooleanConstructor;
+                readonly default: false;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly when: boolean;
             readonly overlay: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4008,7 +4346,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4036,32 +4374,32 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly when: boolean;
         readonly overlay: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-        Spinner: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+        Spinner: vue.DefineComponent<{
             readonly className: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly className: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+        }, {}>;
     };
     PageSetupDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4090,15 +4428,44 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly theme: {
+                readonly type: PropType<"light" | "dark">;
+                readonly default: "light";
+            };
+            readonly onThemeChange: {
+                readonly type: PropType<(theme: "light" | "dark") => void>;
+                readonly default: undefined;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
             readonly theme: "light" | "dark";
             readonly onThemeChange: (theme: "light" | "dark") => void;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4134,7 +4501,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4175,15 +4542,15 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
         readonly theme: "light" | "dark";
         readonly onThemeChange: (theme: "light" | "dark") => void;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4196,7 +4563,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     BackgroundDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4217,13 +4584,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4251,7 +4639,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4282,13 +4670,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4302,7 +4690,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     ImageAltTextDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4323,13 +4711,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4357,7 +4766,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4388,13 +4797,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4407,7 +4816,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     ImagePropertiesDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4428,13 +4837,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4462,7 +4892,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4493,13 +4923,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4512,7 +4942,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     EquationDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4533,13 +4963,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4567,7 +5018,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4598,13 +5049,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4617,7 +5068,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     ParagraphDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4638,13 +5089,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4672,7 +5144,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4703,13 +5175,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4722,7 +5194,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     FontDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4743,13 +5215,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4777,7 +5270,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4808,13 +5301,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4827,7 +5320,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     BulletsAndNumberingDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4848,13 +5341,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4882,7 +5396,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -4913,13 +5427,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -4932,7 +5446,7 @@ export const PptxEditor: {
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
     ColumnsDialog: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly open: {
                 readonly type: BooleanConstructor;
                 readonly required: true;
@@ -4953,13 +5467,34 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly open: {
+                readonly type: BooleanConstructor;
+                readonly required: true;
+            };
+            readonly onClose: {
+                readonly type: PropType<() => void>;
+                readonly required: true;
+            };
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly style: {
+                readonly type: PropType<vue.CSSProperties>;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly className: string;
             readonly style: vue.CSSProperties;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -4987,7 +5522,7 @@ export const PptxEditor: {
                 readonly type: PropType<vue.CSSProperties>;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }> | null, {}, {}, {}, {
             readonly className: string;
@@ -5018,13 +5553,13 @@ export const PptxEditor: {
             readonly type: PropType<vue.CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly className: string;
         readonly style: vue.CSSProperties;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
         Header: vue.DefineComponent<DialogPartProps>;
         Title: vue.DefineComponent<DialogPartProps>;
         Body: vue.DefineComponent<DialogPartProps>;
@@ -5036,8 +5571,8 @@ export const PptxEditor: {
         Apply: vue.DefineComponent<DialogPartProps>;
         Cancel: vue.DefineComponent<DialogPartProps>;
     };
-    Slideshow: vue.DefineComponent<{}, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    FindBar: vue.DefineComponent<vue.ExtractPropTypes<{
+    Slideshow: vue.DefineComponent<{}, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{}>>, {}, {}>;
+    FindBar: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5046,7 +5581,7 @@ export const PptxEditor: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | VNodeChild[] | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | VNodeChild[] | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5055,14 +5590,14 @@ export const PptxEditor: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }, {}>;
     Menu: MenuNamespace;
     ContextMenu: ContextMenuNamespace;
     Ribbon: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly preset: {
                 readonly type: BooleanConstructor;
                 readonly default: true;
@@ -5083,21 +5618,45 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{
+        }>> & {
             onTabChange?: ((_tab: string) => any) | undefined;
             "onUpdate:tab"?: ((_tab: string) => any) | undefined;
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+        }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
             'update:tab': (_tab: string) => true;
             tabChange: (_tab: string) => true;
-        }, vue.PublicProps, {
+        }, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly tab: {
+                readonly type: PropType<_pptx_editor_dev_core_editor.RibbonTabId | (string & {})>;
+                readonly default: undefined;
+            };
+            readonly defaultTab: {
+                readonly type: PropType<_pptx_editor_dev_core_editor.RibbonTabId | (string & {})>;
+                readonly default: "home";
+            };
+            readonly overflow: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+        }>> & {
+            onTabChange?: ((_tab: string) => any) | undefined;
+            "onUpdate:tab"?: ((_tab: string) => any) | undefined;
+        }, {
             readonly className: string;
             readonly preset: boolean;
             readonly overflow: boolean;
             readonly tab: (string & {}) | _pptx_editor_dev_core_editor.RibbonTabId;
             readonly defaultTab: (string & {}) | _pptx_editor_dev_core_editor.RibbonTabId;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -5125,10 +5684,10 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{
+        }>> & {
             onTabChange?: ((_tab: string) => any) | undefined;
             "onUpdate:tab"?: ((_tab: string) => any) | undefined;
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>, {}, {}, {}, {
             readonly className: string;
@@ -5161,12 +5720,12 @@ export const PptxEditor: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         onTabChange?: ((_tab: string) => any) | undefined;
         "onUpdate:tab"?: ((_tab: string) => any) | undefined;
-    }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         'update:tab': (_tab: string) => true;
         tabChange: (_tab: string) => true;
     }, string, {
@@ -5175,8 +5734,8 @@ export const PptxEditor: {
         readonly overflow: boolean;
         readonly tab: (string & {}) | _pptx_editor_dev_core_editor.RibbonTabId;
         readonly defaultTab: (string & {}) | _pptx_editor_dev_core_editor.RibbonTabId;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-        Tab: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+        Tab: vue.DefineComponent<{
             readonly id: {
                 readonly type: PropType<_pptx_editor_dev_core_editor.RibbonTabId | (string & {})>;
                 readonly required: true;
@@ -5201,7 +5760,7 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>, () => null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, () => null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly id: {
                 readonly type: PropType<_pptx_editor_dev_core_editor.RibbonTabId | (string & {})>;
                 readonly required: true;
@@ -5226,16 +5785,16 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly label: string;
             readonly hidden: boolean;
-            readonly after: (string & {}) | _pptx_editor_dev_core_editor.RibbonTabId;
             readonly labelKey: string;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+            readonly after: (string & {}) | _pptx_editor_dev_core_editor.RibbonTabId;
+        }, {}>;
     };
     StatusBar: {
-        new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+        new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
             readonly preset: {
                 readonly type: BooleanConstructor;
                 readonly default: true;
@@ -5248,13 +5807,26 @@ export const PptxEditor: {
                 readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+        }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+            readonly preset: {
+                readonly type: BooleanConstructor;
+                readonly default: true;
+            };
+            readonly className: {
+                readonly type: StringConstructor;
+                readonly default: undefined;
+            };
+            readonly t: {
+                readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
+                readonly default: undefined;
+            };
+        }>>, {
             readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly className: string;
             readonly preset: boolean;
-        }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+        }, true, {}, {}, {
             P: {};
             B: {};
             D: {};
@@ -5274,7 +5846,7 @@ export const PptxEditor: {
                 readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>, {}, {}, {}, {
             readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
@@ -5297,14 +5869,14 @@ export const PptxEditor: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly className: string;
         readonly preset: boolean;
-    }, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-        SlideNumber: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+        SlideNumber: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -5313,9 +5885,9 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -5324,11 +5896,11 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Notes: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Notes: vue.DefineComponent<{
             readonly icon: {
                 readonly type: PropType<vue.VNode>;
                 readonly default: undefined;
@@ -5345,9 +5917,9 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly icon: {
                 readonly type: PropType<vue.VNode>;
                 readonly default: undefined;
@@ -5364,15 +5936,15 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Views: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Views: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -5381,9 +5953,9 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -5392,11 +5964,11 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Zoom: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Zoom: vue.DefineComponent<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -5405,9 +5977,9 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly hidden: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
@@ -5416,11 +5988,11 @@ export const PptxEditor: {
                 readonly type: StringConstructor;
                 readonly default: undefined;
             };
-        }>> & Readonly<{}>, {
+        }>>, {
             readonly className: string;
             readonly hidden: boolean;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-        Action: vue.DefineComponent<vue.ExtractPropTypes<{
+        }, {}>;
+        Action: vue.DefineComponent<{
             readonly label: {
                 readonly type: StringConstructor;
                 readonly required: true;
@@ -5449,11 +6021,11 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+        }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
-        }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+        }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
             select: () => true;
-        }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+        }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
             readonly label: {
                 readonly type: StringConstructor;
                 readonly required: true;
@@ -5482,35 +6054,35 @@ export const PptxEditor: {
                 readonly type: BooleanConstructor;
                 readonly default: false;
             };
-        }>> & Readonly<{
+        }>> & {
             onSelect?: (() => any) | undefined;
-        }>, {
-            readonly className: string;
+        }, {
             readonly disabled: boolean;
+            readonly className: string;
             readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
                 [key: string]: any;
             }>;
             readonly asChild: boolean;
             readonly active: boolean | undefined;
             readonly disabledReason: string;
-        }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+        }, {}>;
     };
 };
 
 // @public
-export const PptxEditorContent: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorContent: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue.VNodeChild[], {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue.VNodeChild[], unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type PptxEditorContentProps = ExtractPublicPropTypes<typeof pptxEditorContentProps>;
@@ -5531,7 +6103,7 @@ export interface PptxEditorDialogSessionProps {
 }
 
 // @public
-export const PptxEditorEditNotice: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorEditNotice: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -5540,7 +6112,7 @@ export const PptxEditorEditNotice: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -5549,15 +6121,15 @@ export const PptxEditorEditNotice: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 export { PptxEditorEvents }
 
 // @public
-export const PptxEditorFindBar: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorFindBar: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -5566,7 +6138,7 @@ export const PptxEditorFindBar: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element | vue.VNodeChild[] | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | vue.VNodeChild[] | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -5575,13 +6147,13 @@ export const PptxEditorFindBar: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const PptxEditorFontNotice: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorFontNotice: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -5590,7 +6162,7 @@ export const PptxEditorFontNotice: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -5599,14 +6171,14 @@ export const PptxEditorFontNotice: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export const PptxEditorHyperLink: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly preset: {
             readonly type: BooleanConstructor;
             readonly default: true;
@@ -5623,14 +6195,31 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>[] | vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }>[] | vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly asChild: {
+            readonly type: BooleanConstructor;
+            readonly default: false;
+        };
+        readonly hidden: {
+            readonly type: BooleanConstructor;
+            readonly default: false;
+        };
+    }>>, {
         readonly className: string;
         readonly preset: boolean;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -5654,7 +6243,7 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>[] | vue_jsx_runtime.JSX.Element | null, {}, {}, {}, {
         readonly className: string;
@@ -5682,15 +6271,15 @@ export const PptxEditorHyperLink: {
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>[] | vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}>[] | vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly preset: boolean;
     readonly hidden: boolean;
     readonly asChild: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-    Url: vue.DefineComponent<vue.ExtractPropTypes<{
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    Url: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5703,9 +6292,9 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5718,12 +6307,12 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Copy: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Copy: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5736,9 +6325,9 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5751,12 +6340,12 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Edit: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Edit: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5769,9 +6358,9 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5784,12 +6373,12 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Unlink: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Unlink: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5802,9 +6391,9 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5817,12 +6406,12 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Fields: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Fields: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5835,7 +6424,7 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5848,12 +6437,12 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Error: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Error: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5866,7 +6455,7 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5879,12 +6468,12 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Apply: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Apply: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5897,9 +6486,9 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5912,12 +6501,12 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Cancel: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Cancel: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5930,9 +6519,9 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
@@ -5945,11 +6534,11 @@ export const PptxEditorHyperLink: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }, {}>;
 };
 
 export { PptxEditorInstance }
@@ -5959,7 +6548,7 @@ export const pptxEditorKey: InjectionKey<ShallowRef<PptxEditorInstance | null>>;
 
 // @public
 export const PptxEditorLoading: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly when: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -5976,14 +6565,31 @@ export const PptxEditorLoading: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly when: {
+            readonly type: BooleanConstructor;
+            readonly default: false;
+        };
+        readonly overlay: {
+            readonly type: BooleanConstructor;
+            readonly default: false;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly className: string;
         readonly style: CSSProperties;
         readonly when: boolean;
         readonly overlay: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -6007,7 +6613,7 @@ export const PptxEditorLoading: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null, {}, {}, {}, {
         readonly className: string;
@@ -6035,53 +6641,53 @@ export const PptxEditorLoading: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly when: boolean;
     readonly overlay: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-    Spinner: vue.DefineComponent<vue.ExtractPropTypes<{
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    Spinner: vue.DefineComponent<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly className: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }, {}>;
 };
 
 // @public
-export const PptxEditorLoadingSpinner: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorLoadingSpinner: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export const PptxEditorMenu: MenuNamespace;
 
 // @public
-export const PptxEditorNotesPane: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorNotesPane: vue.DefineComponent<{
     readonly open: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -6102,9 +6708,9 @@ export const PptxEditorNotesPane: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     'update:open': (_open: boolean) => true;
-}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly open: {
         readonly type: BooleanConstructor;
         readonly default: undefined;
@@ -6125,18 +6731,18 @@ export const PptxEditorNotesPane: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{
+}>> & {
     "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-}>, {
+}, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly open: boolean;
     readonly defaultOpen: boolean;
     readonly showFormatButtons: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const PptxEditorOpenFailure: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorOpenFailure: vue.DefineComponent<{
     readonly t: {
         readonly type: () => ChromeTranslate;
         readonly default: undefined;
@@ -6177,9 +6783,9 @@ export const PptxEditorOpenFailure: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     dismiss: (_failure: DocumentOpenFailure) => true;
-}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly t: {
         readonly type: () => ChromeTranslate;
         readonly default: undefined;
@@ -6220,9 +6826,9 @@ export const PptxEditorOpenFailure: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{
+}>> & {
     onDismiss?: ((_failure: DocumentOpenFailure) => any) | undefined;
-}>, {
+}, {
     readonly t: ChromeTranslate;
     readonly title: string;
     readonly message: VNodeChild | ((failure: DocumentOpenFailure) => VNodeChild);
@@ -6236,7 +6842,7 @@ export const PptxEditorOpenFailure: vue.DefineComponent<vue.ExtractPropTypes<{
 }, SlotsType<{
     actions?: (context: OpenFailureContext) => VNodeChild;
     message?: (context: OpenFailureContext) => VNodeChild;
-}>, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>;
 
 // @public
 export type PptxEditorOpenFailureProps = ExtractPublicPropTypes<typeof openFailureProps> & {
@@ -6279,7 +6885,7 @@ export interface PptxEditorRef {
 
 // @public
 export const PptxEditorRibbon: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly preset: {
             readonly type: BooleanConstructor;
             readonly default: true;
@@ -6300,21 +6906,45 @@ export const PptxEditorRibbon: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         onTabChange?: ((_tab: string) => any) | undefined;
         "onUpdate:tab"?: ((_tab: string) => any) | undefined;
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         'update:tab': (_tab: string) => true;
         tabChange: (_tab: string) => true;
-    }, vue.PublicProps, {
+    }, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly tab: {
+            readonly type: PropType<RibbonTabId | (string & {})>;
+            readonly default: undefined;
+        };
+        readonly defaultTab: {
+            readonly type: PropType<RibbonTabId | (string & {})>;
+            readonly default: "home";
+        };
+        readonly overflow: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+    }>> & {
+        onTabChange?: ((_tab: string) => any) | undefined;
+        "onUpdate:tab"?: ((_tab: string) => any) | undefined;
+    }, {
         readonly className: string;
         readonly preset: boolean;
         readonly overflow: boolean;
         readonly tab: (string & {}) | RibbonTabId;
         readonly defaultTab: (string & {}) | RibbonTabId;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -6342,10 +6972,10 @@ export const PptxEditorRibbon: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         onTabChange?: ((_tab: string) => any) | undefined;
         "onUpdate:tab"?: ((_tab: string) => any) | undefined;
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>, {}, {}, {}, {
         readonly className: string;
@@ -6378,12 +7008,12 @@ export const PptxEditorRibbon: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{
+}>> & {
     onTabChange?: ((_tab: string) => any) | undefined;
     "onUpdate:tab"?: ((_tab: string) => any) | undefined;
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     'update:tab': (_tab: string) => true;
     tabChange: (_tab: string) => true;
 }, string, {
@@ -6392,8 +7022,8 @@ export const PptxEditorRibbon: {
     readonly overflow: boolean;
     readonly tab: (string & {}) | RibbonTabId;
     readonly defaultTab: (string & {}) | RibbonTabId;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-    Tab: vue.DefineComponent<vue.ExtractPropTypes<{
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    Tab: vue.DefineComponent<{
         readonly id: {
             readonly type: PropType<RibbonTabId | (string & {})>;
             readonly required: true;
@@ -6418,7 +7048,7 @@ export const PptxEditorRibbon: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly id: {
             readonly type: PropType<RibbonTabId | (string & {})>;
             readonly required: true;
@@ -6443,17 +7073,17 @@ export const PptxEditorRibbon: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly label: string;
         readonly hidden: boolean;
-        readonly after: (string & {}) | RibbonTabId;
         readonly labelKey: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+        readonly after: (string & {}) | RibbonTabId;
+    }, {}>;
 };
 
 // @public
-export const PptxEditorRoot: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorRoot: vue.DefineComponent<{
     readonly document: {
         readonly type: PropType<Uint8Array>;
         readonly default: undefined;
@@ -6506,15 +7136,15 @@ export const PptxEditorRoot: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ColorMode>;
         readonly default: undefined;
     };
-}>, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
 }> | vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>[] | undefined)[], {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}>[] | undefined)[], unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     ready: (_editor: PptxEditorInstance) => true;
     change: (_editor: PptxEditorInstance) => true;
     fontError: (_error: EditorFontError) => true;
-}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly document: {
         readonly type: PropType<Uint8Array>;
         readonly default: undefined;
@@ -6567,15 +7197,15 @@ export const PptxEditorRoot: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ColorMode>;
         readonly default: undefined;
     };
-}>> & Readonly<{
+}>> & {
     onReady?: ((_editor: PptxEditorInstance) => any) | undefined;
     onChange?: ((_editor: PptxEditorInstance) => any) | undefined;
     onFontError?: ((_error: EditorFontError) => any) | undefined;
-}>, {
-    readonly document: Uint8Array<ArrayBufferLike>;
+}, {
     readonly mode: EditorMode;
-    readonly locale: LocaleCatalog;
     readonly fonts: EditorFontsOption;
+    readonly document: Uint8Array<ArrayBufferLike>;
+    readonly locale: LocaleCatalog;
     readonly fontFamilies: readonly string[];
     readonly modules: readonly EditorModule[];
     readonly autoCorrect: boolean;
@@ -6585,30 +7215,30 @@ export const PptxEditorRoot: vue.DefineComponent<vue.ExtractPropTypes<{
     readonly author: string;
     readonly popups: PptxEditorPopups;
     readonly colorMode: ColorMode;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type PptxEditorRootProps = ExtractPublicPropTypes<typeof pptxEditorRootProps>;
 
 // @public
-export const PptxEditorSelectionPane: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorSelectionPane: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const PptxEditorSidePanel: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorSidePanel: vue.DefineComponent<{
     readonly paneWidth: {
         readonly type: NumberConstructor;
         readonly default: undefined;
@@ -6629,10 +7259,10 @@ export const PptxEditorSidePanel: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<SidePanelTab>;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     tabChange: (_tab: SidePanelTab) => true;
     'update:tab': (_tab: SidePanelTab) => true;
-}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly paneWidth: {
         readonly type: NumberConstructor;
         readonly default: undefined;
@@ -6653,10 +7283,10 @@ export const PptxEditorSidePanel: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<SidePanelTab>;
         readonly default: undefined;
     };
-}>> & Readonly<{
+}>> & {
     onTabChange?: ((_tab: "comments" | "diagram" | "format" | "chart" | "animations" | "selection") => any) | undefined;
     "onUpdate:tab"?: ((_tab: "comments" | "diagram" | "format" | "chart" | "animations" | "selection") => any) | undefined;
-}>, {
+}, {
     readonly className: string;
     readonly style: CSSProperties;
     readonly paneWidth: number;
@@ -6669,11 +7299,11 @@ export const PptxEditorSidePanel: vue.DefineComponent<vue.ExtractPropTypes<{
     chart?: (() => VNodeChild) | undefined;
     animations?: (() => VNodeChild) | undefined;
     selection?: (() => VNodeChild) | undefined;
-}>, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>;
 
 // @public
 export const PptxEditorSlideRail: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly toggle: {
             readonly type: BooleanConstructor;
             readonly default: undefined;
@@ -6710,11 +7340,50 @@ export const PptxEditorSlideRail: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         'update:open': (_open: boolean) => true;
-    }, vue.PublicProps, {
+    }, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly toggle: {
+            readonly type: BooleanConstructor;
+            readonly default: undefined;
+        };
+        readonly orientation: {
+            readonly type: PropType<SlideRailOrientation>;
+            readonly default: undefined;
+        };
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly t: {
+            readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
+            readonly default: undefined;
+        };
+        readonly open: {
+            readonly type: BooleanConstructor;
+            readonly default: undefined;
+        };
+        readonly defaultOpen: {
+            readonly type: BooleanConstructor;
+            readonly default: undefined;
+        };
+        readonly paneWidth: {
+            readonly type: NumberConstructor;
+            readonly default: undefined;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly style: {
+            readonly type: PropType<CSSProperties>;
+            readonly default: undefined;
+        };
+    }>> & {
+        "onUpdate:open"?: ((_open: boolean) => any) | undefined;
+    }, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly className: string;
         readonly style: CSSProperties;
@@ -6724,7 +7393,7 @@ export const PptxEditorSlideRail: {
         readonly open: boolean;
         readonly defaultOpen: boolean;
         readonly paneWidth: number;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -6768,9 +7437,9 @@ export const PptxEditorSlideRail: {
             readonly type: PropType<CSSProperties>;
             readonly default: undefined;
         };
-    }>> & Readonly<{
+    }>> & {
         "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, {
+    }, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly className: string;
         readonly style: CSSProperties;
@@ -6821,9 +7490,9 @@ export const PptxEditorSlideRail: {
         readonly type: PropType<CSSProperties>;
         readonly default: undefined;
     };
-}>> & Readonly<{
+}>> & {
     "onUpdate:open"?: ((_open: boolean) => any) | undefined;
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     'update:open': (_open: boolean) => true;
 }, string, {
     readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
@@ -6835,8 +7504,8 @@ export const PptxEditorSlideRail: {
     readonly open: boolean;
     readonly defaultOpen: boolean;
     readonly paneWidth: number;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-    AddSlide: vue.DefineComponent<vue.ExtractPropTypes<{
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    AddSlide: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6853,7 +7522,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6870,15 +7539,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    ChooseLayout: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    ChooseLayout: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6895,7 +7564,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6912,15 +7581,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Duplicate: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Duplicate: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6937,7 +7606,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6954,15 +7623,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    MoveEarlier: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    MoveEarlier: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6979,7 +7648,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -6996,15 +7665,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    MoveLater: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    MoveLater: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7021,7 +7690,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7038,15 +7707,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Delete: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Delete: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7063,7 +7732,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7080,15 +7749,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Collapse: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Collapse: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7105,7 +7774,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7122,15 +7791,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Expand: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Expand: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7147,7 +7816,7 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7164,15 +7833,15 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Action: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Action: vue.DefineComponent<{
         readonly label: {
             readonly type: StringConstructor;
             readonly required: true;
@@ -7201,11 +7870,11 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         select: () => true;
-    }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly label: {
             readonly type: StringConstructor;
             readonly required: true;
@@ -7234,41 +7903,41 @@ export const PptxEditorSlideRail: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{
+    }>> & {
         onSelect?: (() => any) | undefined;
-    }>, {
-        readonly className: string;
+    }, {
         readonly disabled: boolean;
+        readonly className: string;
         readonly icon: vue.VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
         readonly active: boolean | undefined;
         readonly disabledReason: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }, {}>;
 };
 
 // @public
-export const PptxEditorSlideshow: vue.DefineComponent<{}, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+export const PptxEditorSlideshow: vue.DefineComponent<{}, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{}>>, {}, {}>;
 
 // @public
-export const PptxEditorSlideSorter: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorSlideSorter: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export const PptxEditorStatusBar: {
-    new (...args: any[]): vue.CreateComponentPublicInstanceWithMixins<Readonly<vue.ExtractPropTypes<{
+    new (...args: any[]): vue.CreateComponentPublicInstance<Readonly<vue.ExtractPropTypes<{
         readonly preset: {
             readonly type: BooleanConstructor;
             readonly default: true;
@@ -7281,13 +7950,26 @@ export const PptxEditorStatusBar: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.PublicProps, {
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & Readonly<vue.ExtractPropTypes<{
+        readonly preset: {
+            readonly type: BooleanConstructor;
+            readonly default: true;
+        };
+        readonly className: {
+            readonly type: StringConstructor;
+            readonly default: undefined;
+        };
+        readonly t: {
+            readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
+            readonly default: undefined;
+        };
+    }>>, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly className: string;
         readonly preset: boolean;
-    }, true, {}, {}, vue.GlobalComponents, vue.GlobalDirectives, string, {}, any, vue.ComponentProvideOptions, {
+    }, true, {}, {}, {
         P: {};
         B: {};
         D: {};
@@ -7307,7 +7989,7 @@ export const PptxEditorStatusBar: {
             readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }>>, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>, {}, {}, {}, {
         readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
@@ -7330,14 +8012,14 @@ export const PptxEditorStatusBar: {
         readonly type: () => _pptx_editor_dev_core_editor.ChromeTranslate;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}>>, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, {
     readonly t: _pptx_editor_dev_core_editor.ChromeTranslate;
     readonly className: string;
     readonly preset: boolean;
-}, {}, string, {}, vue.GlobalComponents, vue.GlobalDirectives, string, vue.ComponentProvideOptions> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
-    SlideNumber: vue.DefineComponent<vue.ExtractPropTypes<{
+}, {}, string, {}> & vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps & {
+    SlideNumber: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7346,9 +8028,9 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7357,11 +8039,11 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Notes: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Notes: vue.DefineComponent<{
         readonly icon: {
             readonly type: PropType<VNode>;
             readonly default: undefined;
@@ -7378,9 +8060,9 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly icon: {
             readonly type: PropType<VNode>;
             readonly default: undefined;
@@ -7397,15 +8079,15 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
         readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Views: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Views: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7414,9 +8096,9 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7425,11 +8107,11 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Zoom: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Zoom: vue.DefineComponent<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7438,9 +8120,9 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly hidden: {
             readonly type: BooleanConstructor;
             readonly default: false;
@@ -7449,11 +8131,11 @@ export const PptxEditorStatusBar: {
             readonly type: StringConstructor;
             readonly default: undefined;
         };
-    }>> & Readonly<{}>, {
+    }>>, {
         readonly className: string;
         readonly hidden: boolean;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
-    Action: vue.DefineComponent<vue.ExtractPropTypes<{
+    }, {}>;
+    Action: vue.DefineComponent<{
         readonly label: {
             readonly type: StringConstructor;
             readonly required: true;
@@ -7482,11 +8164,11 @@ export const PptxEditorStatusBar: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>, () => VNode<vue.RendererNode, vue.RendererElement, {
+    }, () => VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
-    }>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+    }>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
         select: () => true;
-    }, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+    }, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
         readonly label: {
             readonly type: StringConstructor;
             readonly required: true;
@@ -7515,18 +8197,18 @@ export const PptxEditorStatusBar: {
             readonly type: BooleanConstructor;
             readonly default: false;
         };
-    }>> & Readonly<{
+    }>> & {
         onSelect?: (() => any) | undefined;
-    }>, {
-        readonly className: string;
+    }, {
         readonly disabled: boolean;
+        readonly className: string;
         readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
             [key: string]: any;
         }>;
         readonly asChild: boolean;
         readonly active: boolean | undefined;
         readonly disabledReason: string;
-    }, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    }, {}>;
 };
 
 // @public
@@ -7541,7 +8223,7 @@ export type PptxEditorToolbarNamespace = typeof ToolbarRoot & NamedParts & {
 };
 
 // @public
-export const PptxEditorViewport: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorViewport: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -7550,9 +8232,9 @@ export const PptxEditorViewport: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<string | false>;
         readonly default: undefined;
     };
-}>, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
@@ -7561,28 +8243,28 @@ export const PptxEditorViewport: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<string | false>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly label: string | false;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type PptxEditorViewportProps = ExtractPublicPropTypes<typeof pptxEditorViewportProps>;
 
 // @public
-export const PptxEditorZoomPill: vue.DefineComponent<vue.ExtractPropTypes<{
+export const PptxEditorZoomPill: vue.DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 export { PptxFontOrigin }
 
@@ -7599,7 +8281,7 @@ export { PptxSource }
 export const pptxTranslationKey: InjectionKey<ShallowRef<Translate>>;
 
 // @public
-export const RailContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
+export const RailContextMenu: vue.DefineComponent<{
     readonly menu: {
         readonly type: PropType<RailMenuState>;
         readonly required: true;
@@ -7616,7 +8298,7 @@ export const RailContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<() => void>;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly menu: {
         readonly type: PropType<RailMenuState>;
         readonly required: true;
@@ -7633,10 +8315,10 @@ export const RailContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<() => void>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly onSectionAdded: (sectionId: string) => void;
     readonly onBackground: () => void;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type RailContextMenuProps = ExtractPublicPropTypes<typeof railContextMenuProps>;
@@ -7712,7 +8394,7 @@ export { ResolvedColorMode }
 export type RibbonProps = ExtractPublicPropTypes<typeof ribbonProps>;
 
 // @public
-export const RibbonTab: vue.DefineComponent<vue.ExtractPropTypes<{
+export const RibbonTab: vue.DefineComponent<{
     readonly id: {
         readonly type: PropType<RibbonTabId | (string & {})>;
         readonly required: true;
@@ -7737,7 +8419,7 @@ export const RibbonTab: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly id: {
         readonly type: PropType<RibbonTabId | (string & {})>;
         readonly required: true;
@@ -7762,13 +8444,13 @@ export const RibbonTab: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly label: string;
     readonly hidden: boolean;
-    readonly after: (string & {}) | RibbonTabId;
     readonly labelKey: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+    readonly after: (string & {}) | RibbonTabId;
+}, {}>;
 
 export { RibbonTabId }
 
@@ -7776,7 +8458,7 @@ export { RibbonTabId }
 export type RibbonTabProps = ExtractPublicPropTypes<typeof ribbonTabProps>;
 
 // @public
-export const SectionContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SectionContextMenu: vue.DefineComponent<{
     readonly section: {
         readonly type: PropType<SlideSection>;
         readonly required: true;
@@ -7797,7 +8479,7 @@ export const SectionContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<() => void>;
         readonly required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly section: {
         readonly type: PropType<SlideSection>;
         readonly required: true;
@@ -7818,7 +8500,7 @@ export const SectionContextMenu: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<() => void>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @public
 export type SectionContextMenuProps = ExtractPublicPropTypes<typeof sectionContextMenuProps>;
@@ -7834,7 +8516,7 @@ export interface SectionMenuState {
 export type SelectionPaneProps = ExtractPublicPropTypes<typeof selectionPaneProps>;
 
 // @public
-export const ShapeGalleryControl: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ShapeGalleryControl: vue.DefineComponent<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -7843,9 +8525,9 @@ export const ShapeGalleryControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
+}, () => (vue.VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null)[], {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null)[], unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slot: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -7854,13 +8536,13 @@ export const ShapeGalleryControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @public
 export type ShapeGalleryControlProps = ExtractPublicPropTypes<typeof slotPartProps$1>;
 
 // @public
-export const ShapeGrid: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ShapeGrid: vue.DefineComponent<{
     readonly presets: {
         readonly type: PropType<readonly string[]>;
         readonly required: true;
@@ -7869,7 +8551,7 @@ export const ShapeGrid: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<(preset: string) => void>;
         readonly required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly presets: {
         readonly type: PropType<readonly string[]>;
         readonly required: true;
@@ -7878,23 +8560,23 @@ export const ShapeGrid: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<(preset: string) => void>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @public
 export type ShapeGridProps = ExtractPublicPropTypes<typeof shapeGridProps>;
 
 // @public
-export const ShapeIcon: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ShapeIcon: vue.DefineComponent<{
     readonly preset: {
         readonly type: StringConstructor;
         readonly required: true;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly preset: {
         readonly type: StringConstructor;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @public
 export type ShapeIconProps = ExtractPublicPropTypes<typeof shapeIconProps>;
@@ -7902,7 +8584,7 @@ export type ShapeIconProps = ExtractPublicPropTypes<typeof shapeIconProps>;
 export { ShapeStyleChoice }
 
 // @public
-export const ShapeStyleGallery: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ShapeStyleGallery: vue.DefineComponent<{
     readonly value: {
         readonly type: PropType<ShapeStyleChoice | ShapeStyleValue | null>;
         readonly default: undefined;
@@ -7915,7 +8597,7 @@ export const ShapeStyleGallery: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => vue_jsx_runtime.JSX.Element, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly value: {
         readonly type: PropType<ShapeStyleChoice | ShapeStyleValue | null>;
         readonly default: undefined;
@@ -7928,10 +8610,10 @@ export const ShapeStyleGallery: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly value: ShapeStyleChoice | "coloredOutline.dk1" | "coloredOutline.accent1" | "coloredOutline.accent2" | "coloredOutline.accent3" | "coloredOutline.accent4" | "coloredOutline.accent5" | "coloredOutline.accent6" | "coloredFill.dk1" | "coloredFill.accent1" | "coloredFill.accent2" | "coloredFill.accent3" | "coloredFill.accent4" | "coloredFill.accent5" | "coloredFill.accent6" | "lightOutline.dk1" | "lightOutline.accent1" | "lightOutline.accent2" | "lightOutline.accent3" | "lightOutline.accent4" | "lightOutline.accent5" | "lightOutline.accent6" | "subtleEffect.dk1" | "subtleEffect.accent1" | "subtleEffect.accent2" | "subtleEffect.accent3" | "subtleEffect.accent4" | "subtleEffect.accent5" | "subtleEffect.accent6" | "moderateEffect.dk1" | "moderateEffect.accent1" | "moderateEffect.accent2" | "moderateEffect.accent3" | "moderateEffect.accent4" | "moderateEffect.accent5" | "moderateEffect.accent6" | "intenseEffect.dk1" | "intenseEffect.accent1" | "intenseEffect.accent2" | "intenseEffect.accent3" | "intenseEffect.accent4" | "intenseEffect.accent5" | "intenseEffect.accent6" | null;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type ShapeStyleGalleryProps = ExtractPublicPropTypes<typeof shapeStyleGalleryProps>;
@@ -7948,7 +8630,7 @@ export { SlideBackground }
 export { SlideLayoutSummary }
 
 // @public
-export const SlideRailAddSlide: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailAddSlide: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -7965,7 +8647,7 @@ export const SlideRailAddSlide: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -7982,17 +8664,17 @@ export const SlideRailAddSlide: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const SlideRailChooseLayout: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailChooseLayout: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8009,7 +8691,7 @@ export const SlideRailChooseLayout: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8026,17 +8708,17 @@ export const SlideRailChooseLayout: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const SlideRailCollapse: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailCollapse: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8053,7 +8735,7 @@ export const SlideRailCollapse: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8070,17 +8752,17 @@ export const SlideRailCollapse: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const SlideRailDelete: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailDelete: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8097,7 +8779,7 @@ export const SlideRailDelete: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8114,17 +8796,17 @@ export const SlideRailDelete: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const SlideRailDuplicate: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailDuplicate: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8141,7 +8823,7 @@ export const SlideRailDuplicate: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8158,17 +8840,17 @@ export const SlideRailDuplicate: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const SlideRailExpand: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailExpand: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8185,7 +8867,7 @@ export const SlideRailExpand: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8202,17 +8884,17 @@ export const SlideRailExpand: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const SlideRailMoveEarlier: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailMoveEarlier: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8229,7 +8911,7 @@ export const SlideRailMoveEarlier: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8246,17 +8928,17 @@ export const SlideRailMoveEarlier: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const SlideRailMoveLater: vue.DefineComponent<vue.ExtractPropTypes<{
+export const SlideRailMoveLater: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8273,7 +8955,7 @@ export const SlideRailMoveLater: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => vue_jsx_runtime.JSX.Element | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => vue_jsx_runtime.JSX.Element | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8290,14 +8972,14 @@ export const SlideRailMoveLater: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 export { SlideRailOrientation }
 
@@ -8315,7 +8997,7 @@ export { SlideshowController }
 export type SlideSorterProps = ExtractPublicPropTypes<typeof slideSorterProps>;
 
 // @public
-export const StatusBarNotes: vue.DefineComponent<vue.ExtractPropTypes<{
+export const StatusBarNotes: vue.DefineComponent<{
     readonly icon: {
         readonly type: PropType<VNode>;
         readonly default: undefined;
@@ -8332,9 +9014,9 @@ export const StatusBarNotes: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly icon: {
         readonly type: PropType<VNode>;
         readonly default: undefined;
@@ -8351,14 +9033,14 @@ export const StatusBarNotes: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type StatusBarNotesProps = ExtractPublicPropTypes<typeof notesPartProps>;
@@ -8370,7 +9052,7 @@ export type StatusBarPartProps = ExtractPublicPropTypes<typeof partProps>;
 export type StatusBarProps = ExtractPublicPropTypes<typeof statusBarProps>;
 
 // @public
-export const StatusBarSlideNumber: vue.DefineComponent<vue.ExtractPropTypes<{
+export const StatusBarSlideNumber: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8379,9 +9061,9 @@ export const StatusBarSlideNumber: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8390,13 +9072,13 @@ export const StatusBarSlideNumber: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const StatusBarViews: vue.DefineComponent<vue.ExtractPropTypes<{
+export const StatusBarViews: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8405,9 +9087,9 @@ export const StatusBarViews: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8416,13 +9098,13 @@ export const StatusBarViews: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const StatusBarZoom: vue.DefineComponent<vue.ExtractPropTypes<{
+export const StatusBarZoom: vue.DefineComponent<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8431,9 +9113,9 @@ export const StatusBarZoom: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly hidden: {
         readonly type: BooleanConstructor;
         readonly default: false;
@@ -8442,13 +9124,13 @@ export const StatusBarZoom: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
-export const ToolbarAction: DefineComponent<vue.ExtractPropTypes<{
+export const ToolbarAction: DefineComponent<{
     readonly label: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -8477,11 +9159,11 @@ export const ToolbarAction: DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {
     select: () => true;
-}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly label: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -8510,18 +9192,18 @@ export const ToolbarAction: DefineComponent<vue.ExtractPropTypes<{
         readonly type: BooleanConstructor;
         readonly default: false;
     };
-}>> & Readonly<{
+}>> & {
     onSelect?: (() => any) | undefined;
-}>, {
-    readonly className: string;
+}, {
     readonly disabled: boolean;
+    readonly className: string;
     readonly icon: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }>;
     readonly asChild: boolean;
     readonly active: boolean | undefined;
     readonly disabledReason: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type ToolbarActionProps = ExtractPublicPropTypes<typeof toolbarActionProps>;
@@ -8535,7 +9217,7 @@ export type ToolbarColorSplitComponent = DefineComponent<ToolbarColorSplitProps>
 export type ToolbarColorSplitProps = ExtractPublicPropTypes<typeof toolbarColorSplitProps>;
 
 // @public
-export const ToolbarControl: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ToolbarControl: vue.DefineComponent<{
     readonly group: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -8544,7 +9226,7 @@ export const ToolbarControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>, () => VNode, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}, () => VNode, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly group: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -8553,13 +9235,13 @@ export const ToolbarControl: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<ChromeControl>;
         readonly required: true;
     };
-}>> & Readonly<{}>, {}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}>>, {}, {}>;
 
 // @public
 export type ToolbarControlProps = ExtractPublicPropTypes<typeof toolbarControlProps>;
 
 // @public
-export const ToolbarGroup: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ToolbarGroup: vue.DefineComponent<{
     readonly id: {
         readonly type: PropType<ChromeGroupId | (string & {})>;
         readonly required: true;
@@ -8596,9 +9278,9 @@ export const ToolbarGroup: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<() => VNodeChild>;
         readonly default: undefined;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly id: {
         readonly type: PropType<ChromeGroupId | (string & {})>;
         readonly required: true;
@@ -8635,16 +9317,16 @@ export const ToolbarGroup: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<() => VNodeChild>;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly label: string;
     readonly hidden: boolean;
-    readonly after: (string & {}) | ChromeGroupId;
     readonly labelKey: string;
+    readonly after: (string & {}) | ChromeGroupId;
     readonly priority: number;
     readonly pinned: boolean;
     readonly overflowContent: () => VNodeChild;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type ToolbarGroupProps = ExtractPublicPropTypes<typeof toolbarGroupProps>;
@@ -8661,21 +9343,21 @@ export type ToolbarPartProps = ExtractPublicPropTypes<typeof toolbarPartProps>;
 export type ToolbarProps = ExtractPublicPropTypes<typeof pptxEditorToolbarProps>;
 
 // @public
-export const ToolbarSeparator: DefineComponent<vue.ExtractPropTypes<{
+export const ToolbarSeparator: DefineComponent<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}>, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}>, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly className: {
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type ToolbarSeparatorProps = ExtractPublicPropTypes<typeof toolbarSeparatorProps>;
@@ -8683,7 +9365,7 @@ export type ToolbarSeparatorProps = ExtractPublicPropTypes<typeof toolbarSeparat
 export { ToolbarShownValue }
 
 // @public
-export const ToolbarSlot: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ToolbarSlot: vue.DefineComponent<{
     readonly slotId: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -8704,9 +9386,9 @@ export const ToolbarSlot: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>, () => VNode<vue.RendererNode, vue.RendererElement, {
+}, () => VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null, {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null, unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly slotId: {
         readonly type: PropType<ChromeSlotId>;
         readonly required: true;
@@ -8727,12 +9409,12 @@ export const ToolbarSlot: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: StringConstructor;
         readonly default: undefined;
     };
-}>> & Readonly<{}>, {
+}>>, {
     readonly className: string;
     readonly hidden: boolean;
     readonly icon: VNodeChild;
     readonly asChild: boolean;
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @public
 export type ToolbarSlotPartComponent = DefineComponent<ToolbarSlotPartProps> & {
@@ -8748,7 +9430,7 @@ export type ToolbarSlotProps = ExtractPublicPropTypes<typeof toolbarSlotProps>;
 export { ToolbarValueMap }
 
 // @internal
-export const ToolButton: vue.DefineComponent<vue.ExtractPropTypes<{
+export const ToolButton: vue.DefineComponent<{
     readonly label: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -8805,9 +9487,9 @@ export const ToolButton: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<VNode | null>;
         readonly default: null;
     };
-}>, () => (VNode<vue.RendererNode, vue.RendererElement, {
+}, () => (VNode<vue.RendererNode, vue.RendererElement, {
     [key: string]: any;
-}> | null)[], {}, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.PublicProps, Readonly<vue.ExtractPropTypes<{
+}> | null)[], unknown, {}, {}, vue.ComponentOptionsMixin, vue.ComponentOptionsMixin, {}, string, vue.VNodeProps & vue.AllowedComponentProps & vue.ComponentCustomProps, Readonly<vue.ExtractPropTypes<{
     readonly label: {
         readonly type: StringConstructor;
         readonly required: true;
@@ -8864,23 +9546,23 @@ export const ToolButton: vue.DefineComponent<vue.ExtractPropTypes<{
         readonly type: PropType<VNode | null>;
         readonly default: null;
     };
-}>> & Readonly<{}>, {
-    readonly className: string;
+}>>, {
     readonly disabled: boolean;
-    readonly slot: string;
+    readonly className: string;
     readonly host: VNode<vue.RendererNode, vue.RendererElement, {
         [key: string]: any;
     }> | null;
-    readonly onClick: () => void;
     readonly controls: string;
+    readonly onClick: () => void;
     readonly expanded: boolean;
     readonly icon: string;
     readonly asChild: boolean;
     readonly disabledReason: string | null;
     readonly paths: readonly string[] | null;
     readonly pressed: boolean;
+    readonly slot: string;
     readonly hasPopup: "menu" | "dialog" | "grid";
-}, {}, {}, {}, string, vue.ComponentProvideOptions, true, {}, any>;
+}, {}>;
 
 // @internal
 export type ToolButtonProps = ExtractPublicPropTypes<typeof toolButtonProps>;

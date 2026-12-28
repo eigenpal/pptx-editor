@@ -2,13 +2,17 @@
 //
 // Installs the packages the way a consumer does: from tarballs, into empty projects, with npm
 // resolving what it finds inside them. Ported from docx-editor/scripts/check-consumer-install.mjs
-// at eigenpal/docx-editor@c238bf02 (#2260), sized for PPTX Editor. It checks:
+// at eigenpal/docx-editor@01cffaf2, sized for PPTX Editor. It checks:
 //
 // - A React app (TypeScript, Vite) that imports every public subpath. It type-checks, builds,
 //   emits HarfBuzz's WASM and a stylesheet scoped to the editor, and renders a slide in Chromium.
 //   Bun's bundler builds the same app.
 // - A Vue app (TypeScript, Vite) that type-checks, builds, and renders a slide in Chromium.
-// - A Next.js app that builds with webpack and with Turbopack and renders on the server.
+// - A Next.js app that builds with webpack and with Turbopack and renders on the server, from a
+//   client component and from a server component. Chromium shows the slide of both pages.
+// - The same app on the oldest supported Next.js 16, whose Turbopack parses CSS more strictly.
+// - The oldest supported React and Vue: one copy of each package, a server render, and Vue
+//   declarations that compile with library checks on.
 // - The editor installs without the PDF converter. After the editor apps pass, the React app
 //   installs `pptx-to-pdf` and exports a PDF under Node. `editor-api` loads under Node.
 //
@@ -32,9 +36,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { PACKAGES } from './lib-packages.mjs';
 import { cssScopeErrors } from './check-css-scope.mjs';
+import { availablePort, stopServer } from './consumer-server.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const keep = process.argv.includes('--keep') || process.env.KEEP_CONSUMER_INSTALL_TEMP === '1';
@@ -44,37 +49,59 @@ const packDir = path.join(tempRoot, 'packs');
 const reactDir = path.join(tempRoot, 'react-app');
 const vueDir = path.join(tempRoot, 'vue-app');
 const nextDir = path.join(tempRoot, 'next-app');
+const nextFloorDir = path.join(tempRoot, 'next-floor-app');
 // Pinned so that a new Next.js release cannot fail a release gate unannounced. 16.4.6 is the
 // newest release older than the 7-day install window on 2026-12-01; Turbopack is its default.
 const NEXT_VERSION = '16.4.6';
+// The last 16.0 release. Its Turbopack fails the build on a pseudo-element that it does not know.
+const NEXT_FLOOR_VERSION = '16.0.11';
+// Its types do not declare plain `.css` imports, which TypeScript 6 checks by default. A project
+// from that time has TypeScript 5.
+const NEXT_FLOOR_TYPESCRIPT = '5.9.3';
+const NEXT_ENV = { NEXT_TELEMETRY_DISABLED: '1' };
+const nextBin = (dir) => path.join(dir, 'node_modules/next/dist/bin/next');
+// The floors of the adapters' peer ranges.
+const REACT_FLOOR_VERSION = '18.0.0';
+const VUE_FLOOR_VERSION = '3.5.0';
 // The PDF converter and the packages that only it brings. An editor install has none of them.
 const CONVERTER = '@pptx-editor.dev/pptx-to-pdf';
 const CONVERTER_ONLY = [CONVERTER, 'pdf-lib', 'fontkit'];
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
-function run(command, args, cwd, env) {
-  const spawnOnce = (spawnArgs) =>
-    spawnSync(command, spawnArgs, {
+function spawnOnce(command, args, cwd, env) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
       cwd,
-      encoding: 'utf8',
-      stdio: 'pipe',
       env: { ...process.env, ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
-  let result = spawnOnce(args);
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => (stdout += chunk));
+    child.stderr.setEncoding('utf8').on('data', (chunk) => (stderr += chunk));
+    child.on('error', reject);
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+async function run(command, args, cwd, env) {
+  let result = await spawnOnce(command, args, cwd, env);
   // CI can install from a restored cache. A cached packument older than a dependency's newest
   // release fails with ETARGET, so one retry asks the registry (as DOCX Editor does).
   if (result.status !== 0 && command === 'npm' && args[0] === 'install') {
     console.warn('npm install failed; retrying once with --prefer-online.');
-    result = spawnOnce([...args, '--prefer-online']);
+    result = await spawnOnce(command, [...args, '--prefer-online'], cwd, env);
   }
   if (result.status !== 0) {
-    process.stderr.write(result.stdout ?? '');
-    process.stderr.write(result.stderr ?? '');
+    process.stderr.write(result.stdout);
+    process.stderr.write(result.stderr);
     throw new Error(`${command} ${args.join(' ')} failed with exit code ${result.status}`);
   }
   return result.stdout;
 }
+
+const NPM_INSTALL = ['install', '--no-audit', '--no-fund', '--loglevel=error'];
 
 // The versions that the pending release publishes. CI runs this check before `changeset
 // version`, so stage the version that each pending changeset gives, for the whole fixed group,
@@ -165,8 +192,8 @@ for (const pkg of PACKAGES) {
   manifest.version = versions.get(pkg.name);
   delete manifest.devDependencies;
   writeFileSync(path.join(target, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  const file = run('npm', ['pack', '--silent', '--pack-destination', packDir], target).trim();
-  tarballs.set(pkg.name, path.join(packDir, file.split('\n').pop()));
+  const packed = await run('npm', ['pack', '--silent', '--pack-destination', packDir], target);
+  tarballs.set(pkg.name, path.join(packDir, packed.trim().split('\n').pop()));
 }
 const editorTarballs = Object.fromEntries(
   [...tarballs].filter(([name]) => name !== CONVERTER).map(([name, file]) => [name, `file:${file}`])
@@ -299,38 +326,44 @@ createApp({ render: () => h(PptxEditor, { document: bytes, mode: 'edit' }) }).mo
       path.join(dir, 'public/sample.pptx')
     );
 
-  for (const [label, dir, port] of [
-    ['react', reactDir, 4319],
-    ['vue', vueDir, 4321],
+  for (const [label, dir] of [
+    ['react', reactDir],
+    ['vue', vueDir],
   ]) {
-    run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], dir);
+    await run('npm', NPM_INSTALL, dir);
     assertNoConverter(dir, label, failures);
-    run('npx', ['tsc', '-p', '.'], dir);
-    run('npx', ['vite', 'build', '--logLevel', 'warn'], dir);
+    await run('npx', ['tsc', '-p', '.'], dir);
+    await run('npx', ['vite', 'build', '--logLevel', 'warn'], dir);
     const assets = readdirSync(path.join(dir, 'dist', 'assets'));
     if (!assets.some((name) => name.endsWith('.wasm')))
       failures.push(`${label}: the Vite build emitted no .wasm asset (harfbuzzjs)`);
     checkCss(dir, assets, label, failures);
-    await checkRender(dir, port, label, failures);
+    await checkRender(dir, label, failures);
   }
 
   // Bun: the browser bundle must build. Bun does not emit `new URL(..., import.meta.url)`
   // assets, so a Bun app serves `@pptx-editor.dev/core/harfbuzz.wasm` itself and calls
   // `setHarfBuzzWasmUrl` (README.md); the export must exist for that.
-  const bun = spawnSync(
+  const bun = await spawnOnce(
     'bun',
     ['build', 'src/main.tsx', '--outdir', 'dist-bun', '--target', 'browser', '--splitting'],
-    { cwd: reactDir, encoding: 'utf8' }
+    reactDir
   );
   if (bun.status !== 0) failures.push(`bun build failed: ${bun.stderr.trim().split('\n')[0]}`);
   const wasm = path.join(reactDir, 'node_modules/@pptx-editor.dev/core/dist/harfbuzz.wasm');
   if (!existsSync(wasm)) failures.push('the core package does not ship dist/harfbuzz.wasm');
 
   await checkNext(failures);
+  // These apps are small and independent, so they run at the same time.
+  await Promise.all([
+    checkReactFloor(failures),
+    checkVuePeer(VUE_FLOOR_VERSION, failures),
+    checkVuePeer(dep('vue'), failures),
+  ]);
 
   // Node: `editor-api` loads. Only now the converter installs, after the editor apps built
   // without it. The PDF must embed the packaged substitute fonts and draw the deck's text.
-  run(
+  await run(
     'node',
     [
       '--input-type=module',
@@ -340,11 +373,7 @@ createApp({ render: () => h(PptxEditor, { document: bytes, mode: 'edit' }) }).mo
     ],
     reactDir
   );
-  run(
-    'npm',
-    ['install', '--no-audit', '--no-fund', '--loglevel=error', tarballs.get(CONVERTER)],
-    reactDir
-  );
+  await run('npm', [...NPM_INSTALL, tarballs.get(CONVERTER)], reactDir);
   cpSync(
     path.join(ROOT, 'examples/vite/public/showcase.pptx'),
     path.join(reactDir, 'showcase.pptx')
@@ -373,7 +402,7 @@ console.log(
 );
 `
   );
-  checkNodePdf(JSON.parse(run('node', ['export-pdf.mjs'], reactDir)), failures);
+  checkNodePdf(JSON.parse(await run('node', ['export-pdf.mjs'], reactDir)), failures);
 } finally {
   if (keep) console.log(`Kept ${tempRoot}`);
   else rmSync(tempRoot, { recursive: true, force: true });
@@ -415,13 +444,14 @@ function checkNodePdf(report, out) {
   for (const message of report.fontDiagnostics) out.push(`node pdf: ${message}`);
 }
 
-async function checkRender(dir, port, label, out) {
+async function checkRender(dir, label, out) {
   // Vite's own bin in its own process group. Through `npx`, killing the child on Linux left
   // the Vite server running, and its open stdout pipe kept this script alive until CI's timeout.
   const vite = path.join(dir, 'node_modules/vite/bin/vite.js');
+  const port = String(await availablePort());
   const preview = spawn(
     process.execPath,
-    [vite, 'preview', '--port', String(port), '--strictPort'],
+    [vite, 'preview', '--host', '127.0.0.1', '--port', port, '--strictPort'],
     { cwd: dir, stdio: 'pipe', detached: true }
   );
   try {
@@ -431,38 +461,41 @@ async function checkRender(dir, port, label, out) {
         30_000
       );
       preview.stdout.on('data', (chunk) => {
-        if (String(chunk).includes(String(port))) {
+        if (String(chunk).includes(port)) {
           clearTimeout(timer);
           resolve();
         }
       });
     });
-    const { chromium } = await import('@playwright/test');
-    const browser = await chromium.launch();
-    try {
+    await checkPages([[label, `http://127.0.0.1:${port}/`]], out);
+  } finally {
+    await stopServer(preview);
+  }
+}
+
+// Each page must show slide text in Chromium, with no page error and no console error.
+async function checkPages(pages, out) {
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    for (const [label, url] of pages) {
       const page = await browser.newPage();
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text());
       });
-      await page.goto(`http://localhost:${port}/`);
+      await page.goto(url);
       try {
         await page.waitForSelector('.pptx-editor svg text', { timeout: 30_000 });
       } catch {
         out.push(`${label}: no slide text rendered within 30 s`);
       }
       for (const error of errors) out.push(`${label}: console error: ${error}`);
-    } finally {
-      await browser.close();
+      await page.close();
     }
   } finally {
-    // The negative pid signals the whole group: the server and anything it started.
-    try {
-      process.kill(-preview.pid, 'SIGTERM');
-    } catch {
-      // The group has already exited.
-    }
+    await browser.close();
   }
 }
 
@@ -473,19 +506,91 @@ async function checkRender(dir, port, label, out) {
 // the engine. Build with both bundlers, without the optional addon, then serve the page,
 // because a bundle can build and still fail when the server renders it. `core/output` holds
 // the dynamic `import('emf-converter')` (packages/core/src/output/metafile-png.ts).
+//
+// `/` renders the editor from a client component. `/direct` is a server component: it reads the
+// deck on the server, renders `PptxEditor`, and reads the package's constants. Without the
+// `react-server` entry of the React package, that import evaluates `createContext` in the server
+// module graph, where React does not have it, and the build fails.
 async function checkNext(out) {
-  writeApp(nextDir, {
+  const packages = Object.fromEntries(
+    Object.entries(editorTarballs).filter(([name]) => !name.endsWith('/vue'))
+  );
+  writeNextApp(nextDir, NEXT_VERSION, dep('typescript'), packages);
+  writeNextApp(nextFloorDir, NEXT_FLOOR_VERSION, NEXT_FLOOR_TYPESCRIPT, packages);
+  await Promise.all([run('npm', NPM_INSTALL, nextDir), run('npm', NPM_INSTALL, nextFloorDir)]);
+  assertNoConverter(nextDir, 'next', out);
+  if (existsSync(path.join(nextDir, 'node_modules/@napi-rs/canvas')))
+    out.push('next: @napi-rs/canvas is installed, so the check does not cover its absence');
+
+  for (const dir of [nextDir, nextFloorDir])
+    writeFileSync(
+      path.join(dir, 'app/direct/page.tsx'),
+      await directPage(dir, dir === nextFloorDir)
+    );
+
+  for (const [label, dir, args] of [
+    [`${NEXT_VERSION} webpack`, nextDir, ['--webpack']],
+    // Turbopack builds last in each app, so `next start` serves its output.
+    [`${NEXT_VERSION} turbopack`, nextDir, []],
+    [`${NEXT_FLOOR_VERSION} turbopack`, nextFloorDir, []],
+  ]) {
+    const build = await spawnOnce(
+      process.execPath,
+      [nextBin(dir), 'build', ...args],
+      dir,
+      NEXT_ENV
+    );
+    if (build.status !== 0) {
+      const log = `${build.stdout}${build.stderr}`.trim().split('\n');
+      out.push(`next ${label}: the build failed:\n${log.slice(-25).join('\n')}`);
+    } else if (args.length === 0) await checkNextServer(`next ${label}`, dir, out);
+  }
+}
+
+// The constants come from the installed package, so that a new one joins the check by itself.
+// Next.js 16.0 to 16.3 cannot prerender a page that passes the bytes of a deck to any client
+// component (a detached `ArrayBuffer`), so `perRequest` renders the page on each request.
+async function directPage(dir, perRequest) {
+  const constants = JSON.parse(
+    await run(
+      process.execPath,
+      [
+        '--input-type=module',
+        '--eval',
+        `import * as editor from '@pptx-editor.dev/react';
+        console.log(JSON.stringify(Object.keys(editor).filter((key) => /^[A-Z][A-Z_0-9]*$/.test(key))));`,
+      ],
+      dir
+    )
+  ).join(', ');
+  return `import { readFile } from 'node:fs/promises';
+${perRequest ? "import { connection } from 'next/server';\n" : ''}import { PptxEditor, ${constants} } from '@pptx-editor.dev/react';
+
+export default async function Page() {
+${perRequest ? '  await connection();\n' : ''}  const values = { ${constants} };
+  const document = new Uint8Array(await readFile('public/sample.pptx'));
+  return (
+    <main data-values={JSON.stringify(values)} style={{ height: '100vh' }}>
+      <PptxEditor document={document} mode="edit" />
+    </main>
+  );
+}
+`;
+}
+
+function writeNextApp(dir, version, typescript, packages) {
+  writeApp(dir, {
     'package.json': {
       name: 'pptx-editor-next-consumer',
       private: true,
       dependencies: {
-        ...editorTarballs,
-        next: NEXT_VERSION,
+        ...packages,
+        next: version,
         react: dep('react'),
         'react-dom': dep('react-dom'),
       },
       devDependencies: {
-        typescript: dep('typescript'),
+        typescript,
         '@types/react': dep('@types/react'),
         '@types/react-dom': dep('@types/react-dom'),
         '@types/node': dep('@types/node'),
@@ -521,12 +626,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 `,
     'app/editor.tsx': `'use client';
-import { PptxEditor } from '@pptx-editor.dev/react';
+import { PptxEditor, usePptxSource } from '@pptx-editor.dev/react';
 import * as ProReact from '@pptx-editor.dev/pro/react';
 ${SURFACE_IMPORTS}
 ${surfaceCheck('ProReact')}
 export default function Editor() {
-  return <PptxEditor mode="edit" />;
+  const { document } = usePptxSource('/sample.pptx');
+  return <PptxEditor document={document} mode="edit" />;
 }
 `,
     'app/page.tsx': `import Editor from './editor';
@@ -540,65 +646,146 @@ export default function Page() {
 }
 `,
   });
-  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], nextDir);
-  assertNoConverter(nextDir, 'next', out);
-  if (existsSync(path.join(nextDir, 'node_modules/@napi-rs/canvas')))
-    out.push('next: @napi-rs/canvas is installed, so the check does not cover its absence');
+  mkdirSync(path.join(dir, 'app/direct'));
+  cpSync(path.join(ROOT, 'examples/vite/public/sample.pptx'), path.join(dir, 'public/sample.pptx'));
+}
 
-  const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' };
-  const nextBin = path.join(nextDir, 'node_modules/next/dist/bin/next');
-  for (const [label, args] of [
-    ['webpack', ['build', '--webpack']],
-    // Turbopack builds last, so `next start` serves its output.
-    ['turbopack', ['build']],
-  ]) {
-    const build = spawnSync(process.execPath, [nextBin, ...args], {
-      cwd: nextDir,
-      env,
-      encoding: 'utf8',
-    });
-    if (build.status !== 0) {
-      const log = `${build.stdout}${build.stderr}`.trim().split('\n');
-      out.push(`next ${label}: the build failed:\n${log.slice(-25).join('\n')}`);
-      return;
-    }
-  }
-
-  // The server must answer 200 with the page's own markup; a crash in server rendering answers 500.
-  const server = spawn(process.execPath, [nextBin, 'start', '--port', '4320'], {
-    cwd: nextDir,
-    env,
-    stdio: 'pipe',
-    detached: true,
-  });
+// The server must answer 200 with the editor's own markup; a crash in server rendering answers
+// 500. Then both pages must show the slide in Chromium.
+async function checkNextServer(label, dir, out) {
+  const port = await availablePort();
+  const server = spawn(
+    process.execPath,
+    [nextBin(dir), 'start', '--hostname', '127.0.0.1', '--port', String(port)],
+    { cwd: dir, env: { ...process.env, ...NEXT_ENV }, stdio: 'pipe', detached: true }
+  );
   let log = '';
   server.stdout.on('data', (chunk) => (log += chunk));
   server.stderr.on('data', (chunk) => (log += chunk));
+  const origin = `http://127.0.0.1:${port}`;
+  const problems = [];
   try {
     const deadline = Date.now() + 60_000;
-    let problem = 'next start did not serve the page within 60 s';
-    while (Date.now() < deadline && server.exitCode === null) {
-      let response;
-      try {
-        response = await fetch('http://127.0.0.1:4320/');
-      } catch {
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        continue;
+    let first;
+    while (!first && Date.now() < deadline && server.exitCode === null) {
+      first = await fetch(`${origin}/`).catch(() => undefined);
+      if (!first) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    if (!first) problems.push('did not serve the page within 60 s');
+    else {
+      const routes = [
+        ['/', first, ['data-consumer="next"', 'pptx-toolbar', 'pptx-loading']],
+        [
+          '/direct',
+          await fetch(`${origin}/direct`),
+          ['data-values="{', 'pptx-toolbar', 'pptx-loading'],
+        ],
+      ];
+      for (const [route, response, markup] of routes) {
+        const html = await response.text();
+        if (response.status !== 200) problems.push(`${route} answered ${response.status}`);
+        for (const part of markup)
+          if (!html.includes(part)) problems.push(`${route} has no server-rendered ${part}`);
       }
-      const html = await response.text();
-      if (response.status !== 200) problem = `next start: the page answered ${response.status}`;
-      else if (!html.includes('data-consumer="next"'))
-        problem = 'next start: the page is missing its server-rendered markup';
-      else problem = undefined;
-      break;
     }
-    if (problem) out.push(`${problem}\n${log.trim().split('\n').slice(-25).join('\n')}`);
+    if (problems.length === 0)
+      await checkPages(
+        ['/', '/direct'].map((route) => [`${label} ${route}`, `${origin}${route}`]),
+        out
+      );
   } finally {
-    try {
-      process.kill(-server.pid, 'SIGTERM');
-    } catch {
-      // The group has already exited.
-    }
+    await stopServer(server);
+  }
+  if (problems.length > 0)
+    out.push(`${label}: ${problems.join('; ')}\n${log.trim().split('\n').slice(-25).join('\n')}`);
+}
+
+// An install with the peer at `version`. The one copy of each package proves that no peer range
+// makes npm add a second engine or framework.
+async function installPeer(slug, frameworks, version, adapter, out) {
+  const dir = path.join(tempRoot, slug);
+  const editor = ['core', 'i18n', 'pro', adapter].map((name) => `@pptx-editor.dev/${name}`);
+  writeApp(dir, { 'package.json': { name: slug, private: true, type: 'module' } });
+  await run(
+    'npm',
+    [
+      ...NPM_INSTALL,
+      '--ignore-scripts',
+      ...frameworks.map((name) => `${name}@${version}`),
+      ...editor.map((name) => tarballs.get(name)),
+    ],
+    dir
+  );
+  const installed = Object.keys(readJson(path.join(dir, 'package-lock.json')).packages);
+  for (const name of [...frameworks, ...editor]) {
+    const copies = installed.filter((entry) => entry.endsWith(`node_modules/${name}`)).length;
+    if (copies !== 1) out.push(`${slug}: expected one copy of ${name}, got ${copies}`);
+  }
+  return dir;
+}
+
+// The server render of the oldest React, before any client effect can run.
+async function checkReactFloor(out) {
+  const slug = `react-${REACT_FLOOR_VERSION}`;
+  const dir = await installPeer(slug, ['react', 'react-dom'], REACT_FLOOR_VERSION, 'react', out);
+  const html = await run(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `import { createElement } from 'react';
+      import { renderToString } from 'react-dom/server';
+      import { PptxEditor } from '@pptx-editor.dev/react';
+      import * as pro from '@pptx-editor.dev/pro/react';
+      if (Object.keys(pro).length === 0) throw new Error('pro/react has no exports');
+      console.log(renderToString(createElement(PptxEditor, { mode: 'edit' })));`,
+    ],
+    dir,
+    { NODE_ENV: 'production' }
+  );
+  for (const part of ['pptx-toolbar', 'pptx-loading'])
+    if (!html.includes(part)) out.push(`${slug}: the server render has no ${part}`);
+}
+
+// The Vite app skips library checks. Here the declarations compile with them on, and they must
+// still enforce a prop type: TypeScript turns a declaration that Vue cannot read into `any`.
+async function checkVuePeer(version, out) {
+  const slug = `vue-${version.replace(/[^\d.]/g, '')}${version === VUE_FLOOR_VERSION ? '' : '-latest'}`;
+  const dir = await installPeer(slug, ['vue'], version, 'vue', out);
+  const imports = `import { FontDialog, PptxEditor } from '@pptx-editor.dev/vue';
+import * as pro from '@pptx-editor.dev/pro/vue';
+if (!PptxEditor || !FontDialog || Object.keys(pro).length === 0) throw new Error('Missing Vue export');
+`;
+  const html = await run(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `${imports}
+      import { createSSRApp, h } from 'vue';
+      import { renderToString } from 'vue/server-renderer';
+      console.log(await renderToString(createSSRApp({ render: () => h(PptxEditor, { mode: 'edit' }) })));`,
+    ],
+    dir,
+    { NODE_ENV: 'production' }
+  );
+  for (const part of ['pptx-toolbar', 'pptx-loading'])
+    if (!html.includes(part)) out.push(`${slug}: the server render has no ${part}`);
+  writeApp(dir, {
+    'tsconfig.json': { ...tsconfig({ skipLibCheck: false, types: [] }), include: ['probe.ts'] },
+    'probe.ts': `${imports}
+type Props = InstanceType<typeof FontDialog>['$props'];
+const required = { open: true, onClose: () => {} };
+export const good: Props = { ...required, className: 'font' };
+// @ts-expect-error The declarations must still enforce the prop type.
+export const bad: Props = { ...required, className: 42 };
+`,
+  });
+  const tsc = path.join(ROOT, 'node_modules/typescript/bin/tsc');
+  const types = await spawnOnce(process.execPath, [tsc, '-p', '.', '--pretty', 'false'], dir);
+  if (types.status !== 0) {
+    const errors = types.stdout.split('\n').filter((line) => line.includes('error TS'));
+    out.push(`${slug}: ${errors.length} declaration errors:\n${errors.slice(0, 5).join('\n')}`);
   }
 }
 
@@ -607,5 +794,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `Consumer install (${versions.get('@pptx-editor.dev/core')}): the React and Vue apps type-check, build without the PDF converter, keep the CSS scoped, and render a slide. The Bun bundle builds. The Next.js app builds with webpack and Turbopack and renders on the server. editor-api loads, and the PDF export embeds its fonts under Node.`
+  `Consumer install (${versions.get('@pptx-editor.dev/core')}): the React and Vue apps type-check, build without the PDF converter, keep the CSS scoped, and render a slide. The Bun bundle builds. The Next.js apps build with webpack and Turbopack and render on the server and in Chromium, from client and server components. The oldest supported React and Vue render on the server, and the Vue declarations compile. editor-api loads, and the PDF export embeds its fonts under Node.`
 );

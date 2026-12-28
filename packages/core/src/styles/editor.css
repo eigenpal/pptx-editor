@@ -2392,12 +2392,6 @@
   border-color: var(--doc-border-dark);
   background: var(--doc-surface);
 }
-/* The find bar's match in the notes (`notes-find-highlight.ts`): a CSS custom highlight, so the
-   focus stays in the find field. The selection tint, as a selected match on the slide shows. */
-.pptx-notes__text ::highlight(pptx-find),
-.pptx-notes__text::highlight(pptx-find) {
-  background-color: var(--doc-selection);
-}
 .pptx-notes__text:empty::before {
   content: attr(data-placeholder);
   color: var(--doc-text-muted);

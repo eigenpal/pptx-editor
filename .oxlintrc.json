@@ -90,6 +90,12 @@
       "files": ["packages/*/src/**/*.{ts,tsx}"],
       "rules": { "no-console": ["error", { "allow": ["warn", "error"] }] }
     },
+    // The published code must also run in applications that Turbopack builds. It breaks one loop
+    // shape, which the rule describes.
+    {
+      "files": ["packages/*/src/**/*.{ts,tsx}"],
+      "rules": { "pptx/no-import-after-returning-loop": "error" }
+    },
     // The DOM-free lanes handle file-derived sizes, so they never spread an array into a call.
     {
       "files": [
@@ -109,6 +115,7 @@
         "pptx/no-html-sinks": "off",
         "pptx/no-global-keyframes": "off",
         "pptx/no-varargs-spread": "off",
+        "pptx/no-import-after-returning-loop": "off",
         "typescript/no-explicit-any": "off"
       }
     },

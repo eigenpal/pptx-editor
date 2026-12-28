@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig, type Options } from 'tsup';
+import { vueDeclarationOptions } from '../../scripts/vue-declaration-options.mjs';
 
 // The license header opens every JS and .d.ts file in dist as a legal comment (`/*!`), which minifiers keep.
 const banner = `/*!\n${readFileSync(new URL('./license-header.txt', import.meta.url), 'utf8').trim()}\n*/`;
@@ -45,6 +46,10 @@ export default defineConfig([
     ...shared,
     entry: { vue: 'src/vue/index.ts' },
     tsconfig: 'tsconfig.vue.json',
-    dts: { banner, only: true },
+    dts: {
+      banner,
+      only: true,
+      compilerOptions: vueDeclarationOptions(import.meta.url, 'tsconfig.vue.json'),
+    },
   },
 ]);

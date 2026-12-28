@@ -55,6 +55,8 @@ export const REACT_ONLY = {
   'PptxEditorRoot.tsx': 'The Vue twin is components.ts.',
   'Ribbon.tsx': 'The Vue twin is ribbon.ts.',
   'StatusBar.tsx': 'The Vue twin is status-bar.ts.',
+  'server-values.ts':
+    'The values that a React Server Component can read; Vue has no server components and exports them from index.ts.',
   'sugar-parts.ts':
     'Helpers of the React <PptxEditor> sugar component; the Vue sugar component holds them in index.ts.',
   'toolbar-action.tsx': 'ToolbarAction; Vue holds it in toolbar-parts.ts.',

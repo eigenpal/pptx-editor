@@ -82,7 +82,7 @@ export function App({ deck }: { deck: Uint8Array }) {
 }
 ```
 
-For Next.js, load the editor with `dynamic(..., { ssr: false })`. See [`examples/nextjs`](examples/nextjs).
+In Next.js, import `PptxEditor` directly in an App Router page. See the [Next.js guide](https://pptx-editor.dev/docs/frameworks/nextjs) and [`examples/nextjs`](examples/nextjs).
 
 ## Vue
 

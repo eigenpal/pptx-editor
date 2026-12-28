@@ -87,6 +87,18 @@ describe('check:parity-contract', () => {
     );
   });
 
+  test('a type drift shows for a component that the snapshot prints as a constructor', () => {
+    const input = inputs();
+    expect(input.vueApi).toMatch(/export const FontDialog: \{\r?\n +new /);
+    input.reactApi = input.reactApi.replace(
+      /(export interface FontDialogProps [^}]*?readonly open: )boolean;/,
+      '$1string;'
+    );
+    expect(parityErrors(input)).toContain(
+      'FontDialog (FontDialogProps): paired "open" type drift: React `string`, Vue `boolean`.'
+    );
+  });
+
   test('a Vue emit that the contract does not map fails', () => {
     const input = inputs();
     const rail = shape.PptxEditorSlideRail;
