@@ -1,0 +1,8 @@
+{
+  "impact": "no-impact",
+  "fields": [],
+  "before": "pptx-collaboration:1.8.1.1",
+  "after": "pptx-collaboration:1.8.1.1",
+  "reason": "The color of a find match in the speaker notes moves from the shipped stylesheet to a sheet that the editor adds when it shows a match. The match and its paint are local to each view. Shared operations, room metadata, repair rules, and the canonical document model remain unchanged. In the Pro package, only the build options of the Vue type declarations change.",
+  "tests": ["packages/core/src/editor/__tests__/notes-find-highlight.test.ts"]
+}
