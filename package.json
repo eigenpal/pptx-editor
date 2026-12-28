@@ -111,7 +111,7 @@
     "@changesets/get-release-plan": "5.0.3",
     "@docx-editor.dev/fonts-cjk": "^2.46.0",
     "@happy-dom/global-registrator": "21.0.4",
-    "@microsoft/api-extractor": "^7.61.1",
+    "@microsoft/api-extractor": "^7.61.2",
     "@playwright/test": "^1.66.1",
     "@testing-library/react": "^16.0.0",
     "@types/bun": "1.5.0",
@@ -130,7 +130,7 @@
     "react-dom": "^19.2.0",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vue-declaration-runtime": "npm:@vue/runtime-dom@3.3.13"
   },
   "author": "Eigenpal, Inc.",
