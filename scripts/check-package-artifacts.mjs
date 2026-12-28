@@ -3,6 +3,7 @@
 // (docx-editor/scripts/check-package-artifacts.mjs). Adapted from DOCX Editor at commit adf0e178.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { isBuiltin } from 'node:module';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -53,6 +54,12 @@ for (const packageDir of packageDirs) {
     }
   }
 
+  // What an application has after it installs the package.
+  const installed = new Set([
+    packageJson.name,
+    ...Object.keys(packageJson.dependencies ?? {}),
+    ...Object.keys(packageJson.peerDependencies ?? {}),
+  ]);
   const artifacts = ['dist', 'types'].flatMap((directory) =>
     filesBelow(path.join(packageRoot, directory))
   );
@@ -79,6 +86,20 @@ for (const packageDir of packageDirs) {
         ];
         if (!candidates.some(existsSync)) {
           errors.push(`${path.relative(root, artifact)} references missing declaration ${request}`);
+        }
+      }
+      // `skipLibCheck` hides this one from an application: the types become `any`.
+      const requests = content.matchAll(
+        /^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^.'"][^'"]*)['"]|\bimport\(\s*['"]([^.'"][^'"]*)['"]\s*\)/gm
+      );
+      const names = [...requests].map((match) =>
+        (match[1] ?? match[2]).split('/', (match[1] ?? match[2]).startsWith('@') ? 2 : 1).join('/')
+      );
+      for (const name of new Set(names)) {
+        if (!installed.has(name) && !isBuiltin(name)) {
+          errors.push(
+            `${path.relative(root, artifact)} imports ${name}, which is not a dependency of ${packageJson.name}`
+          );
         }
       }
     }

@@ -573,7 +573,6 @@ export {
   type LayoutGalleryProps,
   type NewSlideControlProps,
 } from './SlideControls.tsx';
-export { gradientCss } from '@pptx-editor.dev/core/editor';
 export * from './dialog-exports.ts';
 export { useParagraphFormat, type UseParagraphFormatReturn } from './useParagraphFormat.ts';
 export { useFontFormat, type UseFontFormatReturn } from './useFontFormat.ts';
@@ -581,14 +580,8 @@ export { useBulletFormat, type UseBulletFormatReturn } from './useBulletFormat.t
 export { useReviewAuthors } from './useReviewAuthors.ts';
 export { useFonts, type FontsInput, type UseFontsReturn } from './useFonts.ts';
 export { useFontFamily, type UseFontFamilyReturn } from './useFontFamily.ts';
-export { EditorFontError } from '@pptx-editor.dev/core/editor';
 // The document refresh API, as DOCX Editor's adapters export it: one engine-owned controller
 // for both adapters (`createDocumentRefresh`), with the `replaceDocument` command types.
-export {
-  createDocumentRefresh,
-  describeRefreshChange,
-  DocumentRefreshError,
-} from '@pptx-editor.dev/core/editor';
 export type {
   ClearRefreshHighlightsOptions,
   ComputedRefreshChange,
@@ -632,28 +625,19 @@ export type {
   FontSourceSubstitution,
 } from '@pptx-editor.dev/core/contracts';
 // The font-composition surface, re-exported so a fonts package and an adapter need no core import.
-export {
-  MAX_RESOLVER_FAMILIES,
-  DEFAULT_FONT,
-  composeFontConfiguration,
-  composeFontOrigins,
-  createFontSource,
-  deferFonts,
-  defineFontResolver,
-  isFontResolver,
-  loadFonts,
-  type FontConfigurationBase,
-  type FontConfigurationFragment,
-  type FontLoadFailure,
-  type FontLoadFailureReason,
-  type FontOrigin,
-  type FontResolutionRequest,
-  type FontResolver,
-  type FontResolverMark,
-  type MarkedFontResolver,
-  type FontUrlSource,
-  type LoadFontsRequest,
-  type LoadFontsResult,
+export type {
+  FontConfigurationBase,
+  FontConfigurationFragment,
+  FontLoadFailure,
+  FontLoadFailureReason,
+  FontOrigin,
+  FontResolutionRequest,
+  FontResolver,
+  FontResolverMark,
+  MarkedFontResolver,
+  FontUrlSource,
+  LoadFontsRequest,
+  LoadFontsResult,
 } from '@pptx-editor.dev/core/editor';
 // The core types of the adapter's props, hooks, and parts, re-exported as DOCX Editor's adapters
 // do, so a host types its handlers with an import from this package only.
@@ -968,10 +952,8 @@ export const PptxEditor = Object.assign(PptxEditorDefault, {
 });
 
 export { FormatPanel, FormatSection } from './FormatPanel.tsx';
-export {
-  type FormatSectionId,
-  type FormatSectionDefinition,
-  FORMAT_SECTIONS,
-  formatSectionsOf,
-} from '@pptx-editor.dev/core/editor';
+export type { FormatSectionId, FormatSectionDefinition } from '@pptx-editor.dev/core/editor';
+// The engine's constants and functions. Export each new one from that file, not from here, so
+// that a React Server Component can use it.
+export * from './server-values.ts';
 export type { FormatPanelProps, FormatSectionProps } from './FormatPanel.tsx';

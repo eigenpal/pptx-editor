@@ -304,10 +304,10 @@ const CONSTRUCTOR_TYPES = {
 
 /**
  * The runtime props of an exported Vue component as the Vue snapshot prints them (the first
- * `ExtractPropTypes<{ … }>` block after `export const <name>`): name → normalized type text, or
- * null for a prop whose runtime type does not carry its TypeScript type (`Object`, `Array`,
- * `Function`, a constructor array). Returns null when the snapshot has no such block, for
- * example for a component typed through a namespace interface.
+ * `DefineComponent<{ … }` or `ExtractPropTypes<{ … }>` block after `export const <name>`):
+ * name → normalized type text, or null for a prop whose runtime type does not carry its
+ * TypeScript type (`Object`, `Array`, `Function`, a constructor array). Returns null when the
+ * snapshot has no such block, for example for a component typed through a namespace interface.
  */
 export function vueRuntimePropTypes(snapshot, name) {
   const lines = snapshot.split(/\r?\n/);
@@ -315,7 +315,7 @@ export function vueRuntimePropTypes(snapshot, name) {
   if (start === -1) return null;
   let open = -1;
   for (let i = start; i < Math.min(lines.length, start + 3); i += 1)
-    if (/ExtractPropTypes<\{$/.test(lines[i])) {
+    if (/(?:ExtractPropTypes|DefineComponent)<\{$/.test(lines[i])) {
       open = i;
       break;
     }

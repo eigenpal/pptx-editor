@@ -32,6 +32,10 @@ updates:
         update-types: ['version-update:semver-patch', 'version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: 'bun-types'
         update-types: ['version-update:semver-patch', 'version-update:semver-minor', 'version-update:semver-major']
+      # The Vue declaration builds read the Vue 3.3 types
+      # (scripts/vue-declaration-options.mjs).
+      - dependency-name: 'vue-declaration-runtime'
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
 

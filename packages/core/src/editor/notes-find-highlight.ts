@@ -9,8 +9,34 @@ import { notesOffsetOf, notesPointAt } from './notes-dom.ts';
 import { notesFieldFocused } from './pane-support.ts';
 import type { PptxEditorInstance } from './pptx-editor-types.ts';
 
-/** The highlight name the editor stylesheet paints (`::highlight(pptx-find)`). */
+/** The highlight name that `HIGHLIGHT_CSS` paints (`::highlight(pptx-find)`). */
 export const NOTES_FIND_HIGHLIGHT = 'pptx-find';
+
+/**
+ * The selection tint, as a selected match on the slide shows. The rule is here and not in
+ * `editor.css`: Turbopack in Next.js 15, 16.0, and 16.1 rejects a whole stylesheet that holds
+ * `::highlight()`, so the application build fails. `:where()` keeps a host's own rule stronger.
+ */
+const HIGHLIGHT_CSS = `:where(.pptx-notes__text)::highlight(${NOTES_FIND_HIGHLIGHT}), :where(.pptx-notes__text) ::highlight(${NOTES_FIND_HIGHLIGHT}) { background-color: var(--doc-selection); }`;
+
+/** The sheet with `HIGHLIGHT_CSS` for each document or shadow root that shows a match. */
+const sheets = new WeakMap<Node, CSSStyleSheet>();
+
+/** Give the document or shadow root of `field` the highlight rule. It stays for later matches. */
+function adoptHighlightRule(field: HTMLElement): void {
+  const scope = field.getRootNode() as Node & Partial<DocumentOrShadowRoot>;
+  const Sheet = field.ownerDocument.defaultView?.CSSStyleSheet;
+  if (!scope.adoptedStyleSheets || !Sheet) return;
+  let sheet = sheets.get(scope);
+  if (!sheet) {
+    sheet = new Sheet();
+    sheet.replaceSync(HIGHLIGHT_CSS);
+    sheets.set(scope, sheet);
+  }
+  // Read the list each time: a host can replace it.
+  if (!scope.adoptedStyleSheets.includes(sheet))
+    scope.adoptedStyleSheets = [...scope.adoptedStyleSheets, sheet];
+}
 
 /** The match range of each painted notes field. */
 const painted = new Map<HTMLElement, Range>();
@@ -31,7 +57,10 @@ function publish(): void {
     return;
   }
   const highlight = new Highlight();
-  for (const range of painted.values()) highlight.add(range);
+  for (const [field, range] of painted) {
+    adoptHighlightRule(field);
+    highlight.add(range);
+  }
   css.highlights.set(NOTES_FIND_HIGHLIGHT, highlight);
 }
 

@@ -130,7 +130,8 @@
     "react-dom": "^19.2.0",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vue-declaration-runtime": "npm:@vue/runtime-dom@3.3.13"
   },
   "author": "Eigenpal, Inc.",
   "license": "Apache-2.0",

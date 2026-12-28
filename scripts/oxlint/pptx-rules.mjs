@@ -31,6 +31,56 @@ const NO_GLOBAL_KEYFRAMES_MSG =
   '@keyframes names are document-global. Give the name a pptx- prefix, or move the ' +
   'keyframes into packages/core/src/styles/editor.css.';
 
+// Turbopack, the default Next.js bundler, treats a loop's update as unreachable when the body
+// always ends in `return`, although a `continue` still reaches it. It does not rewrite an
+// imported name there, so the published loop throws a ReferenceError in the host app. The
+// condition of a `do ... while` loop has the same defect. From DOCX Editor, commit 8aa8ac6.
+const RETURNING_LOOP_IMPORT_MSG =
+  'Turbopack leaves this import undefined, because the loop body always ends in `return`. ' +
+  'Put the `return` in an `if` block instead of after a `continue` guard.';
+
+/** Whether a statement always returns. A final `throw` or `break` does not cause the defect. */
+function alwaysReturns(node) {
+  switch (node?.type) {
+    case 'ReturnStatement':
+      return true;
+    case 'BlockStatement':
+      return node.body.some(alwaysReturns);
+    case 'IfStatement':
+      return alwaysReturns(node.consequent) && alwaysReturns(node.alternate);
+    case 'TryStatement':
+      return alwaysReturns(node.finalizer);
+    default:
+      return false;
+  }
+}
+
+const noImportAfterReturningLoop = {
+  create(context) {
+    function inspectImport(node) {
+      const [binding] = context.sourceCode.getDeclaredVariables(node);
+      for (const { identifier, isTypeReference } of binding.references) {
+        // The build erases types, such as `up(node) as Node`.
+        if (isTypeReference) continue;
+        // A callback inside the update has the same defect, so do not stop at functions.
+        for (let child = identifier; child.parent; child = child.parent) {
+          const loop = child.parent;
+          const reached =
+            (loop.type === 'ForStatement' && loop.update === child) ||
+            (loop.type === 'DoWhileStatement' && loop.test === child);
+          if (reached && alwaysReturns(loop.body))
+            context.report({ node: identifier, message: RETURNING_LOOP_IMPORT_MSG });
+        }
+      }
+    }
+    return {
+      ImportSpecifier: inspectImport,
+      ImportDefaultSpecifier: inspectImport,
+      ImportNamespaceSpecifier: inspectImport,
+    };
+  },
+};
+
 export default {
   meta: { name: 'pptx' },
   rules: {
@@ -70,6 +120,8 @@ export default {
         message: NO_GLOBAL_KEYFRAMES_MSG,
       },
     ]),
+
+    'no-import-after-returning-loop': noImportAfterReturningLoop,
 
     // `array.push(...items)` passes every item as an argument. A file-derived array of 200k
     // items overflows the call stack. The DOM-free lanes handle untrusted sizes, so they loop.

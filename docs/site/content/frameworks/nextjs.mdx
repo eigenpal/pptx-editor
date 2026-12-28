@@ -1,6 +1,6 @@
 ---
 title: 'Next.js'
-description: 'Set up a Next.js PPTX editor in the App Router with dynamic() and ssr: false.'
+description: 'Render the PPTX editor from a Next.js App Router page, with Turbopack or webpack.'
 category: 'Frameworks'
 seoTitle: 'Next.js PPTX editor setup'
 ---
@@ -30,31 +30,34 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-## Load the editor on the client
+## Show the editor on a page
 
-The editor measures text with HarfBuzz and paints into the DOM, so it renders in the browser only. Load the editor component with `dynamic()` and `ssr: false` from a client component:
+Import `PptxEditor` directly in your App Router page. The package supplies the client boundary, so the page can stay a Server Component:
 
 ```tsx
 // app/page.tsx
-'use client';
+import { readFile } from 'node:fs/promises';
+import { PptxEditor } from '@pptx-editor.dev/react';
 
-import dynamic from 'next/dynamic';
-
-const Editor = dynamic(() => import('./components/Editor').then((m) => m.Editor), {
-  ssr: false,
-  loading: () => <div>Loading editor...</div>,
-});
-
-export default function Page() {
-  return <Editor />;
+export default async function Page() {
+  const deck = new Uint8Array(await readFile('public/deck.pptx'));
+  return (
+    <main style={{ height: '100dvh' }}>
+      <PptxEditor document={deck} />
+    </main>
+  );
 }
 ```
 
-The `"use client"` directive alone does not turn off server rendering. `ssr: false` skips the server render, and the editor starts after the component mounts in the browser.
+Put `deck.pptx` in the `public` folder. Next.js sends the toolbar and the loading sheet in the page HTML. The slides appear after the editor starts in the browser.
 
-## Mount the editor
+The page HTML also carries the bytes of `document`. For a large deck, fetch the file in the browser instead, as the next section shows.
 
-The editor component fetches a deck and fills a container with a height:
+In Next.js 16.0 to 16.3, `next build` cannot prerender a page that passes the bytes of a deck. The build stops with a `TypeError` about a detached `ArrayBuffer`, or with a timeout in 16.3. Update to Next.js 16.4.6 or later, or render the page on each request: import `connection` from `next/server` and call `await connection()` at the start of `Page`.
+
+## Use hooks, callbacks, and modules
+
+A Server Component can pass only serializable props. Use a Client Component for hooks, refs, event handlers, modules, or composition with `PptxEditor.Root`:
 
 ```tsx
 // app/components/Editor.tsx
@@ -66,20 +69,46 @@ export function Editor() {
   const { document: bytes, error } = usePptxSource('/deck.pptx');
   if (error) return <p role="alert">{error.message}</p>;
   return (
-    <div style={{ height: '100vh' }}>
+    <div style={{ height: '100dvh' }}>
       <PptxEditor document={bytes} />
     </div>
   );
 }
 ```
 
-Put `deck.pptx` in the `public` folder. `usePptxSource` checks HTTP failures and cancels its fetch on unmount. To open and download local files, use the component from the [quickstart](/docs/quickstart).
+`usePptxSource` checks HTTP failures and cancels its fetch on unmount. To open and download local files, use the component from the [quickstart](/docs/quickstart).
+
+## Load the editor on demand
+
+If the editor opens after a user action, load its component with `dynamic()` from a Client Component. `ssr: false` keeps the editor out of the server render and out of the route's first bundle:
+
+```tsx
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+
+const Editor = dynamic(() => import('./components/Editor').then((m) => m.Editor), {
+  ssr: false,
+  loading: () => <p role="status">Loading editor…</p>,
+});
+
+export default function Page() {
+  const [open, setOpen] = useState(false);
+  if (open) return <Editor />;
+  return (
+    <button type="button" onClick={() => setOpen(true)}>
+      Edit the deck
+    </button>
+  );
+}
+```
 
 ## Limits
 
-- `dynamic(..., { ssr: false })` keeps the editor module off the server and out of the route's first bundle.
-- Keep the rest of the page as server components. Only the editor needs the client boundary.
-- Turbopack and webpack emit the engine's `harfbuzz.wasm` with no configuration.
+- A Server Component can read constants such as `DEFAULT_FONT` and call the font helpers. It cannot call hooks or read parts such as `PptxEditor.Toolbar`.
+- Next.js processes the client boundary during the build. Node.js with `--conditions=react-server` alone does not process it.
+- Turbopack and webpack need no configuration. Both emit the engine's `harfbuzz.wasm`.
 - Without `document`, the editor shows its loading sheet until bytes arrive.
 
 ## Run the example

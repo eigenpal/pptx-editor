@@ -47,6 +47,31 @@ const MISC = [
   "export const e = eval('1');",
   "console.log('x');",
 ].join('\n');
+// Lines 4-12 fail with a ReferenceError in a Next.js 16.5.3 Turbopack build; lines 13-22 work.
+const RETURNING_LOOPS = [
+  "import { up, STEP, type N } from './tree.ts';",
+  "import * as tree from './tree.ts';",
+  'const local = (n: N) => up(n);',
+  'export function a(n: N) { for (; n; n = up(n)) { if (!n.p) continue; return n; } }',
+  'export function b(n: N) { for (; n; n = tree.up(n)) { if (!n.p) continue; return n; } }',
+  'export function c(l: N) { for (let i = 0; i < 9; i += STEP) { if (!l[i]) continue; return i; } }',
+  'export function d(n: N) { for (; n; n = [n].map((x) => up(x))[0]) { if (!n.p) continue; return n; } }',
+  'export function e(n: N) { do { if (!n.p) { n = n.n; continue; } return n; } while (up(n)); }',
+  'export function f(n: N) { for (; n; n = up(n)) { if (!n.p) continue; if (n.q) return 1; else return n; } }',
+  'export function g(n: N) { for (; n; n = up(n)) { if (!n.p) continue; if (n.q) break; return n; } }',
+  'export function h(n: N) { for (; n; n = up(n)) { try { if (!n.p) continue; } catch {} return n; } }',
+  'export function i(n: N) { for (; n; n = up(n)) { if (!n.p) continue; try { up(n); } finally { return n; } } }',
+  'export function j(n: N) { for (; n; n = up(n)) { if (n.p) { return n; } } }',
+  'export function k(n: N) { for (; n; n = up(n)) { if (!n.p) continue; else return n; } }',
+  'export function l(n: N) { for (; n; n = up(n)) { if (!n.p) continue; throw n; } }',
+  'export function m(n: N) { let r; for (; n; n = up(n)) { if (!n.p) continue; r = n; break; } return r; }',
+  'export function o(n: N) { for (; n; n = local(n)) { if (!n.p) continue; return n; } }',
+  'export function p(n: N) { while (n) { if (!n.p) { n = up(n); continue; } return n; } }',
+  'export function q(n: N) { for (; n; n = up(n)) { if (!n.p) continue; try { return n; } catch { return 1; } } }',
+  'export function r(n: N, up: N) { for (; n; n = up(n)) { if (!n.p) continue; return n; } }',
+  'export function s(n: N) { for (; n; n = local(n) as N) { if (!n.p) continue; return n; } }',
+  'export function t(n: N) { for (; n; n = local(n) as tree.N) { if (!n.p) continue; return n; } }',
+].join('\n');
 const LONG = Array.from({ length: 1001 }, (_, i) => `export const x${i} = ${i};`).join('\n');
 
 const LANES = [
@@ -84,6 +109,10 @@ const FILES: Record<string, string> = {
     '</script>',
     '',
   ].join('\n'),
+  // Shipped code runs in applications that Turbopack builds. Tests do not.
+  'packages/core/src/editor/loops.ts': RETURNING_LOOPS,
+  'packages/pro/src/loops.ts': RETURNING_LOOPS,
+  'packages/core/src/editor/__tests__/loops.test.ts': RETURNING_LOOPS,
   // The global cap, in shipped code and in scripts.
   'packages/core/src/editor/long.ts': `${LONG}\n`,
   'scripts/long.mjs': `${LONG}\n`,
@@ -173,6 +202,11 @@ test('every banned shape is reported where its rule applies, and only there', ()
     'packages/core/src/editor/long.ts:1001 eslint(max-lines)',
     'scripts/long.mjs:1001 eslint(max-lines)',
     ...LANES.flatMap((lane) => spreads(`${lane}/spread.ts`)),
+    ...['packages/core/src/editor/loops.ts', 'packages/pro/src/loops.ts'].flatMap((file) =>
+      [4, 5, 6, 7, 8, 9, 10, 11, 12].map(
+        (line) => `${file}:${line} pptx(no-import-after-returning-loop)`
+      )
+    ),
   ];
   const actual = reports();
   // max-lines reports at the first line past the cap or at the file start, depending on the
