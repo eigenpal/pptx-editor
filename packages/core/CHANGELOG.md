@@ -1,5 +1,21 @@
 # @pptx-editor.dev/core
 
+## 0.10.0
+
+### Minor Changes
+
+- 3abb9bc: Set `--pptx-ui-scale` or `--doc-ui-scale` to resize editor controls. Use `defaultZoom` for the initial slide zoom and `fitScale` to adjust automatic fit. Core instances expose `setFitScale` for later changes.
+
+### Patch Changes
+
+- af481a7: Update runtime dependencies. PDF export uses `fontkit` 3.1.1, which fixes CVE-2026-151174, CVE-2026-151175, and CVE-2026-151176 in font parsing. Text set in Cambria now uses Caladea 1.002 from `@docx-editor.dev/fonts` 2.46.0, so its line breaks can change. Also update `emf-converter` to 5.0.19 and `fflate` to 0.8.4.
+- 487da11: Render `PptxEditor` directly from a Next.js Server Component. Constants and font helpers keep their values there. The stylesheet now builds with Turbopack in Next.js 15, 16.0, and 16.1. The Vue declarations compile with `skipLibCheck: false` from Vue 3.5.0.
+- 1b5b2c1: The editor rejects HTTP, HTTPS, and FTP links without a host. It keeps the original targets when you save.
+- 2f7ec16: The editor now shows the selection outline, resize handles, and rotation handle near both edges of a widescreen slide. You can drag the handles at fit zoom and at other scales.
+- 0e0e618: Keep slide and thumbnail text in place when the host page uses `dir="rtl"`. Right-to-left text keeps its reading order.
+- aa56084: Keep focus on the slide when you tap More or open the font list. Tap search to enter a font name. Popovers follow the visible viewport when the on-screen keyboard changes its height.
+- Updated dependencies: @pptx-editor.dev/i18n@0.10.0
+
 ## 0.9.1
 
 ### Patch Changes
