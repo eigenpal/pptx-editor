@@ -1,5 +1,12 @@
 # @pptx-editor.dev/pro
 
+## 0.10.0
+
+### Patch Changes
+
+- 487da11: Render `PptxEditor` directly from a Next.js Server Component. Constants and font helpers keep their values there. The stylesheet now builds with Turbopack in Next.js 15, 16.0, and 16.1. The Vue declarations compile with `skipLibCheck: false` from Vue 3.5.0.
+- Updated dependencies: @pptx-editor.dev/core@0.10.0, @pptx-editor.dev/react@0.10.0, @pptx-editor.dev/vue@0.10.0
+
 ## 0.9.1
 
 No changes in this release.

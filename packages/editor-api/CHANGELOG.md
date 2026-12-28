@@ -1,5 +1,11 @@
 # @pptx-editor.dev/editor-api
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies: @pptx-editor.dev/core@0.10.0
+
 ## 0.9.1
 
 No changes in this release.
